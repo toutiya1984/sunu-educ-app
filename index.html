@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SUNU ÉDUC</title>
+<meta name="description" content="La plateforme des enseignants du Sénégal : fiches de leçon, correction des copies par photo, appel et notes.">
+<meta name="theme-color" content="#123b63">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SUNU ÉDUC">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Naskh+Arabic:wght@400;700&display=swap">
+<style>
+:root{--bg:#eef2f5;--panel:#fff;--ink:#13263a;--soft:#435565;--line:#c9d4de;--navy:#123b63;--green:#16834b;--green-d:#11683b;--blue:#1a5fd6;--gold:#e0a526;--red:#b3261e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans","Noto Naskh Arabic",Arial,sans-serif;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+a{color:var(--blue);text-decoration:none}
+h1{font-size:24px;line-height:1.2;margin:0 0 4px}h2{font-size:19px;margin:0 0 8px}h3{font-size:16px;margin:0 0 6px}
+.wrap{max-width:980px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 24px}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;background:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px}
+.brand{flex:1;font-size:22px;font-weight:700;color:var(--navy)}.brand span{color:#c62828}
+.hors{font-size:13px;font-weight:700;background:#fff4d2;color:#7a5200;border-radius:20px;padding:3px 10px}
+.avatar,.rond{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;flex:none}
+.avatar{background:var(--blue);color:#fff;font-weight:700;font-size:18px}
+.rond{background:#fff;border:1px solid var(--line);padding:0;cursor:pointer}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.rond svg{stroke:var(--navy)}
+.drapeau{display:flex;height:5px}.drapeau i{flex:1}.drapeau i:nth-child(1){background:#00853f}.drapeau i:nth-child(2){background:#fdef42}.drapeau i:nth-child(3){background:#e31b23}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.petit{font-size:14px;color:var(--soft);margin:0}
+label{display:block;font-weight:700;font-size:15px;margin:10px 0 5px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:120px;resize:vertical;line-height:1.6}
+button,.btn{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:12px;padding:0 18px;min-height:48px;background:var(--blue);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:disabled{opacity:.55;cursor:default}
+.vert{background:var(--green)}.clair{background:#fff;color:var(--ink);border:1px solid var(--line)}.mini{min-height:38px;font-size:14px;padding:0 12px}
+.large{width:100%}
+.rangee{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.gros{display:flex;align-items:center;gap:14px;width:100%;background:var(--green);color:#fff;border-radius:16px;padding:16px 18px;text-align:start;min-height:80px;margin-bottom:12px}
+.gros .ic{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;flex:none}
+.gros b{display:block;font-size:18px}.gros small{font-size:14px;color:#e6f2ea;font-weight:400}
+.tuiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tuile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:88px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;font-weight:600;text-align:center;padding:8px 4px}
+.tuile svg{stroke:var(--c,var(--blue))}
+.ligne{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #e3e9ef}
+.ligne:last-child{border-bottom:0}
+.note{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#e1f0e7;border:2px solid var(--green);border-radius:16px;padding:12px 16px;margin:10px 0}
+.note b{font-size:44px;line-height:1;color:var(--green-d)}
+.sortie{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;line-height:1.6}
+.miniatures{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.miniatures img{width:84px;height:112px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.offre{border:2px solid var(--line);border-radius:16px;padding:16px;background:#fff}.offre.conseil{border-color:var(--green)}
+.prix{font-size:28px;font-weight:700;color:var(--green-d);margin:4px 0}
+.jauge{height:8px;border-radius:4px;background:#e3e9ef;overflow:hidden;margin:4px 0 10px}.jauge i{display:block;height:100%;background:var(--blue)}
+.tag{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:2px 9px;background:#fbeadd;color:#7a3d0a}
+.choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.choix button{background:#fff;color:var(--ink);border:1px solid var(--line);font-size:14px;min-height:46px;padding:0 6px}
+.choix button[aria-pressed=true]{border:2px solid var(--blue);background:#e3ecfb;color:var(--navy)}
+.absents{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
+.absents button{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600;font-size:15px}
+.absents button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red);text-decoration:line-through}
+.tableau{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;padding:8px;border-bottom:1px solid #e3e9ef}th{color:var(--soft);font-size:13px}
+td input{width:70px;padding:6px}
+.section{margin-bottom:14px}.section h3{color:var(--navy);border-bottom:1px solid #d5dde5;padding-bottom:4px}
+.quiz fieldset{border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:8px 12px}.quiz legend{font-weight:700}
+.quiz label{font-weight:400;display:flex;gap:8px;align-items:center;margin:4px 0}.quiz input{width:20px;height:20px}
+.quiz .bon{border-color:var(--green)}.quiz .faux{border-color:var(--red)}
+.menu{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(var(--n,5),minmax(0,1fr));padding:5px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+.menu a{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--soft);padding:6px 0;border-radius:10px;min-height:52px;justify-content:center}
+.menu a[aria-current=page]{color:var(--blue);background:#e3ecfb}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:20;background:var(--navy);color:#fff;border-radius:12px;padding:10px 14px;font-size:15px;opacity:0;transform:translateY(8px);transition:.25s;pointer-events:none;max-width:560px;margin:auto}
+.toast.on{opacity:1;transform:none}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media(min-width:900px){
+  body{padding-bottom:0;padding-left:210px}
+  .menu{top:0;right:auto;width:210px;display:flex;flex-direction:column;gap:4px;border-top:0;border-right:1px solid var(--line);padding:84px 12px 12px}
+  .menu a{flex-direction:row;justify-content:flex-start;gap:10px;font-size:15px;padding:10px 12px;min-height:44px}
+  .top{margin-left:-210px;padding-left:226px}
+  .toast{bottom:24px}
+}
+@media print{.top,.menu,.drapeau,.noprint{display:none!important}body{padding:0;background:#fff}.panel{border:0}}
+
+</style>
+</head>
+<body>
+<header class="top" id="top" hidden>
+  <a class="brand" href="#/accueil">SUNU <span>ÉDUC</span></a>
+  <span class="hors" id="hors" hidden>Hors connexion</span>
+  <button class="rond" id="btnInstaller" hidden aria-label="Installer l’application">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+  </button>
+  <a class="avatar" id="avatar" href="#/profil" aria-label="Mon profil">?</a>
+</header>
+<div class="drapeau" aria-hidden="true"><i></i><i></i><i></i></div>
+<main id="app" class="wrap" tabindex="-1"><p class="petit">Chargement…</p></main>
+<nav class="menu" id="menu" hidden aria-label="Menu principal"></nav>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module">
+// SUNU ÉDUC — application (PWA). Pas d'étape de compilation : ce fichier est servi tel quel.
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+const SUPABASE_URL = "https://ejmclvebwgvwagnsfwug.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_rTwpHAQ2pjknskBVf1whLg_o7OhHHhL";
+
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = (id) => document.getElementById(id);
+const app = $("app");
+
+// ---------- Petits outils ----------
+/** Crée un élément sans jamais injecter de HTML (pas de risque d'injection). */
+function el(tag, props = {}, ...enfants) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (k === "value") n.value = v;
+    else if (k === "checked") n.checked = !!v;
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const e of enfants.flat()) if (e != null && e !== false) n.append(e.nodeType ? e : document.createTextNode(String(e)));
+  return n;
+}
+const ICONES = {
+  accueil: "M3 11 12 4l9 7M5 10v10h14V10", classe: "M9 4.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7M2 20c0-4 3-6 7-6s7 2 7 6",
+  livre: "M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z",
+  photo: "M4 8h3l2-3h6l2 3h3v11H4zM12 9.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7", profil: "M12 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7",
+  quiz: "M6 3h9l4 4v14H6zM9 14l2.5 2.5L16 12", bulle: "M4 5h16v11H9l-5 4z", crayon: "M4 20h4L19 9l-4-4L4 16z",
+  etoile: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
+};
+const icone = (k) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", ICONES[k] || ICONES.etoile); s.append(p); return s; };
+let toastT = 0;
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 4000); }
+const fmt = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
+const aujourdhui = () => new Date().toISOString().slice(0, 10);
+
+const ERREURS = {
+  non_connecte: "Votre session a expiré. Reconnectez-vous.",
+  quota_atteint: "Vous avez utilisé tout votre quota de ce mois. Passez à une offre payante dans « Offres ».",
+  photo_trop_lourde: "La photo est trop lourde. Reprenez-la de plus près.",
+  photo_manquante: "Prenez d’abord la copie en photo.",
+  reponse_illisible: "La réponse de l’IA n’était pas exploitable. Réessayez.",
+  echec_ia: "L’IA n’a pas pu répondre. Réessayez dans un moment.",
+  paydunya: "Le paiement n’a pas pu démarrer. Réessayez plus tard.",
+};
+const msgErreur = (e) => ERREURS[e?.erreur] || (navigator.onLine ? "La demande a échoué. Réessayez." : "Pas de connexion Internet.");
+
+/** Appelle une fonction serveur et renvoie sa réponse, ou lève l'erreur renvoyée. */
+async function serveur(nom, corps) {
+  const { data, error } = await sb.functions.invoke(nom, { body: corps });
+  if (error) { let d = {}; try { d = await error.context.json(); } catch { /* rien */ } throw d; }
+  return data;
+}
+
+// ---------- Référentiel ----------
+const NIVEAUX = ["CI", "CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2nde", "1re", "Terminale", "Préscolaire", "Daara"];
+const UNIVERS = ["Francophone", "Franco-arabe public", "Franco-arabe privé", "Arabe classique", "Daara"];
+const LANGUES = [["fr", "Français"], ["ar", "العربية"], ["wo", "Wolof"], ["en", "English"]];
+const PARTIES = ["Fiche de préparation — التحضير", "Contenu de la leçon — الدرس", "Application — التطبيق", "Consolidation — التثبيت", "Évaluation — التقويم", "Correction — التصحيح", "Résumé — الخلاصة", "Devoir — الواجب"];
+const QUOTAS = { decouverte: { fiche: 3, correction: 10 }, pro: { fiche: 20, correction: 50 }, ecole: { fiche: 20, correction: 50 }, examens: { fiche: 0, correction: 0 } };
+const ROLES = { enseignant: "Enseignant(e)", directeur: "Directeur", inspecteur: "Inspecteur", formateur: "Formateur", eleve: "Élève", parent: "Parent" };
+const options = (sel, liste, val) => { liste.forEach((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; sel.append(el("option", { value: v, text: t })); }); if (val) sel.value = val; return sel; };
+
+// ---------- État ----------
+let session = null, profil = null, ficheCourante = null, lot = [];
+const estEleve = () => profil && (profil.role === "eleve" || profil.role === "parent");
+function planActif() { if (!profil || profil.plan === "decouverte") return "decouverte"; return profil.plan_expire && new Date(profil.plan_expire) > new Date() ? profil.plan : "decouverte"; }
+async function chargerProfil() {
+  const { data } = await sb.from("profiles").select("*").eq("id", session.user.id).single();
+  profil = data || { role: "enseignant", plan: "decouverte", nom: "" };
+}
+
+// ---------- Navigation ----------
+const ROUTES = {};
+function aller(h) { if (location.hash === h) rendre(); else location.hash = h; }
+function menu() {
+  const m = $("menu"); m.textContent = "";
+  const liens = estEleve()
+    ? [["#/accueil", "Accueil", "accueil"], ["#/eleve/reviser", "Réviser", "livre"], ["#/eleve/quiz", "Quiz", "quiz"], ["#/profil", "Profil", "profil"]]
+    : [["#/accueil", "Accueil", "accueil"], ["#/classes", "Classes", "classe"], ["#/fiches", "Fiches", "livre"], ["#/corriger", "Corriger", "photo"], ["#/profil", "Profil", "profil"]];
+  m.style.setProperty("--n", liens.length);
+  const cur = location.hash.split("?")[0];
+  liens.forEach(([h, t, i]) => m.append(el("a", { href: h, "aria-current": cur.startsWith(h) ? "page" : null }, icone(i), t)));
+}
+async function rendre() {
+  const [chemin, q] = (location.hash.slice(1) || "/accueil").split("?");
+  const parts = chemin.split("/").filter(Boolean);
+  const nom = parts[0] || "accueil";
+  const params = new URLSearchParams(q || "");
+  if (!session && nom !== "connexion") return aller("#/connexion");
+  const connecte = !!session;
+  $("top").hidden = !connecte; $("menu").hidden = !connecte || nom === "bienvenue";
+  if (connecte) { $("avatar").textContent = (profil?.nom || "?").trim().charAt(0).toUpperCase() || "?"; menu(); }
+  app.textContent = "";
+  try { await (ROUTES[nom] || ROUTES.accueil)(parts.slice(1), params); }
+  catch (e) { console.error(e); app.append(el("div", { class: "panel" }, el("p", { text: msgErreur(e) }))); }
+  window.scrollTo(0, 0); app.focus({ preventScroll: true });
+}
+addEventListener("hashchange", rendre);
+
+// ---------- Connexion par SMS ----------
+ROUTES.connexion = () => {
+  if (session) return aller("#/accueil");
+  const tel = el("input", { id: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "77 000 00 00" });
+  const code = el("input", { id: "code", inputmode: "numeric", autocomplete: "one-time-code", placeholder: "6 chiffres" });
+  const etat = el("p", { class: "petit", role: "status" });
+  const blocCode = el("div", { hidden: true }, el("label", { for: "code", text: "Code reçu par SMS" }), code,
+    el("button", { class: "vert large", style: "margin-top:12px", onclick: verifier }, "Se connecter"));
+  const numero = () => "+221" + tel.value.replace(/\D/g, "").replace(/^221/, "");
+  async function envoyer(e) {
+    e.preventDefault();
+    if (tel.value.replace(/\D/g, "").length < 9) { etat.textContent = "Écrivez votre numéro à 9 chiffres."; return; }
+    e.target.disabled = true; etat.textContent = "Envoi du code…";
+    const { error } = await sb.auth.signInWithOtp({ phone: numero() });
+    e.target.disabled = false;
+    if (error) { etat.textContent = "Le code n’a pas pu être envoyé. Vérifiez le numéro et réessayez."; return; }
+    blocCode.hidden = false; etat.textContent = "Code envoyé au " + numero() + "."; code.focus();
+  }
+  async function verifier() {
+    etat.textContent = "Vérification…";
+    const { error } = await sb.auth.verifyOtp({ phone: numero(), token: code.value.trim(), type: "sms" });
+    if (error) { etat.textContent = "Code incorrect ou expiré."; return; }
+  }
+  app.append(
+    el("div", { class: "panel", style: "max-width:460px;margin:24px auto" },
+      el("p", { style: "font-size:30px;font-weight:700;color:#123b63;margin:0" }, "SUNU ", el("span", { style: "color:#c62828", text: "ÉDUC" })),
+      el("p", { class: "petit", text: "La plateforme des enseignants du Sénégal" }),
+      el("label", { for: "tel", text: "Numéro de téléphone" }),
+      el("div", { class: "rangee", style: "flex-wrap:nowrap" }, el("span", { class: "petit", style: "padding:0 4px", text: "+221" }), tel),
+      el("button", { class: "large", style: "margin-top:12px", onclick: envoyer }, "Recevoir le code"),
+      blocCode, etat));
+};
+
+ROUTES.bienvenue = () => {
+  const nom = el("input", { id: "nom", value: profil.nom || "", autocomplete: "given-name" });
+  let role = profil.role || "enseignant";
+  const choix = el("div", { class: "choix" });
+  Object.entries(ROLES).forEach(([k, t]) => {
+    const b = el("button", { type: "button", "aria-pressed": String(k === role), text: t, onclick: () => { role = k; [...choix.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b))); } });
+    choix.append(b);
+  });
+  app.append(el("div", { class: "panel" },
+    el("h1", { text: "Bienvenue sur SUNU ÉDUC" }),
+    el("label", { for: "nom", text: "Votre prénom" }), nom,
+    el("label", { text: "Je suis" }), choix,
+    el("button", { class: "vert large", style: "margin-top:16px", onclick: async () => {
+      if (!nom.value.trim()) { toast("Écrivez votre prénom."); return; }
+      const { error } = await sb.from("profiles").update({ nom: nom.value.trim().slice(0, 60), role }).eq("id", session.user.id);
+      if (error) { toast("Enregistrement impossible."); return; }
+      await chargerProfil(); aller("#/accueil");
+    } }, "Commencer")));
+};
+
+// ---------- Accueil ----------
+ROUTES.accueil = async () => {
+  if (!profil.nom) return aller("#/bienvenue");
+  app.append(el("h1", { text: "Bonjour, " + profil.nom }), el("p", { class: "petit", style: "margin-bottom:14px", text: ROLES[profil.role] + " · offre " + planActif() }));
+  if (estEleve()) {
+    const outils = [["reviser", "Réviser une leçon", "livre"], ["quiz", "Quiz noté", "quiz"], ["explique", "Explique-moi", "bulle"], ["exercices", "Exercices corrigés", "crayon"]];
+    app.append(el("div", { class: "grille" }, outils.map(([k, t, i]) => el("a", { class: "panel", href: "#/eleve/" + k, style: "display:flex;gap:12px;align-items:center;color:inherit" }, icone(i), el("b", { text: t })))));
+    app.append(el("a", { class: "btn clair large", href: "#/offres", style: "margin-top:6px" }, "Pack examens"));
+    return;
+  }
+  app.append(el("a", { class: "gros", href: "#/corriger" }, el("span", { class: "ic" }, icone("photo")), el("span", {}, el("b", { text: "Corriger une copie" }), el("small", { text: "Une photo, la correction et la note" }))));
+  const titre = el("input", { id: "titre", dir: "auto", placeholder: "Ex. : Les fractions, سورة الفيل" });
+  const niveau = options(el("select", { id: "niv" }), NIVEAUX, "CE2");
+  const univers = options(el("select", { id: "univ" }), UNIVERS, "Franco-arabe public");
+  const discipline = el("input", { id: "disc", dir: "auto", placeholder: "Ex. : Mathématiques, Coran" });
+  const langue = options(el("select", { id: "lg" }), LANGUES, profil.langue || "fr");
+  app.append(el("form", { class: "panel", onsubmit: (e) => { e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; } preparer({ titre: titre.value.trim(), niveau: niveau.value, univers: univers.value, discipline: discipline.value.trim(), langue: langue.value }); } },
+    el("h2", { text: "Préparer une leçon" }),
+    el("label", { for: "titre", text: "Titre de la leçon" }), titre,
+    el("div", { class: "grille" }, el("div", {}, el("label", { for: "niv", text: "Classe" }), niveau), el("div", {}, el("label", { for: "univ", text: "Univers" }), univers), el("div", {}, el("label", { for: "disc", text: "Discipline" }), discipline), el("div", {}, el("label", { for: "lg", text: "Langue" }), langue)),
+    el("button", { class: "large", style: "margin-top:14px" }, "Préparer ma fiche avec l’IA")));
+  app.append(el("div", { class: "tuiles" },
+    el("a", { class: "tuile", href: "#/classes", style: "--c:#1a5fd6" }, icone("classe"), "Appel et notes"),
+    el("a", { class: "tuile", href: "#/fiches", style: "--c:#16834b" }, icone("livre"), "Mes fiches"),
+    el("a", { class: "tuile", href: "#/offres", style: "--c:#b85c12" }, icone("etoile"), "Mon offre")));
+};
+
+// ---------- Fiches ----------
+async function preparer(base) {
+  app.textContent = "";
+  app.append(el("div", { class: "panel" }, el("h2", { text: base.titre }), el("p", { role: "status", text: "L’IA prépare votre fiche… (jusqu’à une minute)" })));
+  try {
+    const r = await serveur("ia", { action: "fiche", ...base });
+    ficheCourante = { id: null, ...base, discipline: base.discipline || r.discipline, sections: r.sections, statut: "BROUILLON_IA", partagee: false };
+    toast("Brouillon prêt. Relisez-le avant la classe. Il vous reste " + r.reste + " fiche(s) ce mois-ci.");
+    aller("#/fiche");
+  } catch (e) { app.textContent = ""; app.append(el("div", { class: "panel" }, el("p", { text: msgErreur(e) }), el("a", { class: "btn", href: "#/offres" }, "Voir les offres"))); }
+}
+
+ROUTES.fiche = async ([id]) => {
+  if (id) { const { data } = await sb.from("fiches").select("*").eq("id", id).single(); if (data) ficheCourante = data; }
+  const f = ficheCourante;
+  if (!f) return aller("#/fiches");
+  const mien = !f.id || f.auteur === session.user.id;
+  app.append(el("div", { class: "rangee noprint", style: "justify-content:space-between;margin-bottom:8px" },
+    el("span", { class: "tag", text: f.statut === "BROUILLON_IA" ? "Brouillon IA : à relire" : f.statut === "VALIDE" ? "Validée" : "Relue" }),
+    el("div", { class: "rangee" }, el("button", { class: "clair mini", onclick: () => print() }, "Imprimer / PDF"),
+      el("button", { class: "vert mini", onclick: () => { lot = []; aller("#/corriger"); } }, "Corriger les copies"))));
+  const doc = el("article", { class: "panel" }, el("h1", { dir: "auto", text: f.titre }), el("p", { class: "petit", text: [f.univers, f.niveau, f.discipline].filter(Boolean).join(" · ") }));
+  const zones = PARTIES.map((p, i) => {
+    const t = el("textarea", { id: "s" + i, dir: "auto", value: f.sections[i] || "", readonly: mien ? null : true, oninput: () => { f.sections[i] = t.value; } });
+    const outils = mien ? el("div", { class: "rangee noprint", style: "margin-top:6px" },
+      ["simple", "exos", "traduire"].map((c) => el("button", { type: "button", class: "clair mini", onclick: (e) => ameliorer(i, c, e.target) }, { simple: "Simplifier", exos: "+ Exercices", traduire: "Traduire" }[c]))) : null;
+    doc.append(el("div", { class: "section" }, el("h3", { text: p }), t, outils));
+    return t;
+  });
+  app.append(doc);
+  async function ameliorer(i, consigne, btn) {
+    btn.disabled = true; const avant = zones[i].value; toast("L’IA travaille…");
+    try { const r = await serveur("ia", { action: "ameliorer", consigne, texte: avant, partie: PARTIES[i], titre: f.titre, niveau: f.niveau, langue: f.langue });
+      zones[i].value = f.sections[i] = r.texte; toast("Partie modifiée. Relisez-la."); }
+    catch (e) { toast(msgErreur(e)); } finally { btn.disabled = false; }
+  }
+  if (!mien) return;
+  const relu = el("input", { type: "checkbox", id: "relu" });
+  const partage = el("input", { type: "checkbox", id: "partage", checked: f.partagee });
+  app.append(el("div", { class: "panel noprint" },
+    el("label", { style: "display:flex;gap:10px;align-items:center" }, relu, "J’ai relu et vérifié cette fiche"),
+    el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400" }, partage, "La partager avec mes collègues"),
+    el("button", { class: "large", style: "margin-top:10px", onclick: async () => {
+      if (!relu.checked) { toast("Cochez d’abord « J’ai relu »."); return; }
+      const ligne = { titre: f.titre.slice(0, 140), univers: f.univers, niveau: f.niveau, discipline: f.discipline, langue: f.langue, sections: f.sections, statut: "RELU", partagee: partage.checked };
+      const req = f.id ? sb.from("fiches").update(ligne).eq("id", f.id).select().single() : sb.from("fiches").insert(ligne).select().single();
+      const { data, error } = await req;
+      if (error) { toast("Enregistrement impossible."); return; }
+      Object.assign(f, data); toast("Fiche enregistrée."); aller("#/fiche/" + f.id);
+    } }, "Enregistrer")));
+};
+
+ROUTES.fiches = async () => {
+  const q = el("input", { id: "q", type: "search", dir: "auto", placeholder: "Chercher une leçon…" });
+  const liste = el("div");
+  app.append(el("h1", { text: "Fiches" }), el("div", { class: "panel" }, el("label", { for: "q", text: "Rechercher" }), q), liste);
+  async function charger() {
+    let req = sb.from("fiches").select("id,titre,niveau,discipline,auteur,statut,partagee").order("updated_at", { ascending: false }).limit(60);
+    if (q.value.trim()) req = req.ilike("titre", "%" + q.value.trim().replace(/[%_]/g, "") + "%");
+    const { data } = await req;
+    liste.textContent = "";
+    if (!data?.length) { liste.append(el("p", { class: "petit", text: "Aucune fiche pour le moment. Préparez-en une depuis l’accueil." })); return; }
+    data.forEach((d) => liste.append(el("a", { class: "panel", href: "#/fiche/" + d.id, style: "display:block;color:inherit" },
+      el("b", { dir: "auto", text: d.titre }), el("p", { class: "petit", text: [d.niveau, d.discipline, d.auteur === session.user.id ? "de vous" : "partagée par un collègue"].filter(Boolean).join(" · ") }))));
+  }
+  let t = 0; q.addEventListener("input", () => { clearTimeout(t); t = setTimeout(charger, 300); });
+  await charger();
+};
+
+// ---------- Correction par photo ----------
+function reduire(fichier) {
+  return new Promise((ok, ko) => {
+    const url = URL.createObjectURL(fichier), im = new Image();
+    im.onload = () => { const k = Math.min(1, 1600 / Math.max(im.width, im.height)); const c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url); const d = c.toDataURL("image/jpeg", 0.85); ok({ data: d.split(",")[1], type: "image/jpeg", apercu: d }); };
+    im.onerror = () => { URL.revokeObjectURL(url); ko({ erreur: "photo_illisible" }); };
+    im.src = url;
+  });
+}
+
+ROUTES.corriger = async () => {
+  const f = ficheCourante;
+  let pages = [], dernier = null;
+  const act = options(el("select", { id: "act" }), [["4", "Évaluation"], ["2", "Application"], ["3", "Consolidation"], ["7", "Devoir"]], "4");
+  const bareme = el("textarea", { id: "bareme", dir: "auto", placeholder: "Questions et barème (facultatif)" });
+  const niveau = options(el("select", { id: "cniv" }), NIVEAUX, f?.niveau || "CE2");
+  const discipline = el("input", { id: "cdisc", dir: "auto", value: f?.discipline || "" });
+  const remplir = () => { if (f) { const i = act.value; bareme.value = (f.sections[i] || "") + (i === "4" && f.sections[5] ? "\n\nCORRIGÉ :\n" + f.sections[5] : ""); } };
+  act.addEventListener("change", remplir); remplir();
+  const camera = el("input", { type: "file", accept: "image/*", capture: "environment", class: "sr", id: "cam", style: "position:absolute;width:1px;height:1px;opacity:0" });
+  const galerie = el("input", { type: "file", accept: "image/*", multiple: true, id: "gal", style: "position:absolute;width:1px;height:1px;opacity:0" });
+  const mini = el("div", { class: "miniatures" }), etat = el("p", { class: "petit", role: "status" }), resultat = el("div");
+  const titreCam = el("span", { text: "Prendre la copie en photo" });
+  const btnCorriger = el("button", { class: "clair", hidden: true, onclick: () => lancer() }, "Corriger avec l’IA");
+
+  app.append(el("h1", { text: "Corriger une copie" }), f ? el("p", { class: "petit", dir: "auto", text: "Fiche : " + f.titre }) : null,
+    el("label", { class: "gros", for: "cam", style: "cursor:pointer;position:relative" }, el("span", { class: "ic" }, icone("photo")), el("span", {}, el("b", {}, titreCam), el("small", { text: "Cachez le nom de l’élève avant la photo" })), camera),
+    el("div", { class: "rangee" }, btnCorriger, el("label", { class: "btn clair", for: "gal", style: "position:relative;margin:0;font-size:15px" }, "Choisir dans la galerie", galerie)),
+    mini, etat, resultat,
+    el("details", { class: "panel", open: !f || null }, el("summary", { style: "font-weight:700;cursor:pointer", text: "Réglages : classe, activité, barème" }),
+      el("div", { class: "grille" }, el("div", {}, el("label", { for: "cniv", text: "Classe" }), niveau), el("div", {}, el("label", { for: "cdisc", text: "Discipline" }), discipline), el("div", {}, el("label", { for: "act", text: "Activité corrigée" }), act)),
+      el("label", { for: "bareme", text: "Questions et barème" }), bareme),
+    el("p", { class: "petit", text: "La photo est envoyée à l’IA pour cette correction seulement, puis n’est pas gardée." }));
+
+  function dessiner() {
+    mini.textContent = "";
+    pages.forEach((p, i) => mini.append(el("img", { src: p.apercu, alt: "Page " + (i + 1) })));
+    btnCorriger.hidden = !pages.length;
+  }
+  async function ajouter(liste, auto, nouvelleCopie) {
+    if (nouvelleCopie && dernier) { pages = []; dernier = null; resultat.textContent = ""; }
+    for (const fi of [...liste].filter((x) => /^image\//.test(x.type)).slice(0, 4)) { try { pages.push(await reduire(fi)); } catch { etat.textContent = "Cette photo n’a pas pu être lue."; } }
+    dessiner(); if (auto && pages.length) lancer();
+  }
+  camera.addEventListener("change", () => { const l = [...camera.files]; camera.value = ""; ajouter(l, true, true); });
+  galerie.addEventListener("change", () => { const l = [...galerie.files]; galerie.value = ""; ajouter(l, false, true); });
+
+  async function lancer() {
+    if (!pages.length) return;
+    btnCorriger.disabled = true; etat.textContent = "L’IA lit la copie… (jusqu’à une minute)"; resultat.textContent = "";
+    try {
+      const r = await serveur("ia", { action: "correction", images: pages.map(({ data, type }) => ({ data, type })), bareme: bareme.value, niveau: niveau.value, discipline: discipline.value, univers: f?.univers || "", activite: act.options[act.selectedIndex].text, langue: "fr" });
+      dernier = r; lot.push({ note: r.note, sur: r.sur, texte: r.texte });
+      etat.textContent = "Correction proposée : vérifiez-la avant d’écrire la note.";
+      titreCam.textContent = "Photo de la copie suivante";
+      if (r.note != null) resultat.append(el("div", { class: "note" }, el("b", { text: fmt(r.note) + " / " + fmt(r.sur) }), el("span", { text: r.note / r.sur >= 0.5 ? "Note proposée : l’élève a la moyenne" : "Note proposée : à revoir avec l’élève" })));
+      resultat.append(el("div", { class: "sortie", dir: "auto", text: r.texte }));
+      if (r.note != null) resultat.append(await rangerNote(r));
+      resultat.append(bilan());
+    } catch (e) { etat.textContent = msgErreur(e); }
+    finally { btnCorriger.disabled = false; }
+  }
+
+  async function rangerNote(r) {
+    const { data: classes } = await sb.from("classes").select("id,nom,eleves").order("nom");
+    const avec = (classes || []).filter((c) => c.eleves?.length);
+    if (!avec.length) return el("p", { class: "petit", text: "Créez une classe avec la liste des élèves pour ranger les notes." });
+    const sc = options(el("select", { "aria-label": "Classe" }), avec.map((c) => [c.id, c.nom]), sessionStorage.getItem("cls") || "");
+    const se = el("select", { "aria-label": "Élève" });
+    const remplirEl = () => { se.textContent = ""; options(se, (avec.find((c) => c.id === sc.value) || avec[0]).eleves); };
+    sc.addEventListener("change", remplirEl); remplirEl();
+    return el("div", { class: "panel", style: "margin-top:10px" }, el("b", { text: "Ranger la note dans le relevé" }),
+      el("div", { class: "rangee", style: "margin-top:8px" }, sc, se, el("button", { class: "mini", onclick: async (e) => {
+        e.target.disabled = true; sessionStorage.setItem("cls", sc.value);
+        const titre = (act.options[act.selectedIndex].text + " — " + (f?.titre || aujourdhui())).slice(0, 60);
+        let { data: dv } = await sb.from("devoirs").select("id,sur").eq("classe_id", sc.value).eq("titre", titre).maybeSingle();
+        if (!dv) ({ data: dv } = await sb.from("devoirs").insert({ classe_id: sc.value, titre, sur: r.sur || 10 }).select().single());
+        const v = Math.min(dv.sur, r.sur && r.sur !== dv.sur ? (r.note / r.sur) * dv.sur : r.note);
+        const { error } = await sb.from("notes").upsert({ devoir_id: dv.id, eleve: se.value, valeur: Math.round(v * 100) / 100 });
+        toast(error ? "Enregistrement impossible." : "Note ajoutée pour " + se.value + "."); e.target.disabled = false;
+      } }, "Ajouter la note")));
+  }
+
+  function bilan() {
+    const n = lot.filter((x) => x.note != null && x.sur);
+    const box = el("div", { class: "panel", style: "margin-top:10px" }, el("h2", { text: "Bilan de l’activité" }));
+    if (n.length) { const S = n[0].sur, moy = n.reduce((a, x) => a + x.note / x.sur, 0) / n.length * S; box.append(el("p", { text: lot.length + " copie(s) · moyenne " + fmt(moy) + " / " + fmt(S) + " · " + n.filter((x) => x.note / x.sur >= 0.5).length + " sur " + n.length + " ont la moyenne" })); }
+    if (f) box.append(el("button", { class: "vert large", onclick: async (e) => {
+      e.target.disabled = true; toast("L’IA analyse les copies…");
+      try {
+        const r = await serveur("ia", { action: "ameliorer", consigne: "remediation", texte: f.sections[3] || "", partie: PARTIES[3], titre: f.titre, niveau: f.niveau, langue: f.langue, erreurs: lot.map((x, i) => "Copie " + (i + 1) + " : " + x.texte.slice(0, 900)).join("\n\n") });
+        f.sections[3] = r.texte; toast("Consolidation réécrite d’après les erreurs. Relisez puis enregistrez."); aller("#/fiche" + (f.id ? "/" + f.id : ""));
+      } catch (er) { toast(msgErreur(er)); e.target.disabled = false; }
+    } }, "Optimiser la fiche avec ces résultats"));
+    return box;
+  }
+};
+
+// ---------- Classes : appel et notes ----------
+ROUTES.classes = async () => {
+  const { data } = await sb.from("classes").select("id,nom,niveau,eleves").order("nom");
+  app.append(el("h1", { text: "Mes classes" }));
+  (data || []).forEach((c) => app.append(el("a", { class: "panel", href: "#/classe/" + c.id, style: "display:block;color:inherit" }, el("b", { text: c.nom }), el("p", { class: "petit", text: [c.niveau, (c.eleves || []).length + " élèves"].join(" · ") }))));
+  const nom = el("input", { id: "cn", placeholder: "Ex. : CE2 A" }), niv = options(el("select", { id: "cnv" }), NIVEAUX, "CE2");
+  app.append(el("form", { class: "panel", onsubmit: async (e) => { e.preventDefault(); if (!nom.value.trim()) return;
+    const { data: c, error } = await sb.from("classes").insert({ nom: nom.value.trim().slice(0, 60), niveau: niv.value }).select().single();
+    if (error) toast("Création impossible."); else aller("#/classe/" + c.id); } },
+    el("h2", { text: "Ajouter une classe" }), el("div", { class: "grille" }, el("div", {}, el("label", { for: "cn", text: "Nom" }), nom), el("div", {}, el("label", { for: "cnv", text: "Niveau" }), niv)),
+    el("button", { style: "margin-top:12px" }, "Ajouter")));
+};
+
+ROUTES.classe = async ([id]) => {
+  const { data: c } = await sb.from("classes").select("*").eq("id", id).single();
+  if (!c) return aller("#/classes");
+  app.append(el("a", { href: "#/classes", class: "noprint", text: "← Mes classes" }), el("h1", { text: c.nom }));
+  // Élèves
+  const liste = el("textarea", { id: "el", dir: "auto", value: (c.eleves || []).join("\n"), placeholder: "Un élève par ligne (prénom ou numéro)" });
+  app.append(el("details", { class: "panel", open: !c.eleves?.length || null }, el("summary", { style: "font-weight:700;cursor:pointer", text: "Élèves (" + (c.eleves || []).length + ")" }),
+    el("p", { class: "petit", text: "Liste privée : vous seul la voyez. Prénom ou numéro seulement." }), liste,
+    el("button", { class: "mini", style: "margin-top:8px", onclick: async () => {
+      const el2 = [...new Set(liste.value.split("\n").map((x) => x.trim()).filter(Boolean))].slice(0, 200);
+      const { error } = await sb.from("classes").update({ eleves: el2, effectif: el2.length }).eq("id", id);
+      toast(error ? "Enregistrement impossible." : "Liste enregistrée."); if (!error) rendre(); } }, "Enregistrer la liste")));
+  if (!c.eleves?.length) return;
+  // Appel du jour
+  const { data: ap } = await sb.from("appel").select("absents").eq("classe_id", id).eq("jour", aujourdhui()).maybeSingle();
+  let absents = ap?.absents || [];
+  const resume = el("p", { class: "petit", role: "status" });
+  const maj = () => { resume.textContent = "Présents : " + (c.eleves.length - absents.length) + " / " + c.eleves.length + (absents.length ? " · Absents : " + absents.join(", ") : ""); };
+  const grille = el("div", { class: "absents" }, c.eleves.map((n) => { const b = el("button", { type: "button", dir: "auto", "aria-pressed": String(absents.includes(n)), text: n, onclick: async () => {
+    absents = absents.includes(n) ? absents.filter((x) => x !== n) : [...absents, n]; b.setAttribute("aria-pressed", String(absents.includes(n))); maj();
+    await sb.from("appel").upsert({ classe_id: id, jour: aujourdhui(), absents }); } }); return b; }));
+  maj();
+  app.append(el("div", { class: "panel" }, el("h2", { text: "Appel du jour" }), el("p", { class: "petit", text: "Tout le monde est présent : touchez seulement les absents." }), grille, resume));
+  // Notes
+  const { data: devoirs } = await sb.from("devoirs").select("id,titre,sur").eq("classe_id", id).order("jour");
+  const ids = (devoirs || []).map((d) => d.id);
+  const { data: notes } = ids.length ? await sb.from("notes").select("*").in("devoir_id", ids) : { data: [] };
+  const val = (d, n) => notes.find((x) => x.devoir_id === d && x.eleve === n)?.valeur;
+  const table = el("table", {}, el("thead", {}, el("tr", {}, el("th", { text: "Élève" }), (devoirs || []).map((d) => el("th", { text: d.titre + " /" + d.sur })), el("th", { text: "Moy. /20" }))),
+    el("tbody", {}, c.eleves.map((n) => {
+      const vs = (devoirs || []).map((d) => [d, val(d.id, n)]).filter(([, v]) => v != null).map(([d, v]) => (v / d.sur) * 20);
+      return el("tr", {}, el("td", { dir: "auto", text: n }), (devoirs || []).map((d) => el("td", {}, el("input", { type: "number", min: "0", max: String(d.sur), step: "0.25", "aria-label": d.titre + " — " + n, value: val(d.id, n) ?? "", onchange: async (e) => {
+        const v = e.target.value; const r = v === "" ? await sb.from("notes").delete().eq("devoir_id", d.id).eq("eleve", n) : await sb.from("notes").upsert({ devoir_id: d.id, eleve: n, valeur: Math.max(0, Math.min(d.sur, +v)) });
+        if (r.error) toast("Enregistrement impossible."); } }))), el("td", { text: vs.length ? fmt(vs.reduce((a, b) => a + b, 0) / vs.length) : "—" }));
+    })));
+  const titre = el("input", { id: "dt", placeholder: "Nom du devoir (ex. : Dictée 1)" }), sur = el("input", { id: "ds", type: "number", value: "10", min: "1", max: "100", style: "width:90px" });
+  app.append(el("div", { class: "panel" }, el("h2", { text: "Notes" }), el("div", { class: "tableau" }, table),
+    el("form", { class: "rangee", style: "margin-top:10px;flex-wrap:nowrap", onsubmit: async (e) => { e.preventDefault(); if (!titre.value.trim()) return;
+      const { error } = await sb.from("devoirs").insert({ classe_id: id, titre: titre.value.trim().slice(0, 60), sur: Math.max(1, +sur.value || 10) }); if (error) toast("Ajout impossible."); else rendre(); } },
+      titre, sur, el("button", { class: "mini" }, "+ Devoir")),
+    el("button", { class: "clair mini noprint", style: "margin-top:10px", onclick: () => print() }, "Imprimer le relevé")));
+};
+
+// ---------- Espace élève et parent ----------
+ROUTES.eleve = ([outil = "reviser"]) => {
+  const titres = { reviser: "Réviser une leçon", quiz: "Quiz", explique: "Explique-moi", exercices: "Exercices corrigés" };
+  if (!titres[outil]) return aller("#/accueil");
+  const niveau = options(el("select", { id: "en" }), NIVEAUX, "CM2"), lg = options(el("select", { id: "el" }), LANGUES, profil.langue || "fr");
+  const sujet = el(outil === "explique" ? "textarea" : "input", { id: "es", dir: "auto", placeholder: outil === "explique" ? "Ta question : Pourquoi il pleut ?" : "La leçon : les fractions" });
+  const sortie = el("div"), etat = el("p", { class: "petit", role: "status" });
+  app.append(el("h1", { text: titres[outil] }), el("form", { class: "panel", onsubmit: async (e) => {
+    e.preventDefault(); if (!sujet.value.trim()) { sujet.focus(); return; }
+    const b = e.target.querySelector("button"); b.disabled = true; etat.textContent = "L’IA prépare…"; sortie.textContent = "";
+    try {
+      const r = await serveur("ia", { action: "eleve", outil, niveau: niveau.value, langue: lg.value, sujet: sujet.value, question: sujet.value });
+      etat.textContent = "";
+      if (r.quiz) sortie.append(quiz(r.quiz)); else sortie.append(el("div", { class: "sortie", dir: "auto", text: r.texte }));
+    } catch (er) { etat.textContent = msgErreur(er); } finally { b.disabled = false; }
+  } }, el("label", { for: "es", text: outil === "explique" ? "Ta question" : "La leçon" }), sujet,
+    el("div", { class: "grille" }, el("div", {}, el("label", { for: "en", text: "Classe" }), niveau), el("div", {}, el("label", { for: "el", text: "Langue" }), lg)),
+    el("button", { class: "large", style: "margin-top:12px" }, "C’est parti")), etat, sortie);
+};
+function quiz(q) {
+  const qs = (q.questions || []).filter((x) => x.q && Array.isArray(x.choix));
+  const res = el("p", { style: "font-size:22px;font-weight:700" });
+  const f = el("form", { class: "panel quiz", onsubmit: (e) => { e.preventDefault(); let s = 0;
+    qs.forEach((x, i) => { const c = f.querySelector("input[name=q" + i + "]:checked"), bon = c && +c.value === x.bonne; if (bon) s++; const fs = f.querySelectorAll("fieldset")[i]; fs.className = bon ? "bon" : "faux"; fs.querySelector(".exp").hidden = false; });
+    res.textContent = "Résultat : " + s + " / " + qs.length + (s === qs.length ? " — Bravo !" : s >= qs.length / 2 ? " — Bien, continue !" : " — Relis la leçon et réessaie."); } },
+    el("h2", { dir: "auto", text: q.titre || "Quiz" }),
+    qs.map((x, i) => el("fieldset", {}, el("legend", { dir: "auto", text: i + 1 + ". " + x.q }), x.choix.map((c, j) => el("label", { dir: "auto" }, el("input", { type: "radio", name: "q" + i, value: String(j) }), c)),
+      el("p", { class: "petit exp", hidden: true, dir: "auto", text: "Bonne réponse : " + x.choix[x.bonne] + ". " + (x.explication || "") }))),
+    el("button", {}, "Corriger"), res);
+  return f;
+}
+
+// ---------- Offres et paiement ----------
+ROUTES.offres = async (_, params) => {
+  if (params.get("paye")) { await chargerProfil(); toast("Paiement reçu : votre offre est active. Merci !"); }
+  if (params.get("attente")) toast("Paiement en cours de vérification. Revenez dans quelques minutes.");
+  const plan = planActif();
+  const debut = new Date(); debut.setUTCDate(1); debut.setUTCHours(0, 0, 0, 0);
+  const { data: u } = await sb.from("usage").select("action").gte("created_at", debut.toISOString());
+  const compte = (a) => (u || []).filter((x) => x.action === a).length;
+  const q = QUOTAS[plan] || QUOTAS.decouverte;
+  const jauge = (t, a) => el("div", {}, el("div", { class: "rangee", style: "justify-content:space-between" }, el("span", { text: t }), el("b", { text: compte(a) + " / " + q[a] })), el("div", { class: "jauge" }, el("i", { style: "width:" + Math.min(100, q[a] ? (compte(a) / q[a]) * 100 : 100) + "%" })));
+  app.append(el("h1", { text: "Mon offre" }), el("div", { class: "panel" },
+    el("p", { class: "petit", text: "Offre actuelle : " + plan + (plan !== "decouverte" && profil.plan_expire ? " · jusqu’au " + new Date(profil.plan_expire).toLocaleDateString("fr-FR") : "") }),
+    estEleve() ? null : [jauge("Fiches ce mois-ci", "fiche"), jauge("Corrections ce mois-ci", "correction")]));
+  const acheter = async (code, b) => {
+    b.disabled = true; b.textContent = "Ouverture du paiement…";
+    try { const r = await serveur("paiement", { offre: code }); location.href = r.url; }
+    catch (e) { toast(msgErreur(e)); b.disabled = false; b.textContent = "Payer"; }
+  };
+  const carte = (code, titre, prix, detail, conseil) => el("div", { class: "offre" + (conseil ? " conseil" : "") }, el("b", { text: titre }), el("p", { class: "prix", text: prix }), el("p", { class: "petit", text: detail }),
+    el("button", { class: (conseil ? "vert" : "") + " large", style: "margin-top:10px", onclick: (e) => acheter(code, e.target) }, "Payer"));
+  app.append(el("div", { class: "grille" },
+    estEleve() ? carte("examens", "Pack examens", "2 000 F", "2 mois : révisions, quiz notés, exercices corrigés.", true)
+      : [carte("pro_mois", "Enseignant Pro — 1 mois", "3 000 F", "20 fiches et 50 corrections par mois.", true), carte("pro_an", "Enseignant Pro — 1 an", "25 000 F", "Même offre, 2 mois offerts."), carte("examens", "Pack examens", "2 000 F", "Pour vos élèves ou vos enfants : 2 mois.")]),
+    el("p", { class: "petit", style: "margin-top:10px", text: "Paiement par Wave, Orange Money, Free Money ou carte, sur la page sécurisée de PayDunya. Pas de prélèvement automatique." }),
+    estEleve() ? null : el("p", { class: "petit", text: "Licence pour toute une école : contactez-nous." }));
+};
+
+// ---------- Profil ----------
+ROUTES.profil = () => {
+  const nom = el("input", { id: "pn", value: profil.nom || "" }), ecole = el("input", { id: "pe", value: profil.ecole || "" });
+  const role = options(el("select", { id: "pr" }), Object.entries(ROLES), profil.role), lg = options(el("select", { id: "pl" }), LANGUES, profil.langue || "fr");
+  app.append(el("h1", { text: "Mon profil" }), el("div", { class: "panel" },
+    el("div", { class: "grille" }, el("div", {}, el("label", { for: "pn", text: "Prénom" }), nom), el("div", {}, el("label", { for: "pe", text: "École" }), ecole), el("div", {}, el("label", { for: "pr", text: "Je suis" }), role), el("div", {}, el("label", { for: "pl", text: "Langue préférée" }), lg)),
+    el("button", { style: "margin-top:12px", onclick: async () => {
+      const { error } = await sb.from("profiles").update({ nom: nom.value.trim().slice(0, 60), ecole: ecole.value.trim().slice(0, 80), role: role.value, langue: lg.value }).eq("id", session.user.id);
+      if (error) { toast("Enregistrement impossible."); return; } await chargerProfil(); toast("Profil enregistré."); aller("#/accueil");
+    } }, "Enregistrer")),
+    el("div", { class: "panel" }, el("h2", { text: "Installer l’application" }),
+      el("p", { class: "petit", text: "Android : menu ⋮ du navigateur, puis « Installer l’application ». iPhone et iPad : bouton Partager, puis « Sur l’écran d’accueil »." })),
+    el("div", { class: "panel" }, el("h2", { text: "Mes données" }),
+      el("div", { class: "rangee" }, el("a", { class: "btn clair", href: "#/offres" }, "Mon offre"),
+        el("button", { class: "clair", onclick: exporter }, "Télécharger mes données"),
+        el("button", { class: "clair", onclick: async () => { await sb.auth.signOut(); } }, "Se déconnecter")),
+      el("p", { class: "petit", style: "margin-top:10px", text: "Pour supprimer votre compte et toutes vos données, écrivez-nous depuis la page Contact." })));
+};
+async function exporter() {
+  const [c, f, d] = await Promise.all([sb.from("classes").select("*"), sb.from("fiches").select("*").eq("auteur", session.user.id), sb.from("devoirs").select("*, notes(*)")]);
+  const blob = new Blob([JSON.stringify({ exporte_le: new Date().toISOString(), profil, classes: c.data, fiches: f.data, devoirs: d.data }, null, 2)], { type: "application/json" });
+  const a = el("a", { href: URL.createObjectURL(blob), download: "SUNU_EDUC_mes_donnees.json" }); document.body.append(a); a.click(); a.remove();
+}
+
+// ---------- Installation et réseau ----------
+let invite = null;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = e; $("btnInstaller").hidden = false; });
+$("btnInstaller").addEventListener("click", async () => { if (!invite) return; invite.prompt(); await invite.userChoice; invite = null; $("btnInstaller").hidden = true; });
+const reseau = () => { $("hors").hidden = navigator.onLine; };
+addEventListener("online", reseau); addEventListener("offline", reseau); reseau();
+
+// ---------- Démarrage ----------
+// Le premier évènement (INITIAL_SESSION) dit si l'utilisateur est déjà connecté.
+// Les appels à Supabase sont différés : on ne doit pas les attendre dans ce rappel.
+sb.auth.onAuthStateChange((_evt, s) => {
+  setTimeout(async () => {
+    const avant = session?.user?.id;
+    session = s;
+    if (s && s.user.id !== avant) {
+      await chargerProfil();
+      if (!location.hash || location.hash.startsWith("#/connexion")) location.hash = "#/accueil"; else rendre();
+    } else if (!s) { profil = null; ficheCourante = null; lot = []; aller("#/connexion"); }
+  }, 0);
+});
+
+</script>
+<script>
+  if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js"));
+</script>
+</body>
+  </html>
