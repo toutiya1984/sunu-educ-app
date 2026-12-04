@@ -109,6 +109,8 @@ table.demarche td:last-child{width:30%}
 .mz-etape{width:24%;color:#123b63}.mz-duree{width:14%;white-space:nowrap;text-align:center!important}
 .mz-eleves{color:#16834b;margin-top:4px}
 @media (max-width:560px){.mz-deux{grid-template-columns:1fr}.mz{font-size:16px}}
+.onglets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0 4px}
+.onglets button{background:#eef2f5;color:#13263a;font-weight:700}.onglets button[aria-pressed="true"]{background:#123b63;color:#fff}
 @media print{.top,.menu,.drapeau,.noprint{display:none!important}body{padding:0;background:#fff}.panel{border:0}}
 
 </style>
@@ -234,34 +236,68 @@ addEventListener("hashchange", rendre);
 // ---------- Connexion par SMS ----------
 ROUTES.connexion = () => {
   if (session) return aller("#/accueil");
+  let mode = "entrer"; // entrer | creer | sms
   const tel = el("input", { id: "tel", inputmode: "tel", autocomplete: "tel", placeholder: "77 000 00 00" });
+  const mdp = el("input", { id: "mdp", type: "password", autocomplete: "current-password", placeholder: "6 caractères au moins" });
+  const mdp2 = el("input", { id: "mdp2", type: "password", autocomplete: "new-password", placeholder: "Le même mot de passe" });
   const code = el("input", { id: "code", inputmode: "numeric", autocomplete: "one-time-code", placeholder: "6 chiffres" });
   const etat = el("p", { class: "petit", role: "status" });
-  const blocCode = el("div", { hidden: true }, el("label", { for: "code", text: "Code reçu par SMS" }), code,
-    el("button", { class: "vert large", style: "margin-top:12px", onclick: verifier }, "Se connecter"));
   const numero = () => "+221" + tel.value.replace(/\D/g, "").replace(/^221/, "");
-  async function envoyer(e) {
+  const blocMdp = el("div", {}, el("label", { for: "mdp", text: "Mot de passe" }), mdp);
+  const blocMdp2 = el("div", { hidden: true }, el("label", { for: "mdp2", text: "Confirmez le mot de passe" }), mdp2);
+  const blocCode = el("div", { hidden: true }, el("label", { for: "code", text: "Code reçu par SMS" }), code);
+  const bouton = el("button", { class: "large", style: "margin-top:12px" }, "Se connecter");
+  const onglets = el("div", { class: "onglets" });
+  const titres = { entrer: "Se connecter", creer: "Créer mon compte" };
+  Object.entries(titres).forEach(([k, t]) => onglets.append(el("button", { type: "button", "aria-pressed": String(k === mode), text: t, onclick: () => choisir(k) })));
+  function choisir(m) {
+    mode = m; etat.textContent = "";
+    [...onglets.children].forEach((b, i) => b.setAttribute("aria-pressed", String(Object.keys(titres)[i] === m)));
+    blocMdp.hidden = m === "sms"; blocMdp2.hidden = m !== "creer"; blocCode.hidden = true;
+    mdp.autocomplete = m === "creer" ? "new-password" : "current-password";
+    bouton.textContent = m === "creer" ? "Créer mon compte" : m === "sms" ? "Recevoir le code" : "Se connecter";
+  }
+  bouton.addEventListener("click", async (e) => {
     e.preventDefault();
-    if (tel.value.replace(/\D/g, "").length < 9) { etat.textContent = "Écrivez votre numéro à 9 chiffres."; return; }
-    e.target.disabled = true; etat.textContent = "Envoi du code…";
-    const { error } = await sb.auth.signInWithOtp({ phone: numero() });
-    e.target.disabled = false;
-    if (error) { etat.textContent = "Le code n’a pas pu être envoyé. Vérifiez le numéro et réessayez."; return; }
-    blocCode.hidden = false; etat.textContent = "Code envoyé au " + numero() + "."; code.focus();
-  }
-  async function verifier() {
-    etat.textContent = "Vérification…";
-    const { error } = await sb.auth.verifyOtp({ phone: numero(), token: code.value.trim(), type: "sms" });
-    if (error) { etat.textContent = "Code incorrect ou expiré."; return; }
-  }
+    if (tel.value.replace(/\D/g, "").length < 9) { etat.textContent = "Écrivez votre numéro à 9 chiffres."; tel.focus(); return; }
+    bouton.disabled = true;
+    try {
+      if (mode === "sms") {
+        if (blocCode.hidden) {
+          etat.textContent = "Envoi du code…";
+          const { error } = await sb.auth.signInWithOtp({ phone: numero() });
+          if (error) { etat.textContent = "Le code n’a pas pu être envoyé."; return; }
+          blocCode.hidden = false; bouton.textContent = "Valider le code"; etat.textContent = "Code envoyé au " + numero() + "."; code.focus();
+        } else {
+          const { error } = await sb.auth.verifyOtp({ phone: numero(), token: code.value.trim(), type: "sms" });
+          if (error) etat.textContent = "Code incorrect ou expiré.";
+        }
+        return;
+      }
+      if (mdp.value.length < 6) { etat.textContent = "Le mot de passe doit avoir au moins 6 caractères."; mdp.focus(); return; }
+      if (mode === "creer") {
+        if (mdp.value !== mdp2.value) { etat.textContent = "Les deux mots de passe sont différents."; mdp2.focus(); return; }
+        etat.textContent = "Création du compte…";
+        const { data, error } = await sb.auth.signUp({ phone: numero(), password: mdp.value });
+        if (error) { etat.textContent = /registered|exists/i.test(error.message) ? "Ce numéro a déjà un compte : touchez « Se connecter »." : "Création impossible : " + error.message; return; }
+        if (!data.session) etat.textContent = "Compte créé. Touchez « Se connecter » avec votre mot de passe.";
+      } else {
+        etat.textContent = "Connexion…";
+        const { error } = await sb.auth.signInWithPassword({ phone: numero(), password: mdp.value });
+        if (error) etat.textContent = "Numéro ou mot de passe incorrect. Pas encore de compte ? Touchez « Créer mon compte ».";
+      }
+    } finally { bouton.disabled = false; }
+  });
   app.append(
-    el("div", { class: "panel", style: "max-width:460px;margin:24px auto" },
+    el("form", { class: "panel", style: "max-width:460px;margin:24px auto", onsubmit: (e) => { e.preventDefault(); bouton.click(); } },
       el("p", { style: "font-size:30px;font-weight:700;color:#123b63;margin:0" }, "SUNU ", el("span", { style: "color:#c62828", text: "ÉDUC" })),
-      el("p", { class: "petit", text: "La plateforme des enseignants du Sénégal" }),
+      el("p", { class: "petit", text: "La plateforme des enseignants du Sénégal · phase pilote gratuite" }),
+      onglets,
       el("label", { for: "tel", text: "Numéro de téléphone" }),
       el("div", { class: "rangee", style: "flex-wrap:nowrap" }, el("span", { class: "petit", style: "padding:0 4px", text: "+221" }), tel),
-      el("button", { class: "large", style: "margin-top:12px", onclick: envoyer }, "Recevoir le code"),
-      blocCode, etat));
+      blocMdp, blocMdp2, blocCode, bouton, etat,
+      el("p", { class: "petit", style: "margin-top:10px" }, "Mot de passe oublié ? Contactez l’administrateur de SUNU ÉDUC. ",
+        el("a", { href: "#", onclick: (e) => { e.preventDefault(); choisir("sms"); } }, "Connexion par code SMS"))));
 };
 
 ROUTES.bienvenue = () => {
@@ -312,6 +348,31 @@ ROUTES.accueil = async () => {
     el("a", { class: "tuile", href: "#/offres", style: "--c:#b85c12" }, icone("etoile"), PILOTE ? "Mon compteur" : "Mon offre")));
 };
 
+
+// ---------- Téléchargements (Word, Excel, PDF) ----------
+function telecharger(nom, contenu, type) {
+  const a = el("a", { href: URL.createObjectURL(new Blob([contenu], { type })), download: nom });
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+const nomFichier = (t) => String(t || "document").replace(/[\\/:*?"<>|#&']/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "document";
+/** Document Word (.doc) : Word, WPS et Google Docs l'ouvrent ; il garde les tableaux et l'arabe. */
+function versWord(nom, corps) {
+  const css = [...document.querySelectorAll("style")].map((x) => x.textContent).join("\n");
+  telecharger(nomFichier(nom) + ".doc", "﻿<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'><head><meta charset='utf-8'><title>" + nomFichier(nom) +
+    "</title><style>" + css + " body{background:#fff;font-family:Arial,'Noto Naskh Arabic',sans-serif} .noprint{display:none}</style></head><body>" + corps + "</body></html>", "application/msword");
+}
+/** Une fiche complète (tableau CEB ou مذكرة + parties), prête à télécharger ou imprimer. */
+function ficheComplete(f) {
+  const modele = f.sections?.[8] && typeof f.sections[8] === "object" ? f.sections[8] : null;
+  const arabe = modele && (modele.format === "mudhakkira" || f.langue === "ar");
+  if (modele && !modele.discipline) modele.discipline = f.discipline || "";
+  const art = el("article", { dir: "auto" }, el("h1", { dir: "auto", text: f.titre }), el("p", { class: "petit", text: [f.univers, f.niveau, f.discipline].filter(Boolean).join(" · ") }));
+  if (modele) art.append((arabe ? ficheArabe : ficheCEB)(modele, false, () => {}));
+  PARTIES.forEach((p, i) => { if ((i === 0 && modele) || !f.sections?.[i]) return; art.append(el("h3", { text: p }), el("p", { dir: "auto", style: "white-space:pre-wrap", text: String(f.sections[i]) })); });
+  return art;
+}
+function csv(lignes) { return "﻿" + lignes.map((l) => l.map((v) => { const t = String(v ?? ""); return /[;"\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; }).join(";")).join("\r\n"); }
+
 // ---------- Fiches ----------
 async function preparer(base) {
   app.textContent = "";
@@ -350,6 +411,7 @@ function ficheCEB(m, modifiable, changer) {
 }
 /** مذكرة الدرس (fiches en arabe) : en-tête, هدف, دور المعلم / دور المتعلم, سير الدرس, خلاصة, تقويم. */
 function ficheArabe(m, modifiable, changer) {
+  m.objectif_specifique = String(m.objectif_specifique ?? "").replace(/^\s*الهدف التعليمي\s*[:：]\s*/, "");
   const cellule = (cle, objet = m, tag = "span") => {
     const n = el(tag, { dir: "rtl", class: "editable", contenteditable: modifiable ? "true" : null, text: String(objet[cle] ?? "") });
     if (modifiable) n.addEventListener("input", () => { objet[cle] = n.innerText; changer(); });
@@ -390,11 +452,13 @@ ROUTES.fiche = async ([id]) => {
   const mien = !f.id || f.auteur === session.user.id;
   app.append(el("div", { class: "rangee noprint", style: "justify-content:space-between;margin-bottom:8px" },
     el("span", { class: "tag", text: f.statut === "BROUILLON_IA" ? "Brouillon IA : à relire" : f.statut === "VALIDE" ? "Validée" : "Relue" }),
-    el("div", { class: "rangee" }, el("button", { class: "clair mini", onclick: () => print() }, "Imprimer / PDF"),
+    el("div", { class: "rangee" }, el("button", { class: "clair mini", onclick: () => versWord(f.titre, ficheComplete(f).outerHTML) }, "Télécharger Word"),
+      el("button", { class: "clair mini", onclick: () => print() }, "PDF / Imprimer"),
       el("button", { class: "vert mini", onclick: () => { lot = []; aller("#/corriger"); } }, "Corriger les copies"))));
   const doc = el("article", { class: "panel" }, el("h1", { dir: "auto", text: f.titre }), el("p", { class: "petit", text: [f.univers, f.niveau, f.discipline].filter(Boolean).join(" · ") }));
   const modele = f.sections[8] && typeof f.sections[8] === "object" ? f.sections[8] : null;
   const arabe = modele && (modele.format === "mudhakkira" || f.langue === "ar");
+  if (modele && !modele.discipline) modele.discipline = f.discipline || "";
   if (modele) doc.append((arabe ? ficheArabe : ficheCEB)(modele, mien, () => { f.sections[0] = ficheTexte(modele); }));
   const zones = PARTIES.map((p, i) => {
     if (i === 0 && modele) return el("textarea", { value: f.sections[0] || "" }); // remplacée par le tableau
@@ -430,7 +494,14 @@ ROUTES.fiche = async ([id]) => {
 ROUTES.fiches = async () => {
   const q = el("input", { id: "q", type: "search", dir: "auto", placeholder: "Chercher une leçon…" });
   const liste = el("div");
-  app.append(el("h1", { text: "Fiches" }), el("div", { class: "panel" }, el("label", { for: "q", text: "Rechercher" }), q), liste);
+  const tout = el("button", { class: "clair mini", onclick: async () => {
+    tout.disabled = true; toast("Préparation du document…");
+    const { data } = await sb.from("fiches").select("*").eq("auteur", session.user.id).order("updated_at", { ascending: false });
+    tout.disabled = false;
+    if (!data?.length) { toast("Aucune fiche à télécharger."); return; }
+    versWord("SUNU EDUC - mes fiches", data.map((f) => ficheComplete(f).outerHTML).join("<br style='page-break-before:always'>"));
+  } }, "Télécharger toutes mes fiches (Word)");
+  app.append(el("div", { class: "rangee", style: "justify-content:space-between" }, el("h1", { text: "Fiches" }), tout), el("div", { class: "panel" }, el("label", { for: "q", text: "Rechercher" }), q), liste);
   async function charger() {
     let req = sb.from("fiches").select("id,titre,niveau,discipline,auteur,statut,partagee").order("updated_at", { ascending: false }).limit(60);
     if (q.value.trim()) req = req.ilike("titre", "%" + q.value.trim().replace(/[%_]/g, "") + "%");
@@ -501,6 +572,8 @@ ROUTES.corriger = async () => {
       titreCam.textContent = "Photo de la copie suivante";
       if (r.note != null) resultat.append(el("div", { class: "note" }, el("b", { text: fmt(r.note) + " / " + fmt(r.sur) }), el("span", { text: r.note / r.sur >= 0.5 ? "Note proposée : l’élève a la moyenne" : "Note proposée : à revoir avec l’élève" })));
       resultat.append(el("div", { class: "sortie", dir: "auto", text: r.texte }));
+      resultat.append(el("button", { class: "clair mini", style: "margin-top:8px", onclick: () => versWord("Correction - " + (f?.titre || aujourdhui()),
+        el("div", {}, el("h1", { text: "Correction" + (f?.titre ? " — " + f.titre : "") }), r.note != null ? el("p", {}, el("b", { text: "Note : " + fmt(r.note) + " / " + fmt(r.sur) })) : null, el("p", { dir: "auto", style: "white-space:pre-wrap", text: r.texte })).outerHTML) }, "Télécharger la correction (Word)"));
       if (r.note != null) resultat.append(await rangerNote(r));
       resultat.append(bilan());
     } catch (e) { etat.textContent = msgErreur(e); }
@@ -595,7 +668,14 @@ ROUTES.classe = async ([id]) => {
     el("form", { class: "rangee", style: "margin-top:10px;flex-wrap:nowrap", onsubmit: async (e) => { e.preventDefault(); if (!titre.value.trim()) return;
       const { error } = await sb.from("devoirs").insert({ classe_id: id, titre: titre.value.trim().slice(0, 60), sur: Math.max(1, +sur.value || 10) }); if (error) toast("Ajout impossible."); else rendre(); } },
       titre, sur, el("button", { class: "mini" }, "+ Devoir")),
-    el("button", { class: "clair mini noprint", style: "margin-top:10px", onclick: () => print() }, "Imprimer le relevé")));
+    el("div", { class: "rangee noprint", style: "margin-top:10px" },
+      el("button", { class: "clair mini", onclick: () => print() }, "PDF / Imprimer le relevé"),
+      el("button", { class: "clair mini", onclick: () => {
+        const ds = devoirs || [];
+        telecharger(nomFichier("Releve " + c.nom) + ".csv", csv([["Élève", ...ds.map((d) => d.titre + " /" + d.sur), "Moyenne /20"],
+          ...c.eleves.map((n) => { const vs = ds.map((d) => val(d.id, n)); const m = ds.map((d, k) => vs[k] != null ? (vs[k] / d.sur) * 20 : null).filter((x) => x != null);
+            return [n, ...vs.map((v) => v == null ? "" : fmt(v)), m.length ? fmt(m.reduce((a, b) => a + b, 0) / m.length) : ""]; })]), "text/csv;charset=utf-8");
+      } }, "Télécharger le relevé (Excel)"))));
 };
 
 // ---------- Espace élève et parent ----------
@@ -674,11 +754,19 @@ ROUTES.profil = () => {
       const { error } = await sb.from("profiles").update({ nom: nom.value.trim().slice(0, 60), ecole: ecole.value.trim().slice(0, 80), role: role.value, langue: lg.value }).eq("id", session.user.id);
       if (error) { toast("Enregistrement impossible."); return; } await chargerProfil(); toast("Profil enregistré."); aller("#/accueil");
     } }, "Enregistrer")),
+    (() => { const m1 = el("input", { id: "nm", type: "password", autocomplete: "new-password", placeholder: "6 caractères au moins" });
+      return el("div", { class: "panel" }, el("h2", { text: "Mon mot de passe" }), el("label", { for: "nm", text: "Nouveau mot de passe" }), m1,
+        el("button", { class: "clair", style: "margin-top:10px", onclick: async () => {
+          if (m1.value.length < 6) { toast("Au moins 6 caractères."); return; }
+          const { error } = await sb.auth.updateUser({ password: m1.value });
+          toast(error ? "Changement impossible." : "Mot de passe enregistré."); if (!error) m1.value = "";
+        } }, "Enregistrer le mot de passe")); })(),
     el("div", { class: "panel" }, el("h2", { text: "Installer l’application" }),
       el("p", { class: "petit", text: "Android : menu ⋮ du navigateur, puis « Installer l’application ». iPhone et iPad : bouton Partager, puis « Sur l’écran d’accueil »." })),
     el("div", { class: "panel" }, el("h2", { text: "Mes données" }),
       el("div", { class: "rangee" }, el("a", { class: "btn clair", href: "#/offres" }, "Mon offre"),
-        el("button", { class: "clair", onclick: exporter }, "Télécharger mes données"),
+        el("a", { class: "btn clair", href: "#/fiches" }, "Télécharger mes fiches"),
+        el("button", { class: "clair", onclick: exporter }, "Sauvegarde complète"),
         el("button", { class: "clair", onclick: async () => { await sb.auth.signOut(); } }, "Se déconnecter")),
       el("p", { class: "petit", style: "margin-top:10px", text: "Pour supprimer votre compte et toutes vos données, écrivez-nous depuis la page Contact." })));
 };
