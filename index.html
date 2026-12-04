@@ -24,8 +24,8 @@ a{color:var(--blue);text-decoration:none}
 h1{font-size:24px;line-height:1.2;margin:0 0 4px}h2{font-size:19px;margin:0 0 8px}h3{font-size:16px;margin:0 0 6px}
 .wrap{max-width:980px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 24px}
 .top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;background:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px}
-.brand{flex:1;font-size:22px;font-weight:700;color:var(--navy)}.brand span{color:#c62828}
-.hors{font-size:13px;font-weight:700;background:#fff4d2;color:#7a5200;border-radius:20px;padding:3px 10px}
+.brand{flex:1;font-size:22px;font-weight:700;color:var(--navy);white-space:nowrap}.brand span{color:#c62828}
+.hors{font-size:12px;line-height:1.25;text-align:center;font-weight:700;background:#fff4d2;color:#7a5200;border-radius:20px;padding:3px 10px}
 .avatar,.rond{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;flex:none}
 .avatar{background:var(--blue);color:#fff;font-weight:700;font-size:18px}
 .rond{background:#fff;border:1px solid var(--line);padding:0;cursor:pointer}
@@ -45,6 +45,8 @@ button:disabled{opacity:.55;cursor:default}
 .grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
 .gros{display:flex;align-items:center;gap:14px;width:100%;background:var(--green);color:#fff;border-radius:16px;padding:16px 18px;text-align:start;min-height:80px;margin-bottom:12px}
 .gros .ic{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;flex:none}
+.gros.bleu{background:var(--blue)}.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 10px}
+.recherche{display:flex;gap:8px;align-items:center;padding:10px}.recherche button{flex:none}
 .gros b{display:block;font-size:18px}.gros small{font-size:14px;color:#e6f2ea;font-weight:400}
 .tuiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
 .tuile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:88px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;font-weight:600;text-align:center;padding:8px 4px}
@@ -182,6 +184,7 @@ const ERREURS = {
   reponse_illisible: "La réponse de l’IA n’était pas exploitable. Réessayez.",
   echec_ia: "L’IA n’a pas pu répondre. Réessayez dans un moment.",
   paydunya: "Le paiement n’a pas pu démarrer. Réessayez plus tard.",
+  sans_copie: "Pas de connexion Internet. Cette page n’a pas encore été ouverte avec du réseau sur cet appareil.",
 };
 const msgErreur = (e) => ERREURS[e?.erreur] || (navigator.onLine ? "La demande a échoué. Réessayez." : "Pas de connexion Internet.");
 
@@ -190,6 +193,73 @@ async function serveur(nom, corps) {
   const { data, error } = await sb.functions.invoke(nom, { body: corps });
   if (error) { let d = {}; try { d = await error.context.json(); } catch { /* rien */ } throw d; }
   return data;
+}
+
+// ---------- Hors connexion : copies locales et modifications en attente ----------
+// Les pages déjà ouvertes avec du réseau restent consultables sans réseau (copie locale).
+// L'appel, les notes et la liste des élèves s'enregistrent sans réseau : ils sont envoyés au retour du réseau.
+const CLE_COPIE = "sunu-copie:", CLE_ATTENTE = "sunu-attente";
+const lireLocal = (k, defaut) => { try { const v = localStorage.getItem(k); return v == null ? defaut : JSON.parse(v); } catch { return defaut; } };
+const ecrireLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage plein ou bloqué */ } };
+const erreurReseau = (e) => !navigator.onLine || /fetch|network|réseau|load failed|timeout/i.test(String(e?.message || e || ""));
+const cleCopie = (cle) => CLE_COPIE + (session?.user?.id || "-") + ":" + cle;
+/** Modifie la copie locale d'une lecture (pour que l'écran reste juste sans réseau). */
+function majCopie(cle, fn) { const k = cleCopie(cle); const v = lireLocal(k, undefined); if (v !== undefined) ecrireLocal(k, fn(v)); }
+/** Lit dans Supabase et garde une copie ; sans réseau, renvoie la dernière copie (ou `defaut`). */
+async function lire(cle, requete, defaut) {
+  const k = cleCopie(cle);
+  let echec;
+  try {
+    const r = await requete();
+    if (!r.error) { ecrireLocal(k, r.data ?? null); return r; }
+    if (!erreurReseau(r.error)) return r;
+    echec = r.error;
+  } catch (e) { if (!erreurReseau(e)) throw e; echec = e; }
+  const copie = lireLocal(k, undefined);
+  if (copie !== undefined) return { data: copie, error: null, copie: true };
+  if (defaut !== undefined) return { data: defaut, error: null, copie: true };
+  throw { erreur: "sans_copie", detail: echec };
+}
+function executer(op) {
+  let q = op.type === "delete" ? sb.from(op.table).delete() : op.type === "update" ? sb.from(op.table).update(op.valeurs) : sb.from(op.table).upsert(op.valeurs);
+  for (const [c, v] of Object.entries(op.filtre || {})) q = q.eq(c, v);
+  return q;
+}
+/** Écrit dans Supabase ; sans réseau, garde l'opération et l'enverra au retour du réseau. */
+async function ecrire(op) {
+  if (navigator.onLine) {
+    try { const r = await executer(op); if (!r.error || !erreurReseau(r.error)) return r; }
+    catch (e) { if (!erreurReseau(e)) throw e; }
+  }
+  const file = lireLocal(CLE_ATTENTE, []).filter((x) => !(op.cle && x.cle === op.cle && x.uid === session.user.id)); // la dernière valeur l'emporte
+  file.push({ ...op, id: Date.now() + "-" + Math.random().toString(36).slice(2), uid: session.user.id });
+  ecrireLocal(CLE_ATTENTE, file); indiquerReseau();
+  return { data: null, error: null, attente: true };
+}
+const enAttente = () => session ? lireLocal(CLE_ATTENTE, []).filter((x) => x.uid === session.user.id).length : 0;
+let envoiEnCours = false;
+/** Envoie les modifications faites sans réseau, dans l'ordre. */
+async function synchroniser() {
+  if (envoiEnCours || !session || !navigator.onLine || !enAttente()) return;
+  envoiEnCours = true; indiquerReseau();
+  const faits = new Set(); let envoyes = 0, refuses = 0;
+  try {
+    for (const op of lireLocal(CLE_ATTENTE, []).filter((x) => x.uid === session.user.id)) {
+      let r; try { r = await executer(op); } catch (e) { r = { error: e }; }
+      if (r.error && erreurReseau(r.error)) break; // réseau perdu : on réessaiera
+      faits.add(op.id); if (r.error) { refuses++; console.error("Refusé par le serveur", op, r.error); } else envoyes++;
+    }
+  } finally {
+    ecrireLocal(CLE_ATTENTE, lireLocal(CLE_ATTENTE, []).filter((x) => !faits.has(x.id)));
+    envoiEnCours = false; indiquerReseau();
+  }
+  if (refuses) toast(refuses + " modification(s) faite(s) sans réseau ont été refusées par le serveur.");
+  else if (envoyes) toast("Modifications faites sans réseau envoyées (" + envoyes + ").");
+}
+function indiquerReseau() {
+  const n = enAttente(), h = $("hors");
+  h.hidden = navigator.onLine && !n;
+  h.textContent = (navigator.onLine ? (envoiEnCours ? "Envoi…" : "") : "Hors ligne") + (n ? (navigator.onLine && !envoiEnCours ? "" : " · ") + n + " en attente" : "");
 }
 
 // ---------- Référentiel ----------
@@ -206,7 +276,8 @@ let session = null, profil = null, ficheCourante = null, lot = [];
 const estEleve = () => profil && (profil.role === "eleve" || profil.role === "parent");
 function planActif() { if (PILOTE) return "pilote"; if (!profil || profil.plan === "decouverte") return "decouverte"; return profil.plan_expire && new Date(profil.plan_expire) > new Date() ? profil.plan : "decouverte"; }
 async function chargerProfil() {
-  const { data } = await sb.from("profiles").select("*").eq("id", session.user.id).single();
+  let data = null;
+  try { ({ data } = await lire("profil", () => sb.from("profiles").select("*").eq("id", session.user.id).single())); } catch { /* sans réseau ni copie */ }
   profil = data || { role: "enseignant", plan: "decouverte", nom: "" };
 }
 
@@ -335,22 +406,52 @@ ROUTES.accueil = async () => {
     app.append(el("a", { class: "btn clair large", href: "#/offres", style: "margin-top:6px" }, "Pack examens"));
     return;
   }
-  app.append(el("a", { class: "gros", href: "#/corriger" }, el("span", { class: "ic" }, icone("photo")), el("span", {}, el("b", { text: "Corriger une copie" }), el("small", { text: "Une photo, la correction et la note" }))));
-  const titre = el("input", { id: "titre", dir: "auto", placeholder: "Ex. : Les fractions, سورة الفيل" });
-  const niveau = options(el("select", { id: "niv" }), NIVEAUX, "CE2");
-  const univers = options(el("select", { id: "univ" }), UNIVERS, "Franco-arabe public");
-  const discipline = el("input", { id: "disc", dir: "auto", placeholder: "Ex. : Mathématiques, Coran" });
-  const langue = options(el("select", { id: "lg" }), LANGUES, profil.langue || "fr");
-  const duree = options(el("select", { id: "duree" }), [["30", "30 mn"], ["45", "45 mn"], ["60", "1 h"]], "30");
-  app.append(el("form", { class: "panel", onsubmit: (e) => { e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; } preparer({ titre: titre.value.trim(), niveau: niveau.value, univers: univers.value, discipline: discipline.value.trim(), langue: langue.value, duree: duree.value }); } },
-    el("h2", { text: "Préparer une leçon" }),
-    el("label", { for: "titre", text: "Titre de la leçon" }), titre,
-    el("div", { class: "grille" }, el("div", {}, el("label", { for: "niv", text: "Classe" }), niveau), el("div", {}, el("label", { for: "univ", text: "Univers" }), univers), el("div", {}, el("label", { for: "disc", text: "Discipline" }), discipline), el("div", {}, el("label", { for: "lg", text: "Langue" }), langue), el("div", {}, el("label", { for: "duree", text: "Durée" }), duree)),
-    el("button", { class: "large", style: "margin-top:14px" }, "Préparer ma fiche avec l’IA")));
+  // Tableau de bord : les actions du jour à une ou deux touches.
+  const q = el("input", { id: "qa", type: "search", dir: "auto", placeholder: "Chercher une fiche, une leçon…", "aria-label": "Chercher une fiche" });
+  app.append(el("form", { class: "panel recherche", role: "search", onsubmit: (e) => { e.preventDefault(); aller("#/fiches?q=" + encodeURIComponent(q.value.trim())); } },
+    q, el("button", { class: "mini", "aria-label": "Chercher" }, "Chercher")));
+  app.append(el("div", { class: "actions" },
+    el("a", { class: "gros", href: "#/creer" }, el("span", { class: "ic" }, icone("crayon")), el("span", {}, el("b", { text: "Préparer une leçon" }), el("small", { text: "Fiche CEB ou مذكرة, avec l’IA" }))),
+    el("a", { class: "gros bleu", href: "#/corriger" }, el("span", { class: "ic" }, icone("photo")), el("span", {}, el("b", { text: "Corriger une copie" }), el("small", { text: "Une photo, la correction et la note" })))));
   app.append(el("div", { class: "tuiles" },
     el("a", { class: "tuile", href: "#/classes", style: "--c:#1a5fd6" }, icone("classe"), "Appel et notes"),
     el("a", { class: "tuile", href: "#/fiches", style: "--c:#16834b" }, icone("livre"), "Mes fiches"),
     el("a", { class: "tuile", href: "#/offres", style: "--c:#b85c12" }, icone("etoile"), PILOTE ? "Mon compteur" : "Mon offre")));
+  // Aujourd'hui : faire l'appel de chaque classe ; reprendre les dernières fiches.
+  const jour = el("div", { class: "panel" }, el("h2", { text: "Aujourd’hui" }), el("p", { class: "petit", text: "Chargement…" }));
+  const recentes = el("div", { class: "panel" }, el("h2", { text: "Dernières fiches" }), el("p", { class: "petit", text: "Chargement…" }));
+  app.append(jour, recentes);
+  try {
+    const { data: classes } = await lire("classes", () => sb.from("classes").select("id,nom,niveau,eleves").order("nom"));
+    jour.lastChild.remove();
+    if (!classes?.length) jour.append(el("p", { class: "petit" }, "Aucune classe. ", el("a", { href: "#/classes", text: "Créer ma première classe" })));
+    else classes.forEach((c) => jour.append(el("a", { class: "ligne", href: "#/classe/" + c.id, style: "color:inherit" }, el("b", { text: c.nom }), el("span", { class: "petit", text: "Faire l’appel ›" }))));
+  } catch (e) { jour.lastChild.textContent = msgErreur(e); }
+  try {
+    const { data: fiches } = await lire("fiches-recentes", () => sb.from("fiches").select("id,titre,niveau,discipline").eq("auteur", session.user.id).order("updated_at", { ascending: false }).limit(3));
+    recentes.lastChild.remove();
+    if (!fiches?.length) recentes.append(el("p", { class: "petit" }, "Aucune fiche enregistrée. ", el("a", { href: "#/creer", text: "Préparer ma première leçon" })));
+    else fiches.forEach((f) => recentes.append(el("a", { class: "ligne", href: "#/fiche/" + f.id, style: "color:inherit" }, el("b", { dir: "auto", text: f.titre }), el("span", { class: "petit", text: [f.niveau, f.discipline].filter(Boolean).join(" · ") }))));
+  } catch (e) { recentes.lastChild.textContent = msgErreur(e); }
+};
+
+// ---------- Créer : préparer une leçon ----------
+ROUTES.creer = () => {
+  if (estEleve()) return aller("#/accueil");
+  const titre = el("input", { id: "titre", dir: "auto", placeholder: "Ex. : Les fractions, سورة الفيل" });
+  const niveau = options(el("select", { id: "niv" }), NIVEAUX, profil.niveau || "CE2");
+  const univers = options(el("select", { id: "univ" }), UNIVERS, profil.univers || "Franco-arabe public");
+  const discipline = el("input", { id: "disc", dir: "auto", placeholder: "Ex. : Mathématiques, Coran" });
+  const langue = options(el("select", { id: "lg" }), LANGUES, profil.langue || "fr");
+  const duree = options(el("select", { id: "duree" }), [["30", "30 mn"], ["45", "45 mn"], ["60", "1 h"]], "30");
+  app.append(el("a", { href: "#/accueil", class: "noprint", text: "← Accueil" }), el("form", { class: "panel", style: "margin-top:8px", onsubmit: (e) => { e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; }
+    if (!navigator.onLine) { toast("Il faut du réseau pour préparer une fiche avec l’IA."); return; }
+    preparer({ titre: titre.value.trim(), niveau: niveau.value, univers: univers.value, discipline: discipline.value.trim(), langue: langue.value, duree: duree.value }); } },
+    el("h1", { text: "Préparer une leçon" }),
+    el("label", { for: "titre", text: "Titre de la leçon" }), titre,
+    el("div", { class: "grille" }, el("div", {}, el("label", { for: "niv", text: "Classe" }), niveau), el("div", {}, el("label", { for: "univ", text: "Univers" }), univers), el("div", {}, el("label", { for: "disc", text: "Discipline" }), discipline), el("div", {}, el("label", { for: "lg", text: "Langue" }), langue), el("div", {}, el("label", { for: "duree", text: "Durée" }), duree)),
+    el("button", { class: "large", style: "margin-top:14px" }, "Préparer ma fiche avec l’IA")));
+  titre.focus();
 };
 
 
@@ -417,7 +518,7 @@ async function preparer(base) {
     ficheCourante = { id: null, ...base, discipline: base.discipline || r.discipline, sections: r.sections, statut: "BROUILLON_IA", partagee: false };
     toast("Brouillon prêt. Relisez-le avant la classe. Il vous reste " + r.reste + " fiche(s) ce mois-ci.");
     aller("#/fiche");
-  } catch (e) { app.textContent = ""; app.append(el("div", { class: "panel" }, el("p", { text: msgErreur(e) }), el("a", { class: "btn", href: "#/accueil" }, "Réessayer"))); }
+  } catch (e) { app.textContent = ""; app.append(el("div", { class: "panel" }, el("p", { text: msgErreur(e) }), el("a", { class: "btn", href: "#/creer" }, "Réessayer"))); }
 }
 
 /** Fiche de préparation au format officiel du CEB : en-tête, cadre, objectif spécifique, démarche. */
@@ -481,9 +582,10 @@ function ficheTexte(m) {
 }
 
 ROUTES.fiche = async ([id]) => {
-  if (id) { const { data } = await sb.from("fiches").select("*").eq("id", id).single(); if (data) ficheCourante = data; }
+  if (id) { const { data } = await lire("fiche:" + id, () => sb.from("fiches").select("*").eq("id", id).single()); if (data) ficheCourante = data; }
   const f = ficheCourante;
   if (!f) return aller("#/fiches");
+  if (!Array.isArray(f.sections)) f.sections = [];
   const mien = !f.id || f.auteur === session.user.id;
   app.append(el("div", { class: "rangee noprint", style: "justify-content:space-between;margin-bottom:8px" },
     el("span", { class: "tag", text: f.statut === "BROUILLON_IA" ? "Brouillon IA : à relire" : f.statut === "VALIDE" ? "Validée" : "Relue" }),
@@ -527,8 +629,8 @@ ROUTES.fiche = async ([id]) => {
     } }, "Enregistrer")));
 };
 
-ROUTES.fiches = async () => {
-  const q = el("input", { id: "q", type: "search", dir: "auto", placeholder: "Chercher une leçon…" });
+ROUTES.fiches = async (_, params) => {
+  const q = el("input", { id: "q", type: "search", dir: "auto", placeholder: "Chercher une leçon…", value: params?.get("q") || "" });
   const liste = el("div");
   const tout = el("button", { class: "clair mini", onclick: async () => {
     tout.disabled = true; toast("Préparation du document…");
@@ -540,8 +642,11 @@ ROUTES.fiches = async () => {
   app.append(el("div", { class: "rangee", style: "justify-content:space-between" }, el("h1", { text: "Fiches" }), tout), el("div", { class: "panel" }, el("label", { for: "q", text: "Rechercher" }), q), liste);
   async function charger() {
     let req = sb.from("fiches").select("id,titre,niveau,discipline,auteur,statut,partagee").order("updated_at", { ascending: false }).limit(60);
-    if (q.value.trim()) req = req.ilike("titre", "%" + q.value.trim().replace(/[%_]/g, "") + "%");
-    const { data } = await req;
+    const cherche = q.value.trim().replace(/[%_]/g, "");
+    if (cherche) req = req.ilike("titre", "%" + cherche + "%");
+    let data = null;
+    try { ({ data } = await lire("fiches:" + cherche.toLowerCase(), () => req)); }
+    catch (e) { liste.textContent = ""; liste.append(el("p", { class: "petit", text: msgErreur(e) })); return; }
     liste.textContent = "";
     if (!data?.length) { liste.append(el("p", { class: "petit", text: "Aucune fiche pour le moment. Préparez-en une depuis l’accueil." })); return; }
     data.forEach((d) => liste.append(el("a", { class: "panel", href: "#/fiche/" + d.id, style: "display:block;color:inherit" },
@@ -628,8 +733,9 @@ ROUTES.corriger = async () => {
       el("div", { class: "rangee", style: "margin-top:8px" }, sc, se, el("button", { class: "mini", onclick: async (e) => {
         e.target.disabled = true; sessionStorage.setItem("cls", sc.value);
         const titre = (act.options[act.selectedIndex].text + " — " + (f?.titre || aujourdhui())).slice(0, 60);
-        let { data: dv } = await sb.from("devoirs").select("id,sur").eq("classe_id", sc.value).eq("titre", titre).maybeSingle();
-        if (!dv) ({ data: dv } = await sb.from("devoirs").insert({ classe_id: sc.value, titre, sur: r.sur || 10 }).select().single());
+        let { data: dv, error: er1 } = await sb.from("devoirs").select("id,sur").eq("classe_id", sc.value).eq("titre", titre).maybeSingle();
+        if (!dv && !er1) ({ data: dv, error: er1 } = await sb.from("devoirs").insert({ classe_id: sc.value, titre, sur: r.sur || 10 }).select().single());
+        if (!dv) { toast("Enregistrement impossible."); e.target.disabled = false; return; }
         const v = Math.min(dv.sur, r.sur && r.sur !== dv.sur ? (r.note / r.sur) * dv.sur : r.note);
         const { error } = await sb.from("notes").upsert({ devoir_id: dv.id, eleve: se.value, valeur: Math.round(v * 100) / 100 });
         toast(error ? "Enregistrement impossible." : "Note ajoutée pour " + se.value + "."); e.target.disabled = false;
@@ -653,19 +759,19 @@ ROUTES.corriger = async () => {
 
 // ---------- Classes : appel et notes ----------
 ROUTES.classes = async () => {
-  const { data } = await sb.from("classes").select("id,nom,niveau,eleves").order("nom");
+  const { data } = await lire("classes", () => sb.from("classes").select("id,nom,niveau,eleves").order("nom"));
   app.append(el("h1", { text: "Mes classes" }));
   (data || []).forEach((c) => app.append(el("a", { class: "panel", href: "#/classe/" + c.id, style: "display:block;color:inherit" }, el("b", { text: c.nom }), el("p", { class: "petit", text: [c.niveau, (c.eleves || []).length + " élèves"].join(" · ") }))));
   const nom = el("input", { id: "cn", placeholder: "Ex. : CE2 A" }), niv = options(el("select", { id: "cnv" }), NIVEAUX, "CE2");
   app.append(el("form", { class: "panel", onsubmit: async (e) => { e.preventDefault(); if (!nom.value.trim()) return;
     const { data: c, error } = await sb.from("classes").insert({ nom: nom.value.trim().slice(0, 60), niveau: niv.value }).select().single();
-    if (error) toast("Création impossible."); else aller("#/classe/" + c.id); } },
+    if (error) toast(erreurReseau(error) ? "Il faut du réseau pour créer une classe." : "Création impossible."); else aller("#/classe/" + c.id); } },
     el("h2", { text: "Ajouter une classe" }), el("div", { class: "grille" }, el("div", {}, el("label", { for: "cn", text: "Nom" }), nom), el("div", {}, el("label", { for: "cnv", text: "Niveau" }), niv)),
     el("button", { style: "margin-top:12px" }, "Ajouter")));
 };
 
 ROUTES.classe = async ([id]) => {
-  const { data: c } = await sb.from("classes").select("*").eq("id", id).single();
+  const { data: c } = await lire("classe:" + id, () => sb.from("classes").select("*").eq("id", id).single());
   if (!c) return aller("#/classes");
   app.append(el("a", { href: "#/classes", class: "noprint", text: "← Mes classes" }), el("h1", { text: c.nom }));
   // Élèves
@@ -674,35 +780,46 @@ ROUTES.classe = async ([id]) => {
     el("p", { class: "petit", text: "Liste privée : vous seul la voyez. Prénom ou numéro seulement." }), liste,
     el("button", { class: "mini", style: "margin-top:8px", onclick: async () => {
       const el2 = [...new Set(liste.value.split("\n").map((x) => x.trim()).filter(Boolean))].slice(0, 200);
-      const { error } = await sb.from("classes").update({ eleves: el2, effectif: el2.length }).eq("id", id);
-      toast(error ? "Enregistrement impossible." : "Liste enregistrée."); if (!error) rendre(); } }, "Enregistrer la liste")));
+      const { error, attente } = await ecrire({ table: "classes", type: "update", valeurs: { eleves: el2, effectif: el2.length }, filtre: { id }, cle: "eleves:" + id });
+      if (error) { toast("Enregistrement impossible."); return; }
+      majCopie("classe:" + id, (x) => x && { ...x, eleves: el2, effectif: el2.length });
+      majCopie("classes", (l) => (l || []).map((x) => x.id === id ? { ...x, eleves: el2 } : x));
+      toast(attente ? "Liste gardée sur l’appareil : elle sera envoyée au retour du réseau." : "Liste enregistrée."); rendre(); } }, "Enregistrer la liste")));
   if (!c.eleves?.length) return;
   // Appel du jour
-  const { data: ap } = await sb.from("appel").select("absents").eq("classe_id", id).eq("jour", aujourdhui()).maybeSingle();
+  const jour = aujourdhui();
+  const { data: ap } = await lire("appel:" + id + ":" + jour, () => sb.from("appel").select("absents").eq("classe_id", id).eq("jour", jour).maybeSingle(), null);
   let absents = ap?.absents || [];
   const resume = el("p", { class: "petit", role: "status" });
   const maj = () => { resume.textContent = "Présents : " + (c.eleves.length - absents.length) + " / " + c.eleves.length + (absents.length ? " · Absents : " + absents.join(", ") : ""); };
   const grille = el("div", { class: "absents" }, c.eleves.map((n) => { const b = el("button", { type: "button", dir: "auto", "aria-pressed": String(absents.includes(n)), text: n, onclick: async () => {
     absents = absents.includes(n) ? absents.filter((x) => x !== n) : [...absents, n]; b.setAttribute("aria-pressed", String(absents.includes(n))); maj();
-    await sb.from("appel").upsert({ classe_id: id, jour: aujourdhui(), absents }); } }); return b; }));
+    const copie = [...absents];
+    ecrireLocal(cleCopie("appel:" + id + ":" + jour), { absents: copie });
+    const { error } = await ecrire({ table: "appel", type: "upsert", valeurs: { classe_id: id, jour, absents: copie }, cle: "appel:" + id + ":" + jour });
+    if (error) toast("L’appel n’a pas pu être enregistré. Réessayez."); } }); return b; }));
   maj();
   app.append(el("div", { class: "panel" }, el("h2", { text: "Appel du jour" }), el("p", { class: "petit", text: "Tout le monde est présent : touchez seulement les absents." }), grille, resume));
   // Notes
-  const { data: devoirs } = await sb.from("devoirs").select("id,titre,sur").eq("classe_id", id).order("jour");
+  const { data: devoirs } = await lire("devoirs:" + id, () => sb.from("devoirs").select("id,titre,sur").eq("classe_id", id).order("jour"), []);
   const ids = (devoirs || []).map((d) => d.id);
-  const { data: notes } = ids.length ? await sb.from("notes").select("*").in("devoir_id", ids) : { data: [] };
+  const { data: notes } = ids.length ? await lire("notes:" + id, () => sb.from("notes").select("*").in("devoir_id", ids), []) : { data: [] };
   const val = (d, n) => notes.find((x) => x.devoir_id === d && x.eleve === n)?.valeur;
   const table = el("table", {}, el("thead", {}, el("tr", {}, el("th", { text: "Élève" }), (devoirs || []).map((d) => el("th", { text: d.titre + " /" + d.sur })), el("th", { text: "Moy. /20" }))),
     el("tbody", {}, c.eleves.map((n) => {
       const vs = (devoirs || []).map((d) => [d, val(d.id, n)]).filter(([, v]) => v != null).map(([d, v]) => (v / d.sur) * 20);
       return el("tr", {}, el("td", { dir: "auto", text: n }), (devoirs || []).map((d) => el("td", {}, el("input", { type: "number", min: "0", max: String(d.sur), step: "0.25", "aria-label": d.titre + " — " + n, value: val(d.id, n) ?? "", onchange: async (e) => {
-        const v = e.target.value; const r = v === "" ? await sb.from("notes").delete().eq("devoir_id", d.id).eq("eleve", n) : await sb.from("notes").upsert({ devoir_id: d.id, eleve: n, valeur: Math.max(0, Math.min(d.sur, +v)) });
-        if (r.error) toast("Enregistrement impossible."); } }))), el("td", { text: vs.length ? fmt(vs.reduce((a, b) => a + b, 0) / vs.length) : "—" }));
+        const v = e.target.value, valeur = Math.max(0, Math.min(d.sur, +v)), cle = "note:" + d.id + ":" + n;
+        const r = v === "" ? await ecrire({ table: "notes", type: "delete", filtre: { devoir_id: d.id, eleve: n }, cle })
+          : await ecrire({ table: "notes", type: "upsert", valeurs: { devoir_id: d.id, eleve: n, valeur }, cle });
+        if (r.error) { toast("Enregistrement impossible."); return; }
+        majCopie("notes:" + id, (l) => [...(l || []).filter((x) => !(x.devoir_id === d.id && x.eleve === n)), ...(v === "" ? [] : [{ devoir_id: d.id, eleve: n, valeur }])]);
+        if (r.attente) toast("Note gardée sur l’appareil : elle sera envoyée au retour du réseau."); } }))), el("td", { text: vs.length ? fmt(vs.reduce((a, b) => a + b, 0) / vs.length) : "—" }));
     })));
   const titre = el("input", { id: "dt", placeholder: "Nom du devoir (ex. : Dictée 1)" }), sur = el("input", { id: "ds", type: "number", value: "10", min: "1", max: "100", style: "width:90px" });
   app.append(el("div", { class: "panel" }, el("h2", { text: "Notes" }), el("div", { class: "tableau" }, table),
     el("form", { class: "rangee", style: "margin-top:10px;flex-wrap:nowrap", onsubmit: async (e) => { e.preventDefault(); if (!titre.value.trim()) return;
-      const { error } = await sb.from("devoirs").insert({ classe_id: id, titre: titre.value.trim().slice(0, 60), sur: Math.max(1, +sur.value || 10) }); if (error) toast("Ajout impossible."); else rendre(); } },
+      const { error } = await sb.from("devoirs").insert({ classe_id: id, titre: titre.value.trim().slice(0, 60), sur: Math.max(1, +sur.value || 10) }); if (error) toast(erreurReseau(error) ? "Il faut du réseau pour créer un devoir." : "Ajout impossible."); else rendre(); } },
       titre, sur, el("button", { class: "mini" }, "+ Devoir")),
     el("div", { class: "rangee noprint", style: "margin-top:10px" },
       el("button", { class: "clair mini", onclick: () => print() }, "PDF / Imprimer le relevé"),
@@ -803,11 +920,18 @@ ROUTES.profil = () => {
       el("div", { class: "rangee" }, el("a", { class: "btn clair", href: "#/offres" }, "Mon offre"),
         el("a", { class: "btn clair", href: "#/fiches" }, "Télécharger mes fiches"),
         el("button", { class: "clair", onclick: exporter }, "Sauvegarde complète"),
-        el("button", { class: "clair", onclick: async () => { await sb.auth.signOut(); } }, "Se déconnecter")),
+        el("button", { class: "clair", onclick: async () => {
+          if (enAttente()) { toast("Des modifications attendent le réseau. Reconnectez-vous à Internet avant de vous déconnecter."); return; }
+          const uid = session.user.id;
+          await sb.auth.signOut();
+          // Sur un téléphone partagé, on efface les copies locales (listes d'élèves, notes, fiches).
+          try { Object.keys(localStorage).filter((k) => k.startsWith(CLE_COPIE + uid + ":")).forEach((k) => localStorage.removeItem(k)); } catch { /* rien */ }
+        } }, "Se déconnecter")),
       el("p", { class: "petit", style: "margin-top:10px", text: "Pour supprimer votre compte et toutes vos données, écrivez-nous depuis la page Contact." })));
 };
 async function exporter() {
   const [c, f, d] = await Promise.all([sb.from("classes").select("*"), sb.from("fiches").select("*").eq("auteur", session.user.id), sb.from("devoirs").select("*, notes(*)")]);
+  if (c.error || f.error || d.error) { toast(navigator.onLine ? "Sauvegarde impossible. Réessayez." : "Pas de connexion Internet."); return; }
   const blob = new Blob([JSON.stringify({ exporte_le: new Date().toISOString(), profil, classes: c.data, fiches: f.data, devoirs: d.data }, null, 2)], { type: "application/json" });
   const a = el("a", { href: URL.createObjectURL(blob), download: "SUNU_EDUC_mes_donnees.json" }); document.body.append(a); a.click(); a.remove();
 }
@@ -816,8 +940,8 @@ async function exporter() {
 let invite = null;
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = e; $("btnInstaller").hidden = false; });
 $("btnInstaller").addEventListener("click", async () => { if (!invite) return; invite.prompt(); await invite.userChoice; invite = null; $("btnInstaller").hidden = true; });
-const reseau = () => { $("hors").hidden = navigator.onLine; };
-addEventListener("online", reseau); addEventListener("offline", reseau); reseau();
+addEventListener("online", () => { indiquerReseau(); synchroniser(); }); addEventListener("offline", indiquerReseau); indiquerReseau();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") synchroniser(); });
 
 // ---------- Démarrage ----------
 // Le premier évènement (INITIAL_SESSION) dit si l'utilisateur est déjà connecté.
@@ -827,7 +951,7 @@ sb.auth.onAuthStateChange((_evt, s) => {
     const avant = session?.user?.id;
     session = s;
     if (s && s.user.id !== avant) {
-      await chargerProfil();
+      await chargerProfil(); indiquerReseau(); synchroniser();
       if (!location.hash || location.hash.startsWith("#/connexion")) location.hash = "#/accueil"; else rendre();
     } else if (!s) { profil = null; ficheCourante = null; lot = []; aller("#/connexion"); }
   }, 0);
