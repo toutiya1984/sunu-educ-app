@@ -111,6 +111,10 @@ table.demarche td:last-child{width:30%}
 @media (max-width:560px){.mz-deux{grid-template-columns:1fr}.mz{font-size:16px}}
 .onglets{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:12px 0 4px}
 .onglets button{background:#eef2f5;color:#13263a;font-weight:700}.onglets button[aria-pressed="true"]{background:#123b63;color:#fff}
+.fenetre{position:fixed;inset:0;z-index:50;background:rgba(10,25,40,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.fenetre .panel{width:100%;max-width:480px;margin:0}
+.choixenvoi{display:flex;flex-direction:column;align-items:flex-start;text-align:start;margin-top:8px;padding:12px 14px;height:auto}
+.choixenvoi small{font-weight:400;color:var(--soft)}
 @media print{.top,.menu,.drapeau,.noprint{display:none!important}body{padding:0;background:#fff}.panel{border:0}}
 
 </style>
@@ -356,10 +360,40 @@ function telecharger(nom, contenu, type) {
 }
 const nomFichier = (t) => String(t || "document").replace(/[\\/:*?"<>|#&']/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "document";
 /** Document Word (.doc) : Word, WPS et Google Docs l'ouvrent ; il garde les tableaux et l'arabe. */
-function versWord(nom, corps) {
+function contenuWord(nom, corps) {
   const css = [...document.querySelectorAll("style")].map((x) => x.textContent).join("\n");
-  telecharger(nomFichier(nom) + ".doc", "﻿<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'><head><meta charset='utf-8'><title>" + nomFichier(nom) +
-    "</title><style>" + css + " body{background:#fff;font-family:Arial,'Noto Naskh Arabic',sans-serif} .noprint{display:none}</style></head><body>" + corps + "</body></html>", "application/msword");
+  return ("﻿<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'><head><meta charset='utf-8'><title>" + nomFichier(nom) +
+    "</title><style>" + css + " body{background:#fff;font-family:Arial,'Noto Naskh Arabic',sans-serif} .noprint{display:none}</style></head><body>" + corps + "</body></html>");
+}
+function versWord(nom, corps) { telecharger(nomFichier(nom) + ".doc", contenuWord(nom, corps), "application/msword"); }
+/** Envoyer une fiche : fichier Word par WhatsApp, e-mail, Bluetooth… ou lien vers un collègue inscrit. */
+async function envoyerFiche(f) {
+  const nom = nomFichier(f.titre) + ".doc";
+  const fichier = new File([contenuWord(f.titre, ficheComplete(f).outerHTML)], nom, { type: "application/msword" });
+  const texte = "Fiche SUNU ÉDUC : " + f.titre + (f.niveau ? " (" + f.niveau + ")" : "");
+  const fenetre = el("div", { class: "fenetre", role: "dialog", "aria-modal": "true", "aria-label": "Envoyer la fiche" });
+  const fermer = () => fenetre.remove();
+  const choix = (titre, detail, action) => el("button", { class: "clair large choixenvoi", onclick: async () => { try { await action(); } catch (e) { if (e?.name !== "AbortError") toast("Envoi impossible."); } } },
+    el("b", { text: titre }), el("small", { text: detail }));
+  fenetre.append(el("div", { class: "panel" }, el("h2", { text: "Envoyer la fiche" }), el("p", { class: "petit", dir: "auto", text: f.titre }),
+    choix("Envoyer le fichier Word", "WhatsApp, e-mail, Bluetooth… (la personne n’a pas besoin de compte)", async () => {
+      if (navigator.canShare?.({ files: [fichier] })) { await navigator.share({ files: [fichier], title: texte, text: texte }); fermer(); }
+      else { versWord(f.titre, ficheComplete(f).outerHTML); toast("Fichier téléchargé : envoyez-le depuis WhatsApp (trombone › Document)."); fermer(); }
+    }),
+    choix("Envoyer par WhatsApp (texte)", "Le contenu de la fiche dans un message", async () => {
+      const corps = texte + "\n\n" + (f.sections || []).slice(0, 8).filter((x) => typeof x === "string" && x).join("\n\n");
+      open("https://wa.me/?text=" + encodeURIComponent(corps.slice(0, 3500)), "_blank"); fermer();
+    }),
+    f.id && f.auteur === session.user.id ? choix("Envoyer à un collègue inscrit", "Un lien : la fiche s’ouvre dans son SUNU ÉDUC", async () => {
+      if (!f.partagee) { const { error } = await sb.from("fiches").update({ partagee: true }).eq("id", f.id); if (error) { toast("Partage impossible."); return; } f.partagee = true; }
+      const lien = location.href.split("#")[0] + "#/fiche/" + f.id;
+      if (navigator.share) await navigator.share({ title: texte, text: texte, url: lien });
+      else { await navigator.clipboard.writeText(lien); toast("Lien copié : collez-le dans WhatsApp."); }
+      fermer();
+    }) : el("p", { class: "petit", text: "Enregistrez la fiche (en bas) pour pouvoir aussi l’envoyer à un collègue inscrit." }),
+    el("button", { class: "large", style: "margin-top:8px", onclick: fermer }, "Fermer")));
+  fenetre.addEventListener("click", (e) => { if (e.target === fenetre) fermer(); });
+  document.body.append(fenetre);
 }
 /** Une fiche complète (tableau CEB ou مذكرة + parties), prête à télécharger ou imprimer. */
 function ficheComplete(f) {
@@ -452,7 +486,8 @@ ROUTES.fiche = async ([id]) => {
   const mien = !f.id || f.auteur === session.user.id;
   app.append(el("div", { class: "rangee noprint", style: "justify-content:space-between;margin-bottom:8px" },
     el("span", { class: "tag", text: f.statut === "BROUILLON_IA" ? "Brouillon IA : à relire" : f.statut === "VALIDE" ? "Validée" : "Relue" }),
-    el("div", { class: "rangee" }, el("button", { class: "clair mini", onclick: () => versWord(f.titre, ficheComplete(f).outerHTML) }, "Télécharger Word"),
+    el("div", { class: "rangee" }, el("button", { class: "vert mini", onclick: () => envoyerFiche(f) }, "Envoyer"),
+      el("button", { class: "clair mini", onclick: () => versWord(f.titre, ficheComplete(f).outerHTML) }, "Télécharger Word"),
       el("button", { class: "clair mini", onclick: () => print() }, "PDF / Imprimer"),
       el("button", { class: "vert mini", onclick: () => { lot = []; aller("#/corriger"); } }, "Corriger les copies"))));
   const doc = el("article", { class: "panel" }, el("h1", { dir: "auto", text: f.titre }), el("p", { class: "petit", text: [f.univers, f.niveau, f.discipline].filter(Boolean).join(" · ") }));
