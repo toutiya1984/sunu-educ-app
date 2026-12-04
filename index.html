@@ -151,9 +151,11 @@ function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add
 const fmt = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
 
+/** Phase pilote gratuite (à passer à false quand les offres payantes démarrent). */
+const PILOTE = true;
 const ERREURS = {
   non_connecte: "Votre session a expiré. Reconnectez-vous.",
-  quota_atteint: "Vous avez utilisé tout votre quota de ce mois. Passez à une offre payante dans « Offres ».",
+  quota_atteint: PILOTE ? "Vous avez utilisé tout votre quota de ce mois pour la phase pilote. Il se renouvelle le 1er du mois." : "Vous avez utilisé tout votre quota de ce mois. Passez à une offre payante dans « Offres ».",
   photo_trop_lourde: "La photo est trop lourde. Reprenez-la de plus près.",
   photo_manquante: "Prenez d’abord la copie en photo.",
   reponse_illisible: "La réponse de l’IA n’était pas exploitable. Réessayez.",
@@ -174,14 +176,14 @@ const NIVEAUX = ["CI", "CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e",
 const UNIVERS = ["Francophone", "Franco-arabe public", "Franco-arabe privé", "Arabe classique", "Daara"];
 const LANGUES = [["fr", "Français"], ["ar", "العربية"], ["wo", "Wolof"], ["en", "English"]];
 const PARTIES = ["Fiche de préparation — التحضير", "Contenu de la leçon — الدرس", "Application — التطبيق", "Consolidation — التثبيت", "Évaluation — التقويم", "Correction — التصحيح", "Résumé — الخلاصة", "Devoir — الواجب"];
-const QUOTAS = { decouverte: { fiche: 3, correction: 10 }, pro: { fiche: 20, correction: 50 }, ecole: { fiche: 20, correction: 50 }, examens: { fiche: 0, correction: 0 } };
+const QUOTAS = { pilote: { fiche: 30, correction: 100 }, decouverte: { fiche: 3, correction: 10 }, pro: { fiche: 20, correction: 50 }, ecole: { fiche: 20, correction: 50 }, examens: { fiche: 0, correction: 0 } };
 const ROLES = { enseignant: "Enseignant(e)", directeur: "Directeur", inspecteur: "Inspecteur", formateur: "Formateur", eleve: "Élève", parent: "Parent" };
 const options = (sel, liste, val) => { liste.forEach((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; sel.append(el("option", { value: v, text: t })); }); if (val) sel.value = val; return sel; };
 
 // ---------- État ----------
 let session = null, profil = null, ficheCourante = null, lot = [];
 const estEleve = () => profil && (profil.role === "eleve" || profil.role === "parent");
-function planActif() { if (!profil || profil.plan === "decouverte") return "decouverte"; return profil.plan_expire && new Date(profil.plan_expire) > new Date() ? profil.plan : "decouverte"; }
+function planActif() { if (PILOTE) return "pilote"; if (!profil || profil.plan === "decouverte") return "decouverte"; return profil.plan_expire && new Date(profil.plan_expire) > new Date() ? profil.plan : "decouverte"; }
 async function chargerProfil() {
   const { data } = await sb.from("profiles").select("*").eq("id", session.user.id).single();
   profil = data || { role: "enseignant", plan: "decouverte", nom: "" };
@@ -271,7 +273,7 @@ ROUTES.bienvenue = () => {
 // ---------- Accueil ----------
 ROUTES.accueil = async () => {
   if (!profil.nom) return aller("#/bienvenue");
-  app.append(el("h1", { text: "Bonjour, " + profil.nom }), el("p", { class: "petit", style: "margin-bottom:14px", text: ROLES[profil.role] + " · offre " + planActif() }));
+  app.append(el("h1", { text: "Bonjour, " + profil.nom }), el("p", { class: "petit", style: "margin-bottom:14px", text: ROLES[profil.role] + (PILOTE ? " · phase pilote gratuite" : " · offre " + planActif()) }));
   if (estEleve()) {
     const outils = [["reviser", "Réviser une leçon", "livre"], ["quiz", "Quiz noté", "quiz"], ["explique", "Explique-moi", "bulle"], ["exercices", "Exercices corrigés", "crayon"]];
     app.append(el("div", { class: "grille" }, outils.map(([k, t, i]) => el("a", { class: "panel", href: "#/eleve/" + k, style: "display:flex;gap:12px;align-items:center;color:inherit" }, icone(i), el("b", { text: t })))));
@@ -293,7 +295,7 @@ ROUTES.accueil = async () => {
   app.append(el("div", { class: "tuiles" },
     el("a", { class: "tuile", href: "#/classes", style: "--c:#1a5fd6" }, icone("classe"), "Appel et notes"),
     el("a", { class: "tuile", href: "#/fiches", style: "--c:#16834b" }, icone("livre"), "Mes fiches"),
-    el("a", { class: "tuile", href: "#/offres", style: "--c:#b85c12" }, icone("etoile"), "Mon offre")));
+    el("a", { class: "tuile", href: "#/offres", style: "--c:#b85c12" }, icone("etoile"), PILOTE ? "Mon compteur" : "Mon offre")));
 };
 
 // ---------- Fiches ----------
@@ -305,7 +307,7 @@ async function preparer(base) {
     ficheCourante = { id: null, ...base, discipline: base.discipline || r.discipline, sections: r.sections, statut: "BROUILLON_IA", partagee: false };
     toast("Brouillon prêt. Relisez-le avant la classe. Il vous reste " + r.reste + " fiche(s) ce mois-ci.");
     aller("#/fiche");
-  } catch (e) { app.textContent = ""; app.append(el("div", { class: "panel" }, el("p", { text: msgErreur(e) }), el("a", { class: "btn", href: "#/offres" }, "Voir les offres"))); }
+  } catch (e) { app.textContent = ""; app.append(el("div", { class: "panel" }, el("p", { text: msgErreur(e) }), el("a", { class: "btn", href: "#/accueil" }, "Réessayer"))); }
 }
 
 /** Fiche de préparation au format officiel du CEB : en-tête, cadre, objectif spécifique, démarche. */
@@ -598,6 +600,13 @@ ROUTES.offres = async (_, params) => {
   const compte = (a) => (u || []).filter((x) => x.action === a).length;
   const q = QUOTAS[plan] || QUOTAS.decouverte;
   const jauge = (t, a) => el("div", {}, el("div", { class: "rangee", style: "justify-content:space-between" }, el("span", { text: t }), el("b", { text: compte(a) + " / " + q[a] })), el("div", { class: "jauge" }, el("i", { style: "width:" + Math.min(100, q[a] ? (compte(a) / q[a]) * 100 : 100) + "%" })));
+  if (PILOTE) {
+    app.append(el("h1", { text: "Phase pilote gratuite" }), el("div", { class: "panel" },
+      el("p", { text: "SUNU ÉDUC est gratuit pendant la phase de test. Merci de nous aider à l’améliorer !" }),
+      estEleve() ? null : [jauge("Fiches ce mois-ci", "fiche"), jauge("Corrections ce mois-ci", "correction")],
+      el("p", { class: "petit", style: "margin-top:8px", text: "Le compteur repart à zéro le 1er de chaque mois." })));
+    return;
+  }
   app.append(el("h1", { text: "Mon offre" }), el("div", { class: "panel" },
     el("p", { class: "petit", text: "Offre actuelle : " + plan + (plan !== "decouverte" && profil.plan_expire ? " · jusqu’au " + new Date(profil.plan_expire).toLocaleDateString("fr-FR") : "") }),
     estEleve() ? null : [jauge("Fiches ce mois-ci", "fiche"), jauge("Corrections ce mois-ci", "correction")]));
