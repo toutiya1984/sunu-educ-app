@@ -83,6 +83,18 @@ td input{width:70px;padding:6px}
   .top{margin-left:-210px;padding-left:226px}
   .toast{bottom:24px}
 }
+.fiche-ceb{margin:10px 0 18px}
+table.ceb{width:100%;border-collapse:collapse;border:3px double #13263a;margin:10px 0;font-size:15px;line-height:1.45}
+table.ceb td,table.ceb th{border:1px solid #13263a;padding:6px 8px;vertical-align:top;text-align:start}
+table.ceb th{background:#eef2f5;text-align:center}
+table.ceb .centre,.centre{text-align:center}
+table.entete td:first-child,table.entete td:last-child{width:24%;white-space:nowrap}
+table.demarche td.etape{width:22%;text-align:center;text-transform:uppercase}
+table.demarche td:last-child{width:30%}
+.ceb-os{margin:6px 0;font-size:15px}.souligne{text-decoration:underline;margin:14px 0 4px}
+.editable{white-space:pre-wrap}.editable[contenteditable]:empty::before{content:"……";color:#99a}.editable[contenteditable]:focus{outline:2px solid #1a5fd6;background:#f4f8ff}
+.resume{margin-top:8px}
+@media (max-width:560px){table.ceb{font-size:13px}table.ceb td,table.ceb th{padding:4px 5px}table.entete td:first-child,table.entete td:last-child{white-space:normal}}
 @media print{.top,.menu,.drapeau,.noprint{display:none!important}body{padding:0;background:#fff}.panel{border:0}}
 
 </style>
@@ -272,10 +284,11 @@ ROUTES.accueil = async () => {
   const univers = options(el("select", { id: "univ" }), UNIVERS, "Franco-arabe public");
   const discipline = el("input", { id: "disc", dir: "auto", placeholder: "Ex. : Mathématiques, Coran" });
   const langue = options(el("select", { id: "lg" }), LANGUES, profil.langue || "fr");
-  app.append(el("form", { class: "panel", onsubmit: (e) => { e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; } preparer({ titre: titre.value.trim(), niveau: niveau.value, univers: univers.value, discipline: discipline.value.trim(), langue: langue.value }); } },
+  const duree = options(el("select", { id: "duree" }), [["30", "30 mn"], ["45", "45 mn"], ["60", "1 h"]], "30");
+  app.append(el("form", { class: "panel", onsubmit: (e) => { e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; } preparer({ titre: titre.value.trim(), niveau: niveau.value, univers: univers.value, discipline: discipline.value.trim(), langue: langue.value, duree: duree.value }); } },
     el("h2", { text: "Préparer une leçon" }),
     el("label", { for: "titre", text: "Titre de la leçon" }), titre,
-    el("div", { class: "grille" }, el("div", {}, el("label", { for: "niv", text: "Classe" }), niveau), el("div", {}, el("label", { for: "univ", text: "Univers" }), univers), el("div", {}, el("label", { for: "disc", text: "Discipline" }), discipline), el("div", {}, el("label", { for: "lg", text: "Langue" }), langue)),
+    el("div", { class: "grille" }, el("div", {}, el("label", { for: "niv", text: "Classe" }), niveau), el("div", {}, el("label", { for: "univ", text: "Univers" }), univers), el("div", {}, el("label", { for: "disc", text: "Discipline" }), discipline), el("div", {}, el("label", { for: "lg", text: "Langue" }), langue), el("div", {}, el("label", { for: "duree", text: "Durée" }), duree)),
     el("button", { class: "large", style: "margin-top:14px" }, "Préparer ma fiche avec l’IA")));
   app.append(el("div", { class: "tuiles" },
     el("a", { class: "tuile", href: "#/classes", style: "--c:#1a5fd6" }, icone("classe"), "Appel et notes"),
@@ -295,6 +308,40 @@ async function preparer(base) {
   } catch (e) { app.textContent = ""; app.append(el("div", { class: "panel" }, el("p", { text: msgErreur(e) }), el("a", { class: "btn", href: "#/offres" }, "Voir les offres"))); }
 }
 
+/** Fiche de préparation au format officiel du CEB : en-tête, cadre, objectif spécifique, démarche. */
+function ficheCEB(m, modifiable, changer) {
+  const cellule = (cle, objet = m, tag = "span") => {
+    const n = el(tag, { dir: "auto", class: "editable", contenteditable: modifiable ? "true" : null, text: String(objet[cle] ?? "") });
+    if (modifiable) n.addEventListener("input", () => { objet[cle] = n.innerText; changer(); });
+    return n;
+  };
+  const ligne = (etiq, cle) => el("div", {}, el("b", { text: etiq + " : " }), cellule(cle));
+  const entete = el("table", { class: "ceb entete" }, el("tr", {},
+    el("td", {}, el("div", {}, el("b", { text: "Cours : " }), cellule("cours")), el("div", {}, el("b", { text: "Fiche n° : " }), cellule("numero"))),
+    el("td", { class: "centre" }, el("div", {}, el("b", { text: "Domaine : " }), cellule("domaine")), el("div", {}, el("b", { text: "Sous-domaine : " }), cellule("sous_domaine")), el("div", {}, el("b", { text: "Activité : " }), cellule("activite"))),
+    el("td", {}, el("div", {}, el("b", { text: "Date : " }), cellule("date")), el("div", {}, el("b", { text: "Durée : " }), cellule("duree")))));
+  const cadre = el("table", { class: "ceb" }, el("tr", {},
+    el("td", {}, ligne("CB", "cb"), ligne("Palier", "palier"), ligne("O.A", "oa"), ligne("O.S", "os"), ligne("Contenu", "contenu")),
+    el("td", {}, el("b", { text: "Moyens :" }), ligne("Matériels", "materiels"), ligne("Pédagogique", "pedagogique"), ligne("Documentation", "documentation"))));
+  const os = el("p", { class: "ceb-os" }, el("b", { text: "Objectif spécifique : " }), cellule("objectif_specifique"));
+  const demarche = el("table", { class: "ceb demarche" }, el("tr", {}, el("th", { text: "Étapes" }), el("th", { text: "Rôle du maître" }), el("th", { text: "Activités des élèves" })));
+  for (const e of Array.isArray(m.demarche) ? m.demarche : []) {
+    const maitre = el("td", {}, cellule("maitre", e, "div"));
+    if (/synth/i.test(String(e.etape)) && m.resume) maitre.append(el("div", { class: "resume" }, el("b", { text: "Résumé : " }), cellule("resume", m, "b")));
+    demarche.append(el("tr", {}, el("td", { class: "etape" }, cellule("etape", e, "b")), maitre, el("td", {}, cellule("eleves", e, "div"))));
+  }
+  return el("div", { class: "fiche-ceb" }, entete, cadre, os, el("h3", { class: "centre souligne", text: "DÉMARCHE" }), demarche);
+}
+function ficheTexte(m) {
+  const v = (k) => String(m[k] ?? "").trim();
+  const l = [`Cours : ${v("cours")}    Durée : ${v("duree")}`, `Domaine : ${v("domaine")}`, `Sous-domaine : ${v("sous_domaine")}`, `Activité : ${v("activite")}`,
+    `CB : ${v("cb")}`, `Palier : ${v("palier")}`, `O.A : ${v("oa")}`, `O.S : ${v("os")}`, `Contenu : ${v("contenu")}`,
+    `Matériels : ${v("materiels")}`, `Pédagogique : ${v("pedagogique")}`, `Documentation : ${v("documentation")}`, `Objectif spécifique : ${v("objectif_specifique")}`, "", "DÉMARCHE"];
+  for (const e of Array.isArray(m.demarche) ? m.demarche : []) l.push("", String(e.etape ?? "").toUpperCase(), "Rôle du maître : " + (e.maitre ?? ""), "Activités des élèves : " + (e.eleves ?? ""));
+  if (v("resume")) l.push("", "Résumé : " + v("resume"));
+  return l.join("\n");
+}
+
 ROUTES.fiche = async ([id]) => {
   if (id) { const { data } = await sb.from("fiches").select("*").eq("id", id).single(); if (data) ficheCourante = data; }
   const f = ficheCourante;
@@ -305,7 +352,10 @@ ROUTES.fiche = async ([id]) => {
     el("div", { class: "rangee" }, el("button", { class: "clair mini", onclick: () => print() }, "Imprimer / PDF"),
       el("button", { class: "vert mini", onclick: () => { lot = []; aller("#/corriger"); } }, "Corriger les copies"))));
   const doc = el("article", { class: "panel" }, el("h1", { dir: "auto", text: f.titre }), el("p", { class: "petit", text: [f.univers, f.niveau, f.discipline].filter(Boolean).join(" · ") }));
+  const modele = f.sections[8] && typeof f.sections[8] === "object" ? f.sections[8] : null;
+  if (modele) doc.append(ficheCEB(modele, mien, () => { f.sections[0] = ficheTexte(modele); }));
   const zones = PARTIES.map((p, i) => {
+    if (i === 0 && modele) return el("textarea", { value: f.sections[0] || "" }); // remplacée par le tableau
     const t = el("textarea", { id: "s" + i, dir: "auto", value: f.sections[i] || "", readonly: mien ? null : true, oninput: () => { f.sections[i] = t.value; } });
     const outils = mien ? el("div", { class: "rangee noprint", style: "margin-top:6px" },
       ["simple", "exos", "traduire"].map((c) => el("button", { type: "button", class: "clair mini", onclick: (e) => ameliorer(i, c, e.target) }, { simple: "Simplifier", exos: "+ Exercices", traduire: "Traduire" }[c]))) : null;
@@ -615,4 +665,4 @@ sb.auth.onAuthStateChange((_evt, s) => {
   if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js"));
 </script>
 </body>
-  </html>
+</html>
