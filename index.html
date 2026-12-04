@@ -95,6 +95,20 @@ table.demarche td:last-child{width:30%}
 .editable{white-space:pre-wrap}.editable[contenteditable]:empty::before{content:"……";color:#99a}.editable[contenteditable]:focus{outline:2px solid #1a5fd6;background:#f4f8ff}
 .resume{margin-top:8px}
 @media (max-width:560px){table.ceb{font-size:13px}table.ceb td,table.ceb th{padding:4px 5px}table.entete td:first-child,table.entete td:last-child{white-space:normal}}
+.mz{font-family:"Noto Naskh Arabic","Noto Sans",sans-serif;font-size:18px;line-height:1.7;margin:10px 0 18px}
+.mz-titre{text-align:center;background:#123b63;color:#fff;border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.mz-titre small{display:block;opacity:.85}.mz-titre h2{color:#ffe08a;margin:2px 0 0;font-size:26px}
+.mz-infos{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:6px 14px;border:2px solid #9cc0ea;border-radius:12px;padding:8px 12px}
+.mz-objectif{background:#fff6d6;border-radius:12px;padding:8px 12px;margin:10px 0}
+.mz-deux{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mz-bloc{border:2px solid var(--c);border-radius:12px;margin:10px 0;overflow:hidden}
+.mz-bloc h4{background:var(--c);color:#fff;margin:0;padding:6px 12px;font-size:18px}
+.mz-bloc ul{margin:6px 0;padding-inline-start:26px}.mz-bloc p{margin:8px 12px}
+.mz-table{width:100%;border-collapse:collapse}.mz-table th{background:#f3e6f4}
+.mz-table td,.mz-table th{border-top:1px solid #ddd;padding:6px 8px;vertical-align:top;text-align:start}
+.mz-etape{width:24%;color:#123b63}.mz-duree{width:14%;white-space:nowrap;text-align:center!important}
+.mz-eleves{color:#16834b;margin-top:4px}
+@media (max-width:560px){.mz-deux{grid-template-columns:1fr}.mz{font-size:16px}}
 @media print{.top,.menu,.drapeau,.noprint{display:none!important}body{padding:0;background:#fff}.panel{border:0}}
 
 </style>
@@ -334,6 +348,31 @@ function ficheCEB(m, modifiable, changer) {
   }
   return el("div", { class: "fiche-ceb" }, entete, cadre, os, el("h3", { class: "centre souligne", text: "DÉMARCHE" }), demarche);
 }
+/** مذكرة الدرس (fiches en arabe) : en-tête, هدف, دور المعلم / دور المتعلم, سير الدرس, خلاصة, تقويم. */
+function ficheArabe(m, modifiable, changer) {
+  const cellule = (cle, objet = m, tag = "span") => {
+    const n = el(tag, { dir: "rtl", class: "editable", contenteditable: modifiable ? "true" : null, text: String(objet[cle] ?? "") });
+    if (modifiable) n.addEventListener("input", () => { objet[cle] = n.innerText; changer(); });
+    return n;
+  };
+  const liste = (cle) => {
+    if (!Array.isArray(m[cle])) m[cle] = String(m[cle] ?? "").split("\n").filter(Boolean);
+    return el("ul", {}, m[cle].map((_, i) => el("li", {}, cellule(i, m[cle]))));
+  };
+  const bloc = (titre, couleur, ...contenu) => el("section", { class: "mz-bloc", style: "--c:" + couleur }, el("h4", { text: titre }), ...contenu);
+  const lignes = (Array.isArray(m.demarche) ? m.demarche : []).map((e) =>
+    el("tr", {}, el("td", { class: "mz-etape" }, cellule("etape", e, "b")), el("td", {}, cellule("maitre", e, "div"), e.eleves ? el("div", { class: "mz-eleves" }, cellule("eleves", e, "div")) : null), el("td", { class: "mz-duree" }, cellule("duree", e))));
+  return el("div", { class: "mz", dir: "rtl", lang: "ar" },
+    el("div", { class: "mz-titre" }, el("small", { text: "مذكرة درس " + (m.discipline || m.domaine || "") }), el("h2", {}, cellule("contenu"))),
+    el("div", { class: "mz-infos" },
+      el("div", {}, el("b", { text: "المستوى: " }), cellule("cours")), el("div", {}, el("b", { text: "المادة: " }), cellule("discipline")),
+      el("div", {}, el("b", { text: "المدة: " }), cellule("duree")), el("div", {}, el("b", { text: "الوسائل: " }), cellule("materiels"))),
+    el("div", { class: "mz-objectif" }, el("b", { text: "الهدف التعليمي: " }), cellule("objectif_specifique")),
+    el("div", { class: "mz-deux" }, bloc("دور المعلم", "#1a5fd6", liste("role_maitre")), bloc("دور المتعلم", "#16834b", liste("role_eleve"))),
+    bloc("مراحل سير الدرس", "#8a2b8f", el("table", { class: "mz-table" }, el("tr", {}, el("th", { text: "المرحلة" }), el("th", { text: "النشاط" }), el("th", { text: "المدة" })), lignes)),
+    m.resume ? bloc("خلاصة الدرس", "#6b3fa0", el("p", {}, cellule("resume", m, "b"))) : null,
+    bloc("التقويم", "#b85c12", el("p", {}, cellule("evaluation"))));
+}
 function ficheTexte(m) {
   const v = (k) => String(m[k] ?? "").trim();
   const l = [`Cours : ${v("cours")}    Durée : ${v("duree")}`, `Domaine : ${v("domaine")}`, `Sous-domaine : ${v("sous_domaine")}`, `Activité : ${v("activite")}`,
@@ -355,7 +394,8 @@ ROUTES.fiche = async ([id]) => {
       el("button", { class: "vert mini", onclick: () => { lot = []; aller("#/corriger"); } }, "Corriger les copies"))));
   const doc = el("article", { class: "panel" }, el("h1", { dir: "auto", text: f.titre }), el("p", { class: "petit", text: [f.univers, f.niveau, f.discipline].filter(Boolean).join(" · ") }));
   const modele = f.sections[8] && typeof f.sections[8] === "object" ? f.sections[8] : null;
-  if (modele) doc.append(ficheCEB(modele, mien, () => { f.sections[0] = ficheTexte(modele); }));
+  const arabe = modele && (modele.format === "mudhakkira" || f.langue === "ar");
+  if (modele) doc.append((arabe ? ficheArabe : ficheCEB)(modele, mien, () => { f.sections[0] = ficheTexte(modele); }));
   const zones = PARTIES.map((p, i) => {
     if (i === 0 && modele) return el("textarea", { value: f.sections[0] || "" }); // remplacée par le tableau
     const t = el("textarea", { id: "s" + i, dir: "auto", value: f.sections[i] || "", readonly: mien ? null : true, oninput: () => { f.sections[i] = t.value; } });
