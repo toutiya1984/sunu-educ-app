@@ -892,7 +892,7 @@ ROUTES.offres = async (_, params) => {
     el("button", { class: (conseil ? "vert" : "") + " large", style: "margin-top:10px", onclick: (e) => acheter(code, e.target) }, "Payer"));
   app.append(el("div", { class: "grille" },
     estEleve() ? carte("examens", "Pack examens", "2 000 F", "2 mois : révisions, quiz notés, exercices corrigés.", true)
-      : [carte("pro_mois", "Enseignant Pro — 1 mois", "3 000 F", "20 fiches et 50 corrections par mois.", true), carte("pro_an", "Enseignant Pro — 1 an", "25 000 F", "Même offre, 2 mois offerts."), carte("examens", "Pack examens", "2 000 F", "Pour vos élèves ou vos enfants : 2 mois.")]),
+      : [carte("pro_mois", "Enseignant Pro — 1 mois", "2 000 F", "20 fiches et 50 corrections par mois.", true), carte("pro_an", "Enseignant Pro — 1 an", "20 000 F", "Même offre, 2 mois offerts."), carte("examens", "Pack examens", "2 000 F", "Pour vos élèves ou vos enfants : 2 mois.")]),
     el("p", { class: "petit", style: "margin-top:10px", text: "Paiement par Wave, Orange Money, Free Money ou carte, sur la page sécurisée de PayDunya. Pas de prélèvement automatique." }),
     estEleve() ? null : el("p", { class: "petit", text: "Licence pour toute une école : contactez-nous." }));
 };

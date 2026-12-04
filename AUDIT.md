@@ -36,7 +36,7 @@ Lancer les tests : `pip install playwright && playwright install chromium && pyt
 | 3 | Les fonctions `ia` et `paiement` ne sont pas dans le dépôt : pas de contrôle des quotas, des clés ni de la rétention des photos. | SEC-10, SEC-13 | Ajouter `supabase/functions/` au dépôt. |
 | 4 | Pas de suppression de compte en libre-service. | SEC-09 | Ajouter « Supprimer mon compte » avec confirmation. |
 | 5 | Mot de passe oublié : « contactez l'administrateur ». | Ergonomie | Proposer directement la connexion par code SMS. |
-| 6 | Tarifs du code (3 000 F/mois, 25 000 F/an) différents du cahier des charges (1 000 F et 2 000 F proposés). | CDC-22 | Décision du propriétaire. |
+| 6 | Tarif décidé : Enseignant Pro à 2 000 F/mois et 20 000 F/an (affichage corrigé). Le montant réellement payé est fixé dans la fonction `paiement`, absente du dépôt. | CDC-22 | Mettre la fonction `paiement` au même tarif avant de quitter la phase pilote. |
 | 7 | Tout le code tient dans un seul fichier. | CDC-23 | Découper en modules avant d'ajouter SUNU SEARCH et SUNU JOURNAL. |
 
 ## 4. Limites de ce sprint
