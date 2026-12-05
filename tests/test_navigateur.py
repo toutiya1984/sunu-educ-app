@@ -1,3 +1,4 @@
+import re
 import sys, pathlib
 from playwright.sync_api import sync_playwright
 ICI = pathlib.Path(__file__).resolve().parent
@@ -109,6 +110,24 @@ with sync_playwright() as p:
     pg.evaluate("location.hash='#/programme?niveau=Terminale'"); pg.wait_for_selector(".lecon")
     pg.click(".lecon:has-text('الهجرة الريفية')"); pg.wait_for_selector("text=Leçon du programme : Terminale")
     check(pg.input_value("#titre") == "الهجرة الريفية", "Programme du secondaire : leçon reprise dans le formulaire")
+    # ---------- Bibliothèque commune (données fictives au format réel) ----------
+    ress = [{"id": "r1", "titre": "اللغة العربية للصف الثاني الإعدادي — مشروع", "type": "manuel", "cycle": "moyen-secondaire", "niveau": "5e", "discipline": "اللغة العربية", "origine": "", "methode": "texte", "pages": 3, "statut": "A_VALIDER"},
+            {"id": "r2", "titre": "مذكرات المحادثة — CI — الفترة الأولى", "type": "fiche", "cycle": "elementaire", "niveau": "CI", "discipline": "المحادثة", "origine": "", "methode": "ocr", "pages": 1, "statut": "A_VALIDER"}]
+    pages = [{"ressource_id": "r1", "page": 1, "texte": "مقدمة"}, {"ressource_id": "r1", "page": 2, "texte": "الدرس الأول"}, {"ressource_id": "r1", "page": 3, "texte": "الفاعلُ اسمٌ مرفوعٌ"},
+             {"ressource_id": "r2", "page": 1, "texte": "تحية المعلم"}]
+    for p in pages: p["texte_recherche"] = re.sub("[\u064B-\u0652\u0670\u0640]", "", p["texte"])
+    pg.evaluate("([a, b]) => { __DB.ressources = a; __DB.ressources_pages = b; }", [ress, pages])
+    pg.evaluate("location.hash='#/documents'"); pg.click("text=Bibliothèque SUNU ÉDUC ›"); pg.wait_for_selector("a.panel >> text=مذكرات المحادثة")
+    check(pg.locator("a.panel").count() == 2, "Bibliothèque : deux ressources listées")
+    pg.fill("#bq", "الفاعل"); pg.wait_for_timeout(700)
+    check(pg.locator("a.panel").count() == 1 and pg.locator("text=trouvé p. 3").count() == 1, "Recherche sans voyelles dans le texte des pages")
+    pg.click("a.panel >> nth=0"); pg.wait_for_selector("text=Page 3 / 3")
+    check("الفاعلُ" in pg.inner_text(".sortie"), "Page du manuel affichée")
+    pg.click("text=‹ Page précédente >> nth=0"); pg.wait_for_selector("text=Page 2 / 3"); check(True, "Navigation entre les pages")
+    pg.click("text=Demander à l’assistant"); pg.wait_for_selector("text=Sur une ressource de la bibliothèque")
+    pg.fill("#aq", "Résume ce chapitre"); pg.click("button:has-text('Envoyer')"); pg.wait_for_selector(".msg.ia >> nth=-1")
+    check(pg.evaluate("__ia.filter(b => b.action === 'assistant').pop().ressources[0]") == "r1", "Assistant interrogé sur la ressource")
+    pg.evaluate("location.hash='#/ressource/r2'"); pg.wait_for_selector("text=Texte reconnu à partir d’images"); check(True, "Avertissement sur le texte reconnu (OCR)")
     # ---------- Documents : photo de pages + fichier PDF ----------
     import base64
     jpeg = (ICI.parent / "icon-512.png").read_bytes()

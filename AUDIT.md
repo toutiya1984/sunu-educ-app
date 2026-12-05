@@ -54,6 +54,13 @@ Voir `docs/analyse-planete-3.md`. Import des listes depuis l'export Excel/CSV de
 - « Préparer une leçon » : choisir sa leçon dans le programme (mois en cours en évidence) ; l'extrait du programme est transmis à l'IA. Écran « Programme » par classe.
 - Toutes les migrations ont été appliquées sur une base PostgreSQL 16 de test imitant Supabase : elles passent, et les règles d'accès ont été vérifiées avec deux comptes (rôle réservé refusé, statut OFFICIEL impossible pour un enseignant, fichier hors dossier refusé, classes et cahier journal invisibles pour un autre enseignant, référentiel en lecture seule).
 
+## 2 sexies. Ajouté le 5 décembre : bibliothèque commune
+
+- Tables `ressources` et `ressources_pages` (migration `20261205_bibliotheque.sql`) : 20 ressources, 309 pages (projets de manuels 2026 de l'enseignement arabo-islamique : arabe 2e année, sciences et physique-chimie 3e année du moyen ; Rafiq CM1 ; fiches modèles CI à CM2 ; épreuves et compositions). Lecture seule, réservée aux enseignants.
+- Texte extrait avec pypdf ; pages scannées ou à police mal codée lues par reconnaissance de caractères (Tesseract, arabe) et signalées « à relire ». Adresses e-mail et numéros de téléphone retirés.
+- Contenu chargé par des fichiers SQL fournis à part, **pas dans ce dépôt public** (droits du ministère et des auteurs).
+- Recherche sans voyelles (harakat) dans les documents et la bibliothèque. L'assistant et les fiches s'appuient sur les pages utiles et citent « titre — p. N » avec un lien vers la page.
+
 ## 3. Risques restant à traiter (par priorité)
 
 | # | Risque | Exigence | Action |

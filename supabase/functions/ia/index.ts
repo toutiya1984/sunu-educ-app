@@ -349,14 +349,14 @@ async function pagesDocument(db: SupabaseClient, userId: string, id: string): Pr
 }
 
 // ---------- SUNU ASSISTANT : l'IA s'appuie sur les documents du serveur ----------
-type Source = { n: number; id: string; titre: string; categorie: string; statut: string; niveau: string; discipline: string };
+type Source = { n: number; id: string; titre: string; categorie: string; statut: string; niveau: string; discipline: string; lien?: string };
 const MOTS_VIDES = new Set(("les des une pour dans avec sur par est sont qui que quoi comment pourquoi faire fais donne donner " +
   "mon mes ton tes son ses leur leurs cette ces cet aux du de la le un et ou en au ne pas plus moins tres très bien " +
   "prepare préparer prépare aide aider moi nous vous fiche lecon leçon classe").split(" "));
 
 /** Mots utiles d'une question (pour chercher dans les documents). */
 function motsCles(t: string): string[] {
-  return [...new Set(String(t).toLowerCase().normalize("NFC").split(/[^\p{L}\p{N}]+/u)
+  return [...new Set(String(t).toLowerCase().normalize("NFC").replace(/[\u064B-\u0652\u0670\u0640]/g, "").split(/[^\p{L}\p{N}]+/u)
     .filter((m) => m.length >= 3 && !MOTS_VIDES.has(m)))].slice(0, 12);
 }
 
@@ -364,7 +364,7 @@ function motsCles(t: string): string[] {
 function passages(texte: string, mots: string[], max: number): string {
   if (texte.length <= max) return texte;
   const blocs = texte.split(/\n\s*\n/).flatMap((b) => b.length > 900 ? b.match(/[\s\S]{1,900}/g) ?? [] : [b]);
-  const score = (b: string) => { const x = b.toLowerCase(); return mots.reduce((a, m) => a + (x.includes(m) ? 1 : 0), 0); };
+  const score = (b: string) => { const x = b.toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, ""); return mots.reduce((a, m) => a + (x.includes(m) ? 1 : 0), 0); };
   const choisis = blocs.map((b, i) => ({ b, i, s: score(b) })).sort((a, b) => b.s - a.s || a.i - b.i);
   const garde: { b: string; i: number }[] = []; let total = 0;
   for (const c of choisis) { if (total + c.b.length > max) continue; garde.push(c); total += c.b.length; }
@@ -375,7 +375,7 @@ function passages(texte: string, mots: string[], max: number): string {
  * Trouve les documents utiles : ceux choisis par l'enseignant (ids), sinon une recherche dans le texte
  * de SES documents et des documents PARTAGÉS. Renvoie les extraits numérotés et la liste des sources.
  */
-async function documentsUtiles(db: SupabaseClient, userId: string, question: string, ids: string[], budget = 14000) {
+async function documentsUtiles(db: SupabaseClient, userId: string, question: string, ids: string[], budget = 14000, ressourcesIds: string[] = []) {
   const champs = "id, titre, categorie, statut, niveau, discipline, texte, owner, partage";
   let docs: Record<string, unknown>[] = [];
   const mots = motsCles(question);
@@ -385,17 +385,43 @@ async function documentsUtiles(db: SupabaseClient, userId: string, question: str
   } else if (mots.length) {
     const { data } = await db.from("documents").select(champs)
       .or(`owner.eq.${userId},partage.eq.true`).not("texte", "is", null)
-      .textSearch("texte", mots.join(" or "), { type: "websearch", config: "simple" }).limit(12);
+      .textSearch("texte_recherche", mots.join(" or "), { type: "websearch", config: "simple" }).limit(12);
     const pertinence = (d: Record<string, unknown>) => {
-      const x = (String(d.titre) + " " + String(d.discipline) + " " + String(d.texte)).toLowerCase();
+      const x = (String(d.titre) + " " + String(d.discipline) + " " + String(d.texte)).toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, "");
       return mots.reduce((a, m) => a + (x.includes(m) ? 1 : 0), 0) + (d.statut === "OFFICIEL" ? 2 : d.statut === "VALIDE" ? 1 : 0);
     };
     docs = (data ?? []).sort((a, b) => pertinence(b) - pertinence(a)).slice(0, 4);
   }
+  // Bibliothèque commune de SUNU ÉDUC (manuels, fiches modèles, évaluations) : les pages qui parlent du sujet.
+  const champsPages = "ressource_id, page, texte, ressources(titre, type, statut, niveau, discipline)";
+  let pagesBib: Record<string, unknown>[] = [];
+  const pertinencePage = (x: Record<string, unknown>) => { const t = String(x.texte).toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, ""); return mots.reduce((a, m) => a + (t.includes(m) ? 1 : 0), 0); };
+  if (ressourcesIds.length) {
+    let q = db.from("ressources_pages").select(champsPages).in("ressource_id", ressourcesIds.slice(0, 3));
+    if (mots.length) q = q.textSearch("texte_recherche", mots.join(" or "), { type: "websearch", config: "simple" });
+    const { data } = await q.limit(20);
+    pagesBib = (data ?? []).sort((a, b) => pertinencePage(b) - pertinencePage(a)).slice(0, 4);
+    if (!pagesBib.length) {
+      const { data: debut } = await db.from("ressources_pages").select(champsPages).in("ressource_id", ressourcesIds.slice(0, 3)).order("page").limit(3);
+      pagesBib = debut ?? [];
+    }
+  } else if (!ids.length && mots.length) {
+    const { data } = await db.from("ressources_pages").select(champsPages)
+      .textSearch("texte_recherche", mots.join(" or "), { type: "websearch", config: "simple" }).limit(15);
+    pagesBib = (data ?? []).sort((a, b) => pertinencePage(b) - pertinencePage(a)).slice(0, 3);
+  }
   const sources: Source[] = [];
   const blocs: string[] = [];
-  const parDoc = Math.floor(budget / Math.max(1, docs.length));
-  docs.forEach((d, i) => {
+  const parDoc = Math.floor(budget / Math.max(1, docs.length + pagesBib.length));
+  pagesBib.forEach((x) => {
+    const r = (x.ressources ?? {}) as Record<string, unknown>;
+    const s: Source = { n: sources.length + 1, id: String(x.ressource_id), titre: String(r.titre ?? "") + " — p. " + x.page, categorie: String(r.type ?? ""),
+      statut: String(r.statut ?? ""), niveau: String(r.niveau ?? ""), discipline: String(r.discipline ?? ""), lien: `#/ressource/${x.ressource_id}?page=${x.page}` };
+    sources.push(s);
+    blocs.push(`[${s.n}] « ${s.titre} » (bibliothèque SUNU ÉDUC, ${[s.categorie, s.niveau, s.discipline, "statut " + s.statut].filter(Boolean).join(", ")})\n` + passages(String(x.texte ?? ""), mots, parDoc));
+  });
+  docs.forEach((d) => {
+    const i = sources.length;
     const s: Source = { n: i + 1, id: String(d.id), titre: String(d.titre), categorie: String(d.categorie ?? ""), statut: String(d.statut ?? ""),
       niveau: String(d.niveau ?? ""), discipline: String(d.discipline ?? "") };
     sources.push(s);
@@ -457,8 +483,9 @@ Deno.serve(async (req) => {
     if (action === "fiche") {
       // La fiche s'appuie sur les documents choisis, ou sur ceux qui parlent de la leçon.
       const ids = Array.isArray(p.documents) ? p.documents.map(String) : [];
-      const doc = p.avec_documents === false && !ids.length ? { sources: [], extraits: "" }
-        : await documentsUtiles(db, user.id, `${court(p.titre, 140)} ${court(p.discipline, 80)} ${court(p.niveau, 60)}`, ids, 10000);
+      const ress = Array.isArray(p.ressources) ? p.ressources.map(String) : [];
+      const doc = p.avec_documents === false && !ids.length && !ress.length ? { sources: [], extraits: "" }
+        : await documentsUtiles(db, user.id, `${court(p.titre, 140)} ${court(p.discipline, 80)} ${court(p.niveau, 60)}`, ids, 10000, ress);
       sources = doc.sources;
       const references = doc.extraits ? "\n\nDOCUMENTS DE RÉFÉRENCE (bibliothèque de l'enseignant) :\n" + doc.extraits +
         "\n\nUtilise ces documents quand ils concernent la leçon (contenus, objectifs, exercices) et indique-les dans « documentation » avec leur titre. " + REGLES_SOURCES : "";
@@ -495,7 +522,8 @@ Deno.serve(async (req) => {
     } else if (action === "assistant") {
       if (!court(p.question, 10)) return json({ erreur: "requete_invalide" }, 400);
       const ids = Array.isArray(p.documents) ? p.documents.map(String) : [];
-      const doc = await documentsUtiles(db, user.id, court(p.question, 3000) + " " + court(p.discipline, 80), ids);
+      const ress = Array.isArray(p.ressources) ? p.ressources.map(String) : [];
+      const doc = await documentsUtiles(db, user.id, court(p.question, 3000) + " " + court(p.discipline, 80), ids, 14000, ress);
       sources = doc.sources;
       r = await claude([{ type: "text", text: demandeAssistant(p, doc.extraits, L(p.langue)) }], 4000);
       resultat = { texte: r.texte.trim() };

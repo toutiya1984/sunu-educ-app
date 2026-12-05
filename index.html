@@ -512,7 +512,7 @@ ROUTES.programme = async (_, params) => {
 ROUTES.creer = (_, params) => {
   if (estEleve()) return aller("#/accueil");
   let programme = ""; // extrait du programme choisi, transmis à l'IA
-  const docChoisi = params?.get("doc") || "";
+  const docChoisi = params?.get("doc") || "", ressourceChoisie = params?.get("ressource") || "";
   const avecDocs = el("input", { type: "checkbox", id: "avd", checked: true });
   const titre = el("input", { id: "titre", dir: "auto", placeholder: "Ex. : Les fractions, سورة الفيل" });
   const niveau = options(el("select", { id: "niv" }), NIVEAUX, params?.get("niveau") || profil.niveau || "CE2");
@@ -522,11 +522,11 @@ ROUTES.creer = (_, params) => {
   const duree = options(el("select", { id: "duree" }), [["30", "30 mn"], ["45", "45 mn"], ["60", "1 h"]], "30");
   app.append(el("a", { href: "#/accueil", class: "noprint", text: "← Accueil" }), el("form", { class: "panel", style: "margin-top:8px", onsubmit: (e) => { e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; }
     if (!navigator.onLine) { toast("Il faut du réseau pour préparer une fiche avec l’IA."); return; }
-    preparer({ titre: titre.value.trim(), niveau: niveau.value, univers: univers.value, discipline: discipline.value.trim(), langue: langue.value, duree: duree.value, avec_documents: avecDocs.checked, documents: docChoisi ? [docChoisi] : [], programme }); } },
+    preparer({ titre: titre.value.trim(), niveau: niveau.value, univers: univers.value, discipline: discipline.value.trim(), langue: langue.value, duree: duree.value, avec_documents: avecDocs.checked, documents: docChoisi ? [docChoisi] : [], ressources: ressourceChoisie ? [ressourceChoisie] : [], programme }); } },
     el("h1", { text: "Préparer une leçon" }),
     el("label", { for: "titre", text: "Titre de la leçon" }), titre,
     el("div", { class: "grille" }, el("div", {}, el("label", { for: "niv", text: "Classe" }), niveau), el("div", {}, el("label", { for: "univ", text: "Univers" }), univers), el("div", {}, el("label", { for: "disc", text: "Discipline" }), discipline), el("div", {}, el("label", { for: "lg", text: "Langue" }), langue), el("div", {}, el("label", { for: "duree", text: "Durée" }), duree)),
-    el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400;margin-top:14px" }, avecDocs, docChoisi ? "S’appuyer sur le document choisi" : "S’appuyer sur mes documents et ceux de mes collègues"),
+    el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400;margin-top:14px" }, avecDocs, ressourceChoisie ? "S’appuyer sur la ressource de la bibliothèque" : docChoisi ? "S’appuyer sur le document choisi" : "S’appuyer sur mes documents, ceux de mes collègues et la bibliothèque"),
     el("button", { class: "large", style: "margin-top:14px" }, "Préparer ma fiche avec l’IA")));
   // Choisir la leçon dans le programme : le titre, la discipline et l'extrait du programme sont repris.
   const choix = el("p", { class: "petit", style: "margin-top:8px", hidden: true });
@@ -607,7 +607,7 @@ async function preparer(base) {
   app.append(el("div", { class: "panel" }, el("h2", { text: base.titre }), el("p", { role: "status", text: "L’IA prépare votre fiche… (jusqu’à une minute)" })));
   try {
     const r = await serveur("ia", { action: "fiche", ...base });
-    const { avec_documents, documents, programme, ...champs } = base;
+    const { avec_documents, documents, ressources, programme, ...champs } = base;
     ficheCourante = { id: null, ...champs, discipline: base.discipline || r.discipline, sections: r.sections, statut: "BROUILLON_IA", partagee: false };
     const n = (r.sources || []).length;
     toast("Brouillon prêt" + (n ? ", appuyé sur " + n + " document(s) : " + r.sources.map((s) => s.titre).join(", ") : "") + ". Relisez-le avant la classe. Il vous reste " + r.reste + " fiche(s) ce mois-ci.");
@@ -1218,7 +1218,8 @@ ROUTES.documents = async (_, params) => {
   app.append(el("h1", { text: "Documents" }), el("p", { class: "petit", style: "margin-bottom:12px", text: "Vos programmes, guides, manuels et sujets, rangés dans SUNU ÉDUC." }),
     el("label", { class: "gros", for: "dcam", style: "cursor:pointer;position:relative" }, el("span", { class: "ic" }, icone("photo")), el("span", {}, el("b", { text: "Photographier un document" }), el("small", { text: "Page par page : manuel, guide, sujet…" })), camera),
     el("label", { class: "btn clair large", for: "dfic", style: "position:relative;margin:0 0 12px" }, "Importer un fichier (PDF, Word, PowerPoint…)", fichiers),
-    el("div", { class: "panel" }, el("label", { for: "dq", text: "Rechercher" }), q), liste);
+    el("a", { class: "panel", href: "#/bibliotheque", style: "display:block;color:inherit;background:#f4f8ff" }, el("b", { text: "Bibliothèque SUNU ÉDUC ›" }), el("p", { class: "petit", text: "Manuels, fiches modèles et sujets communs à tous les enseignants." })),
+    el("div", { class: "panel" }, el("label", { for: "dq", text: "Rechercher dans mes documents" }), q), liste);
   async function charger() {
     const cherche = q.value.trim().replace(/[%_,()]/g, " ").trim();
     let req = sb.from("documents").select("id,titre,categorie,niveau,discipline,owner,partage,statut,source,fichiers").order("created_at", { ascending: false }).limit(60);
@@ -1370,6 +1371,65 @@ ROUTES.document = async ([id]) => {
       } }, "Enregistrer"), suppr)));
 };
 
+// ---------- Bibliothèque commune SUNU ÉDUC : manuels, fiches modèles, évaluations (lecture seule) ----------
+const TYPES_RESSOURCE = { manuel: "Manuel", fiche: "Fiches modèles", evaluation: "Évaluation", guide: "Guide" };
+const sansHarakat = (t) => String(t || "").replace(/[ً-ْٰـ]/g, "");
+
+ROUTES.bibliotheque = async (_, params) => {
+  if (estEleve()) return aller("#/accueil");
+  const q = el("input", { id: "bq", type: "search", dir: "auto", placeholder: "Titre, discipline, mot du texte…", value: params?.get("q") || "" });
+  const niveau = options(el("select", { id: "bn" }), [["", "Toutes les classes"], ...NIVEAUX, ["CI-CP", "CI-CP"]], params?.get("niveau") || "");
+  const liste = el("div");
+  app.append(el("a", { href: "#/documents", class: "noprint", text: "← Mes documents" }), el("h1", { style: "margin-top:6px", text: "Bibliothèque SUNU ÉDUC" }),
+    el("p", { class: "petit", style: "margin-bottom:10px", text: "Manuels, fiches modèles et sujets communs à tous les enseignants. L’assistant s’y appuie et cite la page." }),
+    el("div", { class: "panel grille" }, el("div", {}, el("label", { for: "bq", text: "Rechercher" }), q), el("div", {}, el("label", { for: "bn", text: "Classe" }), niveau)), liste);
+  let tout = [];
+  try { ({ data: tout } = await lire("ressources", () => sb.from("ressources").select("id,titre,type,cycle,niveau,discipline,origine,methode,pages,statut").order("cycle").order("niveau"), [])); }
+  catch (e) { liste.append(el("p", { class: "petit", text: msgErreur(e) })); return; }
+  tout = tout || [];
+  async function charger() {
+    const cherche = sansHarakat(q.value.trim().replace(/[%_,()]/g, " ").trim());
+    let ids = null;
+    if (cherche.length >= 3 && navigator.onLine) { // recherche dans le texte des pages
+      const { data } = await sb.from("ressources_pages").select("ressource_id,page").ilike("texte_recherche", "%" + cherche + "%").limit(200);
+      ids = new Map(); (data || []).forEach((x) => { if (!ids.has(x.ressource_id)) ids.set(x.ressource_id, x.page); });
+    }
+    const t = cherche.toLowerCase();
+    const res = tout.filter((r) => (!niveau.value || r.niveau === niveau.value) && (!t || sansHarakat(r.titre + " " + r.discipline).toLowerCase().includes(t) || ids?.has(r.id)));
+    liste.textContent = "";
+    if (!tout.length) { liste.append(el("p", { class: "petit", text: "La bibliothèque est vide : le contenu n’a pas encore été chargé dans la base." })); return; }
+    if (!res.length) { liste.append(el("p", { class: "petit", text: "Aucune ressource trouvée." })); return; }
+    res.forEach((r) => liste.append(el("a", { class: "panel", href: "#/ressource/" + r.id + (ids?.get(r.id) ? "?page=" + ids.get(r.id) : ""), style: "display:block;color:inherit" },
+      el("b", { dir: "auto", text: r.titre }),
+      el("p", { class: "petit", text: [TYPES_RESSOURCE[r.type], r.niveau, r.discipline, r.pages + " p.", r.methode !== "texte" ? "texte reconnu sur image" : "", ids?.get(r.id) ? "trouvé p. " + ids.get(r.id) : "", r.statut === "VALIDE" ? "Validé" : "À valider"].filter(Boolean).join(" · ") }))));
+  }
+  let tm = 0; q.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(charger, 350); }); niveau.addEventListener("change", charger);
+  await charger();
+};
+
+ROUTES.ressource = async ([id], params) => {
+  if (estEleve()) return aller("#/accueil");
+  const { data: r } = await lire("ressource:" + id, () => sb.from("ressources").select("*").eq("id", id).single());
+  if (!r) return aller("#/bibliotheque");
+  const page = Math.min(Math.max(1, +params?.get("page") || 1), r.pages || 1);
+  app.append(el("a", { href: "#/bibliotheque", class: "noprint", text: "← Bibliothèque" }),
+    el("div", { class: "rangee", style: "justify-content:space-between;margin-top:6px" }, el("h1", { dir: "auto", text: r.titre }), el("span", { class: "tag", text: r.statut === "VALIDE" ? "Validé" : "À valider" })),
+    el("p", { class: "petit", style: "margin-bottom:8px", text: [TYPES_RESSOURCE[r.type], r.niveau, r.discipline, r.origine].filter(Boolean).join(" · ") }),
+    r.methode !== "texte" ? el("p", { class: "petit", style: "color:#7a5200;margin-bottom:8px", text: "Texte reconnu à partir d’images : il peut contenir des erreurs. Vérifiez avant de l’utiliser en classe." }) : null,
+    el("div", { class: "rangee noprint", style: "margin-bottom:12px" },
+      el("a", { class: "btn", href: "#/assistant?ressource=" + id }, "Demander à l’assistant"),
+      el("a", { class: "btn vert", href: "#/creer?ressource=" + id + (r.niveau && NIVEAUX.some(([k]) => k === r.niveau) ? "&niveau=" + encodeURIComponent(r.niveau) : "") }, "Préparer une fiche avec")));
+  const nav = () => el("div", { class: "rangee noprint", style: "justify-content:space-between;margin:8px 0" },
+    el("a", { class: "btn clair mini", href: page > 1 ? "#/ressource/" + id + "?page=" + (page - 1) : null, "aria-disabled": String(page <= 1) }, "‹ Page précédente"),
+    el("span", { class: "petit", text: "Page " + page + " / " + r.pages }),
+    el("a", { class: "btn clair mini", href: page < r.pages ? "#/ressource/" + id + "?page=" + (page + 1) : null, "aria-disabled": String(page >= r.pages) }, "Page suivante ›"));
+  let texte = "";
+  try { const { data } = await lire("ressource:" + id + ":" + page, () => sb.from("ressources_pages").select("texte").eq("ressource_id", id).eq("page", page).maybeSingle(), null); texte = data?.texte || ""; }
+  catch (e) { app.append(el("p", { class: "petit", text: msgErreur(e) })); return; }
+  app.append(nav(), el("div", { class: "panel" }, el("div", { class: "sortie", dir: "auto", text: texte || "(page sans texte)" }),
+    el("button", { class: "clair mini noprint", style: "margin-top:8px", onclick: async () => { try { await navigator.clipboard.writeText(texte); toast("Page copiée."); } catch { toast("Copie impossible."); } } }, "Copier la page")), nav());
+};
+
 // ---------- SUNU ASSISTANT : l'IA s'appuie sur les documents du serveur ----------
 let conversation = []; // [{ role: "enseignant" | "assistant", texte, sources }]
 const DEMANDES_RAPIDES = [
@@ -1385,6 +1445,7 @@ const DEMANDES_RAPIDES = [
 ROUTES.assistant = async (_, params) => {
   if (estEleve()) return aller("#/accueil");
   let choisis = params?.get("doc") ? [params.get("doc")] : [];
+  const ressource = params?.get("ressource") || "";
   const fil = el("div", { "aria-live": "polite" });
   const question = el("textarea", { id: "aq", dir: "auto", value: params?.get("q") || "", placeholder: "Votre demande : une séance, des exercices, une explication, un résumé de document…", style: "min-height:96px" });
   const niveau = options(el("select", { id: "an" }), [["", "—"], ...NIVEAUX], profil.niveau || "");
@@ -1401,7 +1462,7 @@ ROUTES.assistant = async (_, params) => {
     docs = docs || [];
     const noms = choisis.map((id) => docs.find((d) => d.id === id)?.titre || "Document choisi");
     zoneDocs.append(el("div", { class: "rangee", style: "justify-content:space-between" },
-      el("b", { text: choisis.length ? "Sur " + choisis.length + " document(s) choisi(s)" : "Sur tous vos documents" }),
+      el("b", { text: ressource ? "Sur une ressource de la bibliothèque" : choisis.length ? "Sur " + choisis.length + " document(s) choisi(s)" : "Sur tous vos documents" }),
       el("button", { type: "button", class: "clair mini", "aria-expanded": "false", onclick: (e) => { const l = zoneDocs.querySelector(".liste-docs"); l.hidden = !l.hidden; e.target.setAttribute("aria-expanded", String(!l.hidden)); } }, "Choisir")),
       el("p", { class: "petit", dir: "auto", text: choisis.length ? noms.join(" · ") : "L’assistant cherche lui-même dans vos documents et ceux partagés par vos collègues." }));
     const liste = el("div", { class: "liste-docs", hidden: true });
@@ -1419,7 +1480,7 @@ ROUTES.assistant = async (_, params) => {
     const b = el("div", { class: "msg " + (m.role === "assistant" ? "ia" : "moi"), dir: "auto" }, el("div", { text: m.texte }));
     if (m.role === "assistant") {
       if (m.sources?.length) b.append(el("div", { class: "sources" }, el("b", { text: "Sources" }),
-        m.sources.map((s) => el("a", { href: "#/document/" + s.id, dir: "auto" }, "[" + s.n + "] " + s.titre + (s.statut ? " · " + (STATUTS_DOC[s.statut] || s.statut) : "")))));
+        m.sources.map((s) => el("a", { href: s.lien || "#/document/" + s.id, dir: "auto" }, "[" + s.n + "] " + s.titre + (s.statut ? " · " + (STATUTS_DOC[s.statut] || s.statut) : "")))));
       else b.append(el("p", { class: "petit", style: "margin-top:6px", text: "Aucun de vos documents ne traitait ce sujet : réponse sans source, à vérifier." }));
       b.append(el("div", { class: "rangee noprint", style: "margin-top:8px" },
         el("button", { class: "clair mini", onclick: async () => { try { await navigator.clipboard.writeText(m.texte); toast("Réponse copiée."); } catch { toast("Copie impossible."); } } }, "Copier"),
@@ -1438,7 +1499,7 @@ ROUTES.assistant = async (_, params) => {
     conversation.push({ role: "enseignant", texte: q }); dessinerFil(); question.value = "";
     envoyer.disabled = true; etat.textContent = "L’assistant cherche dans vos documents et rédige… (jusqu’à une minute)";
     try {
-      const r = await serveur("ia", { action: "assistant", question: q, documents: choisis, historique, niveau: niveau.value, langue: lg.value, univers: profil.univers || "" });
+      const r = await serveur("ia", { action: "assistant", question: q, documents: choisis, ressources: ressource ? [ressource] : [], historique, niveau: niveau.value, langue: lg.value, univers: profil.univers || "" });
       conversation.push({ role: "assistant", texte: r.texte, sources: r.sources || [] }); etat.textContent = "";
     } catch (e) { conversation.pop(); question.value = q; etat.textContent = msgErreur(e); }
     finally { envoyer.disabled = false; dessinerFil(); fil.lastChild?.scrollIntoView({ block: "start" }); }

@@ -9,6 +9,10 @@ alter table public.usage drop constraint if exists usage_action_check;
 alter table public.usage add constraint usage_action_check
   check (action in ('fiche', 'correction', 'ameliorer', 'eleve', 'document', 'assistant'));
 
--- Index de recherche sur le texte seul (celui qu'utilise l'assistant).
+-- Recherche sans voyelles (harakat) ni tatweel : « الفاعلَ » et « الفاعل » se retrouvent.
+create or replace function public.sans_harakat(t text) returns text
+language sql immutable parallel safe as $$ select regexp_replace(coalesce(t, ''), '[\u064B-\u0652\u0670\u0640]', '', 'g') $$;
+alter table public.documents add column if not exists texte_recherche text
+  generated always as (public.sans_harakat(titre || ' ' || coalesce(discipline, '') || ' ' || coalesce(texte, ''))) stored;
 create index if not exists documents_texte_idx on public.documents
-  using gin (to_tsvector('simple', texte));
+  using gin (to_tsvector('simple', texte_recherche));
