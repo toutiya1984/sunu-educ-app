@@ -49,11 +49,11 @@ export async function utilisateur(req: Request) {
 
 /** Quotas mensuels par offre. Modifiez ici pour changer les offres. */
 export const QUOTAS: Record<string, Record<string, number>> = {
-  decouverte: { fiche: 3, correction: 10, ameliorer: 10, eleve: 10 },
-  pro: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60 },
-  ecole: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60 },
-  examens: { fiche: 0, correction: 0, ameliorer: 0, eleve: 150 },
-  pilote: { fiche: 30, correction: 100, ameliorer: 150, eleve: 150 },
+  decouverte: { fiche: 3, correction: 10, ameliorer: 10, eleve: 10, document: 5 },
+  pro: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60, document: 40 },
+  ecole: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60, document: 40 },
+  examens: { fiche: 0, correction: 0, ameliorer: 0, eleve: 150, document: 0 },
+  pilote: { fiche: 30, correction: 100, ameliorer: 150, eleve: 150, document: 50 },
 };
 
 /** Phase pilote : tant que la date du secret PILOTE_JUSQUA (ex. 2027-03-31) n'est pas passée, tout le monde a l'offre « pilote » gratuite. */
@@ -114,6 +114,9 @@ const CONTEXTE =
 type Bloc = { type: "text"; text: string } | {
   type: "image";
   source: { type: "base64"; media_type: string; data: string };
+} | {
+  type: "document";
+  source: { type: "base64"; media_type: "application/pdf"; data: string };
 };
 
 type Outil = { name: string; description: string; input_schema: Record<string, unknown> };
@@ -306,6 +309,43 @@ function demandeEleve(p: Record<string, unknown>): string {
   }
 }
 
+// ---------- Lecture d'un document de la bibliothèque (photos ou PDF) ----------
+const DEMANDE_DOCUMENT =
+  "Recopie fidèlement tout le texte lisible de ce document scolaire (photos dans l'ordre des pages, ou PDF). " +
+  "Garde la langue d'origine ; pour l'arabe, garde les voyelles. " + GARDE +
+  "Garde les titres, les listes et les numéros de questions. Pour un tableau, une ligne par rangée avec « | » entre les cases. " +
+  "N'ajoute aucun commentaire. Si un passage est illisible, écris [illisible]. Texte simple, sans Markdown.";
+
+/** Encode en base64 sans dépasser la pile (fichiers de plusieurs Mo). */
+function enBase64(octets: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < octets.length; i += 0x8000) s += String.fromCharCode(...octets.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+/** Prépare les pages d'un document : seulement s'il appartient à l'utilisateur. */
+async function pagesDocument(db: SupabaseClient, userId: string, id: string): Promise<Bloc[] | string> {
+  const { data: d } = await db.from("documents").select("owner, fichiers, types").eq("id", id).single();
+  if (!d || d.owner !== userId) return "document_inconnu";
+  const blocs: Bloc[] = [];
+  let total = 0;
+  for (const [i, chemin] of (d.fichiers as string[]).entries()) {
+    const type = String((d.types as string[])[i] ?? "");
+    const lisible = type === "application/pdf" || ["image/jpeg", "image/png", "image/webp"].includes(type);
+    if (!lisible) continue;
+    const { data: f, error } = await db.storage.from("documents").download(chemin);
+    if (error || !f) return "fichier_introuvable";
+    const octets = new Uint8Array(await f.arrayBuffer());
+    total += octets.length;
+    if (total > 15_000_000) return "document_trop_lourd";
+    const data = enBase64(octets);
+    blocs.push(type === "application/pdf"
+      ? { type: "document", source: { type: "base64", media_type: "application/pdf", data } }
+      : { type: "image", source: { type: "base64", media_type: type, data } });
+  }
+  return blocs.length ? blocs : "format_non_lisible";
+}
+
 // ---------- Point d'entrée ----------
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -317,7 +357,7 @@ Deno.serve(async (req) => {
   let p: Record<string, unknown>;
   try { p = await req.json(); } catch { return json({ erreur: "requete_invalide" }, 400); }
   const action = String(p.action);
-  if (!["fiche", "correction", "ameliorer", "eleve"].includes(action)) return json({ erreur: "action_inconnue" }, 400);
+  if (!["fiche", "correction", "ameliorer", "eleve", "document"].includes(action)) return json({ erreur: "action_inconnue" }, 400);
 
   const db = admin();
   const { data: profil } = await db.from("profiles").select("plan, plan_expire").eq("id", user.id).single();
@@ -364,6 +404,14 @@ Deno.serve(async (req) => {
         note: m ? parseFloat(m[1].replace(",", ".")) : null,
         sur: m ? parseFloat(m[2].replace(",", ".")) : null,
       };
+    } else if (action === "document") {
+      const pages = await pagesDocument(db, user.id, court(p.id, 60));
+      if (typeof pages === "string") return json({ erreur: pages }, 400);
+      r = await claude([...pages, { type: "text", text: DEMANDE_DOCUMENT }], 8000);
+      const texte = r.texte.trim().slice(0, 60000);
+      const { error } = await db.from("documents").update({ texte }).eq("id", court(p.id, 60)).eq("owner", user.id);
+      if (error) throw new Error("base: " + error.message);
+      resultat = { texte };
     } else if (action === "ameliorer") {
       r = await claude([{ type: "text", text: demandeAmeliorer(p) }], 3000);
       resultat = { texte: r.texte.trim() };

@@ -10,6 +10,7 @@ Installation existante : appliquer seulement les migrations pas encore passées.
 | Migration | Effet |
 |---|---|
 | `20261205_roles_proteges.sql` | Directeur, Inspecteur et Formateur ne peuvent plus être choisis par l'utilisateur ; l'administrateur les attribue. |
+| `20261205_documents.sql` | Bibliothèque de documents : table `documents`, stockage privé `documents` (10 Mo par fichier ; photos, PDF, Word, PowerPoint, Excel), règles d'accès, lecture du texte par l'IA. |
 
 ## Fonctions serveur
 
@@ -19,7 +20,7 @@ Pour les trois fonctions, « Verify JWT » est désactivé : `ia` et `paiement` 
 
 | Fonction | Rôle |
 |---|---|
-| `ia` | Fiches, corrections par photo, améliorations, espace élève. Vérifie les quotas. La photo n'est pas gardée. |
+| `ia` | Fiches, corrections par photo, améliorations, espace élève, lecture du texte des documents. Vérifie les quotas. La photo d'une copie n'est pas gardée. |
 | `paiement` | Crée la facture PayDunya (Wave, Orange Money, Free Money, carte). |
 | `paiement-retour` | Confirme le paiement auprès de PayDunya, puis active l'offre. |
 

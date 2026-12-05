@@ -27,6 +27,14 @@ Référence : cahier des charges complémentaire SUNU ÉDUC 2.0 (CDC-01 à CDC-2
 
 Lancer les tests : `pip install playwright && playwright install chromium && python3 tests/test_navigateur.py`
 
+## 2 bis. Ajouté le 5 décembre : bibliothèque de documents (CDC-10)
+
+- Écran **Documents** (tuile sur l'accueil) : photographier un document page par page, ou importer des fichiers (PDF, Word, PowerPoint, Excel, images ; 10 Mo par fichier, 20 pages ou fichiers par document).
+- Base du projet : table `documents` et stockage privé `documents` (migration `20261205_documents.sql`). Chaque enseignant dépose seulement dans son dossier ; un document est privé tant qu'il ne le partage pas, et le partage exige de confirmer ses droits.
+- Lecture du texte par l'IA (photos et PDF, facultative, comptée dans les quotas) : le document se retrouve ensuite par un mot de son texte.
+- Statuts « Validé » et « Officiel vérifié » réservés au serveur (relecteurs), comme le demande CDC-10.
+- Limites : le texte des fichiers Word, PowerPoint et Excel n'est pas encore lu ; l'envoi demande du réseau.
+
 ## 3. Risques restant à traiter (par priorité)
 
 | # | Risque | Exigence | Action |

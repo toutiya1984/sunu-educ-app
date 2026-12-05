@@ -37,6 +37,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke
 label{display:block;font-weight:700;font-size:15px;margin:10px 0 5px}
 input,select,textarea{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 textarea{min-height:120px;resize:vertical;line-height:1.6}
+input[type=checkbox],input[type=radio]{width:22px;height:22px;flex:none;padding:0;margin:0}
 button,.btn{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:12px;padding:0 18px;min-height:48px;background:var(--blue);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 button:disabled{opacity:.55;cursor:default}
 .vert{background:var(--green)}.clair{background:#fff;color:var(--ink);border:1px solid var(--line)}.mini{min-height:38px;font-size:14px;padding:0 12px}
@@ -48,7 +49,7 @@ button:disabled{opacity:.55;cursor:default}
 .gros.bleu{background:var(--blue)}.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 10px}
 .recherche{display:flex;gap:8px;align-items:center;padding:10px}.recherche button{flex:none}
 .gros b{display:block;font-size:18px}.gros small{font-size:14px;color:#e6f2ea;font-weight:400}
-.tuiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px;margin-bottom:12px}
 .tuile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:88px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;font-weight:600;text-align:center;padding:8px 4px}
 .tuile svg{stroke:var(--c,var(--blue))}
 .ligne{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #e3e9ef}
@@ -56,7 +57,8 @@ button:disabled{opacity:.55;cursor:default}
 .note{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#e1f0e7;border:2px solid var(--green);border-radius:16px;padding:12px 16px;margin:10px 0}
 .note b{font-size:44px;line-height:1;color:var(--green-d)}
 .sortie{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;line-height:1.6}
-.miniatures{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.miniatures img{width:84px;height:112px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.miniatures{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.fichier{width:84px;height:112px;border-radius:8px;border:1px solid var(--line);background:#f4f8ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;text-align:center;overflow:hidden}.fichier small{font-size:11px;overflow-wrap:anywhere}
+.retirer{position:absolute;top:-6px;right:-6px;min-height:26px;width:26px;padding:0;border-radius:13px;background:var(--red);font-size:16px}.miniatures img{width:84px;height:112px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .offre{border:2px solid var(--line);border-radius:16px;padding:16px;background:#fff}.offre.conseil{border-color:var(--green)}
 .prix{font-size:28px;font-weight:700;color:var(--green-d);margin:4px 0}
 .jauge{height:8px;border-radius:4px;background:#e3e9ef;overflow:hidden;margin:4px 0 10px}.jauge i{display:block;height:100%;background:var(--blue)}
@@ -166,7 +168,7 @@ const ICONES = {
   livre: "M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z",
   photo: "M4 8h3l2-3h6l2 3h3v11H4zM12 9.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7", profil: "M12 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7",
   quiz: "M6 3h9l4 4v14H6zM9 14l2.5 2.5L16 12", bulle: "M4 5h16v11H9l-5 4z", crayon: "M4 20h4L19 9l-4-4L4 16z",
-  etoile: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
+  dossier: "M3 6h6l2 2h10v11H3z", etoile: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
 };
 const icone = (k) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", ICONES[k] || ICONES.etoile); s.append(p); return s; };
 let toastT = 0;
@@ -184,6 +186,10 @@ const ERREURS = {
   reponse_illisible: "La réponse de l’IA n’était pas exploitable. Réessayez.",
   echec_ia: "L’IA n’a pas pu répondre. Réessayez dans un moment.",
   paydunya: "Le paiement n’a pas pu démarrer. Réessayez plus tard.",
+  document_inconnu: "Document introuvable.",
+  format_non_lisible: "L’IA lit seulement les photos et les PDF.",
+  document_trop_lourd: "Document trop lourd pour être lu par l’IA (15 Mo au plus).",
+  fichier_introuvable: "Un fichier du document est introuvable.",
   sans_copie: "Pas de connexion Internet. Cette page n’a pas encore été ouverte avec du réseau sur cet appareil.",
 };
 const msgErreur = (e) => ERREURS[e?.erreur] || (navigator.onLine ? "La demande a échoué. Réessayez." : "Pas de connexion Internet.");
@@ -418,6 +424,7 @@ ROUTES.accueil = async () => {
   app.append(el("div", { class: "tuiles" },
     el("a", { class: "tuile", href: "#/classes", style: "--c:#1a5fd6" }, icone("classe"), "Appel et notes"),
     el("a", { class: "tuile", href: "#/fiches", style: "--c:#16834b" }, icone("livre"), "Mes fiches"),
+    el("a", { class: "tuile", href: "#/documents", style: "--c:#8a2b8f" }, icone("dossier"), "Documents"),
     el("a", { class: "tuile", href: "#/offres", style: "--c:#b85c12" }, icone("etoile"), PILOTE ? "Mon compteur" : "Mon offre")));
   // Aujourd'hui : faire l'appel de chaque classe ; reprendre les dernières fiches.
   const jour = el("div", { class: "panel" }, el("h2", { text: "Aujourd’hui" }), el("p", { class: "petit", text: "Chargement…" }));
@@ -833,6 +840,204 @@ ROUTES.classe = async ([id]) => {
       } }, "Télécharger le relevé (Excel)"))));
 };
 
+// ---------- Documents (SUNU BIBLIO) : photos de pages et fichiers électroniques ----------
+const CATEGORIES = [["programme", "Programme officiel"], ["guide", "Guide pédagogique"], ["manuel", "Manuel"], ["fiche", "Fiche"], ["sujet", "Sujet d’examen"], ["corrige", "Corrigé"], ["exercice", "Exercices"], ["autre", "Autre"]];
+const NOM_CATEGORIE = Object.fromEntries(CATEGORIES);
+const STATUTS_DOC = { COMMUNAUTAIRE: "Communautaire", EN_REVISION: "En révision", VALIDE: "Validé", OFFICIEL: "Officiel vérifié" };
+const TYPES_DOC = { pdf: "application/pdf", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", odt: "application/vnd.oasis.opendocument.text",
+  ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+const EXTENSIONS_DOC = Object.fromEntries(Object.entries(TYPES_DOC).map(([e, t]) => [t, e]));
+const MAX_FICHIER = 10 * 1024 * 1024, MAX_PAGES = 20;
+const lisibleParIA = (t) => t === "application/pdf" || /^image\/(jpeg|png|webp)$/.test(t);
+const tailleLisible = (n) => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " Ko" : fmt(n / 1048576) + " Mo";
+const sansExtension = (n) => String(n || "").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+let brouillonDoc = null; // { source, pages: [{ blob, type, nom, taille, apercu }] }
+
+function typeDuFichier(f) {
+  if (TYPES_DOC[(f.name.split(".").pop() || "").toLowerCase()] && !Object.values(TYPES_DOC).includes(f.type)) return TYPES_DOC[f.name.split(".").pop().toLowerCase()];
+  return Object.values(TYPES_DOC).includes(f.type) ? f.type : null;
+}
+/** Ajoute des photos (réduites) ou des fichiers au document en préparation. */
+async function ajouterAuBrouillon(source, liste) {
+  if (!brouillonDoc || brouillonDoc.source !== source) brouillonDoc = { source, pages: [] };
+  let refus = 0;
+  for (const f of [...liste]) {
+    if (brouillonDoc.pages.length >= MAX_PAGES) { toast("Au plus " + MAX_PAGES + " pages ou fichiers par document."); break; }
+    if (source === "photo" || /^image\//.test(f.type)) {
+      try { const r = await reduire(f); const blob = await (await fetch(r.apercu)).blob(); brouillonDoc.pages.push({ blob, type: "image/jpeg", nom: f.name || "page.jpg", taille: blob.size, apercu: r.apercu }); }
+      catch { refus++; }
+      continue;
+    }
+    const type = typeDuFichier(f);
+    if (!type || f.size > MAX_FICHIER) { refus++; continue; }
+    brouillonDoc.pages.push({ blob: f, type, nom: f.name, taille: f.size, apercu: null });
+  }
+  if (refus) toast(refus + " fichier(s) refusé(s) : PDF, Word, PowerPoint, Excel ou photo, 10 Mo au plus.");
+}
+function entreeFichier(id, accept, photo, multiple) {
+  return el("input", { type: "file", id, accept, capture: photo ? "environment" : null, multiple: multiple || null, style: "position:absolute;width:1px;height:1px;opacity:0" });
+}
+
+ROUTES.documents = async (_, params) => {
+  if (estEleve()) return aller("#/accueil");
+  const camera = entreeFichier("dcam", "image/*", true), fichiers = entreeFichier("dfic", ".pdf,.doc,.docx,.odt,.ppt,.pptx,.xls,.xlsx,image/*", false, true);
+  camera.addEventListener("change", async () => { const l = [...camera.files]; camera.value = ""; brouillonDoc = null; await ajouterAuBrouillon("photo", l); if (brouillonDoc?.pages.length) aller("#/ajout"); });
+  fichiers.addEventListener("change", async () => { const l = [...fichiers.files]; fichiers.value = ""; brouillonDoc = null; await ajouterAuBrouillon("fichier", l); if (brouillonDoc?.pages.length) aller("#/ajout"); });
+  const q = el("input", { id: "dq", type: "search", dir: "auto", placeholder: "Titre, discipline, mot du texte…", value: params?.get("q") || "" });
+  const liste = el("div");
+  app.append(el("h1", { text: "Documents" }), el("p", { class: "petit", style: "margin-bottom:12px", text: "Vos programmes, guides, manuels et sujets, rangés dans SUNU ÉDUC." }),
+    el("label", { class: "gros", for: "dcam", style: "cursor:pointer;position:relative" }, el("span", { class: "ic" }, icone("photo")), el("span", {}, el("b", { text: "Photographier un document" }), el("small", { text: "Page par page : manuel, guide, sujet…" })), camera),
+    el("label", { class: "btn clair large", for: "dfic", style: "position:relative;margin:0 0 12px" }, "Importer un fichier (PDF, Word, PowerPoint…)", fichiers),
+    el("div", { class: "panel" }, el("label", { for: "dq", text: "Rechercher" }), q), liste);
+  async function charger() {
+    const cherche = q.value.trim().replace(/[%_,()]/g, " ").trim();
+    let req = sb.from("documents").select("id,titre,categorie,niveau,discipline,owner,partage,statut,source,fichiers").order("created_at", { ascending: false }).limit(60);
+    if (cherche) req = req.or(["titre", "discipline", "texte"].map((c) => c + ".ilike.%" + cherche + "%").join(","));
+    let data = null;
+    try { ({ data } = await lire("documents:" + cherche.toLowerCase(), () => req, [])); }
+    catch (e) { liste.textContent = ""; liste.append(el("p", { class: "petit", text: msgErreur(e) })); return; }
+    liste.textContent = "";
+    if (!data?.length) { liste.append(el("p", { class: "petit", text: cherche ? "Aucun document trouvé." : "Aucun document pour le moment. Photographiez une page ou importez un fichier." })); return; }
+    data.forEach((d) => liste.append(el("a", { class: "panel", href: "#/document/" + d.id, style: "display:block;color:inherit" },
+      el("b", { dir: "auto", text: d.titre }),
+      el("p", { class: "petit", text: [NOM_CATEGORIE[d.categorie], d.niveau, d.discipline, (d.fichiers || []).length + (d.source === "photo" ? " page(s)" : " fichier(s)"), d.owner === session.user.id ? (d.partage ? "partagé par vous" : "privé") : "partagé par un collègue", STATUTS_DOC[d.statut]].filter(Boolean).join(" · ") }))));
+  }
+  let t = 0; q.addEventListener("input", () => { clearTimeout(t); t = setTimeout(charger, 300); });
+  await charger();
+};
+
+ROUTES.ajout = () => {
+  if (estEleve() || !brouillonDoc?.pages.length) return aller("#/documents");
+  const b = brouillonDoc, photo = b.source === "photo";
+  const encore = entreeFichier("dplus", photo ? "image/*" : ".pdf,.doc,.docx,.odt,.ppt,.pptx,.xls,.xlsx,image/*", photo, !photo);
+  encore.addEventListener("change", async () => { const l = [...encore.files]; encore.value = ""; await ajouterAuBrouillon(b.source, l); rendre(); });
+  const titre = el("input", { id: "dt", dir: "auto", maxlength: "140", value: b.titre ?? (photo ? "" : sansExtension(b.pages[0].nom)), placeholder: "Ex. : Guide pédagogique CE1 — Mathématiques" });
+  const cat = options(el("select", { id: "dc" }), CATEGORIES, b.categorie || (photo ? "manuel" : "autre"));
+  const niveau = options(el("select", { id: "dn" }), [["", "—"], ...NIVEAUX], b.niveau ?? "");
+  const disc = el("input", { id: "dd", dir: "auto", value: b.discipline || "", placeholder: "Ex. : Mathématiques, Coran" });
+  const lg = options(el("select", { id: "dl" }), LANGUES, b.langue || profil.langue || "fr");
+  const lisible = b.pages.some((p) => lisibleParIA(p.type));
+  const lireIA = el("input", { type: "checkbox", id: "dia", checked: lisible && navigator.onLine });
+  const partage = el("input", { type: "checkbox", id: "dp" }), droits = el("input", { type: "checkbox", id: "dr" });
+  const blocDroits = el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400", hidden: true }, droits, "Je confirme avoir le droit de partager ce document (document officiel public, ou dont je suis l’auteur).");
+  partage.addEventListener("change", () => { blocDroits.hidden = !partage.checked; });
+  const garder = () => Object.assign(b, { titre: titre.value, categorie: cat.value, niveau: niveau.value, discipline: disc.value, langue: lg.value });
+  const pages = el("div", { class: "miniatures" }, b.pages.map((p, i) => el("div", { style: "position:relative" },
+    p.apercu ? el("img", { src: p.apercu, alt: "Page " + (i + 1) }) : el("div", { class: "fichier" }, el("b", { text: (EXTENSIONS_DOC[p.type] || "").toUpperCase() }), el("small", { dir: "auto", text: p.nom })),
+    el("button", { type: "button", class: "retirer", "aria-label": "Retirer la page " + (i + 1), onclick: () => { garder(); b.pages.splice(i, 1); b.pages.length ? rendre() : aller("#/documents"); } }, "×"))));
+  const etat = el("p", { class: "petit", role: "status" });
+  const bouton = el("button", { class: "vert large", style: "margin-top:12px" }, "Enregistrer le document");
+  app.append(el("a", { href: "#/documents", class: "noprint", text: "← Documents" }),
+    el("h1", { style: "margin-top:8px", text: photo ? "Nouveau document photographié" : "Nouveau document" }),
+    el("div", { class: "panel" }, el("b", { text: b.pages.length + (photo ? " page(s)" : " fichier(s)") + " · " + tailleLisible(b.pages.reduce((a, p) => a + p.taille, 0)) }), pages,
+      el("label", { class: "btn clair", for: "dplus", style: "position:relative;margin:0;font-size:15px" }, photo ? "+ Photographier la page suivante" : "+ Ajouter un fichier", encore),
+      photo ? el("p", { class: "petit", style: "margin-top:8px", text: "Posez la page à plat, à la lumière du jour, sans ombre." }) : null),
+    el("form", { class: "panel", onsubmit: (e) => { e.preventDefault(); enregistrer(); } },
+      el("label", { for: "dt", text: "Titre" }), titre,
+      el("div", { class: "grille" }, el("div", {}, el("label", { for: "dc", text: "Catégorie" }), cat), el("div", {}, el("label", { for: "dn", text: "Classe" }), niveau),
+        el("div", {}, el("label", { for: "dd", text: "Discipline" }), disc), el("div", {}, el("label", { for: "dl", text: "Langue" }), lg)),
+      lisible ? el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400;margin-top:14px" }, lireIA, "Lire le texte avec l’IA pour le retrouver par la recherche (compte dans votre quota)") : null,
+      el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400" }, partage, "Partager avec mes collègues"), blocDroits,
+      el("p", { class: "petit", text: "Pas de copies d’élèves ni de données personnelles ici : utilisez « Corriger » pour les copies." }),
+      bouton, etat));
+  async function enregistrer() {
+    garder();
+    if (!titre.value.trim()) { titre.focus(); toast("Donnez un titre au document."); return; }
+    if (partage.checked && !droits.checked) { toast("Confirmez que vous avez le droit de partager ce document."); return; }
+    if (!navigator.onLine) { toast("Il faut du réseau pour enregistrer le document. Gardez cette page ouverte et réessayez."); return; }
+    bouton.disabled = true; const envoyes = [];
+    try {
+      for (const [i, p] of b.pages.entries()) {
+        etat.textContent = "Envoi " + (i + 1) + " / " + b.pages.length + "…";
+        const chemin = session.user.id + "/" + crypto.randomUUID() + "." + (EXTENSIONS_DOC[p.type] || "bin");
+        const { error } = await sb.storage.from("documents").upload(chemin, p.blob, { contentType: p.type, upsert: false });
+        if (error) throw error;
+        envoyes.push(chemin);
+      }
+      etat.textContent = "Enregistrement…";
+      const { data: d, error } = await sb.from("documents").insert({ titre: titre.value.trim().slice(0, 140), categorie: cat.value, niveau: niveau.value, discipline: disc.value.trim().slice(0, 80), langue: lg.value,
+        source: b.source, fichiers: envoyes, types: b.pages.map((p) => p.type), taille: b.pages.reduce((a, p) => a + p.taille, 0), partage: partage.checked, droits_confirmes: partage.checked && droits.checked }).select().single();
+      if (error) throw error;
+      brouillonDoc = null;
+      if (lireIA.checked && lisible) {
+        etat.textContent = "L’IA lit le document… (jusqu’à une minute)";
+        try { await serveur("ia", { action: "document", id: d.id }); toast("Document enregistré et lu par l’IA."); }
+        catch (e) { toast("Document enregistré. Lecture par l’IA impossible : " + msgErreur(e)); }
+      } else toast("Document enregistré.");
+      aller("#/document/" + d.id);
+    } catch (e) {
+      console.error(e);
+      if (envoyes.length) await sb.storage.from("documents").remove(envoyes);
+      etat.textContent = erreurReseau(e) ? "Le réseau a coupé. Réessayez." : "Enregistrement impossible. Réessayez.";
+      bouton.disabled = false;
+    }
+  }
+};
+
+ROUTES.document = async ([id]) => {
+  if (estEleve()) return aller("#/accueil");
+  const { data: d } = await lire("document:" + id, () => sb.from("documents").select("*").eq("id", id).single());
+  if (!d) return aller("#/documents");
+  const mien = d.owner === session.user.id;
+  const photo = d.source === "photo";
+  app.append(el("a", { href: "#/documents", class: "noprint", text: "← Documents" }),
+    el("div", { class: "rangee", style: "justify-content:space-between;margin-top:8px" }, el("h1", { dir: "auto", text: d.titre }), el("span", { class: "tag", text: STATUTS_DOC[d.statut] || d.statut })),
+    el("p", { class: "petit", style: "margin-bottom:10px", text: [NOM_CATEGORIE[d.categorie], d.niveau, d.discipline, tailleLisible(d.taille || 0), mien ? (d.partage ? "partagé avec les collègues" : "privé") : "partagé par un collègue"].filter(Boolean).join(" · ") }));
+  // Pages et fichiers : liens temporaires (1 h), jamais publics.
+  const zone = el("div", { class: "panel" }, el("h2", { text: photo ? "Pages" : "Fichiers" }));
+  app.append(zone);
+  let liens = [];
+  if (navigator.onLine) {
+    const { data: s } = await sb.storage.from("documents").createSignedUrls(d.fichiers, 3600);
+    liens = (s || []).map((x) => x.signedUrl);
+  }
+  if (!liens.length) zone.append(el("p", { class: "petit", text: "Il faut du réseau pour ouvrir les pages et les fichiers." }));
+  d.fichiers.forEach((f, i) => {
+    const type = d.types?.[i] || "", url = liens[i];
+    if (!url) return;
+    if (/^image\//.test(type)) zone.append(el("a", { href: url, target: "_blank", rel: "noopener" }, el("img", { src: url, alt: "Page " + (i + 1), loading: "lazy", style: "width:100%;border:1px solid var(--line);border-radius:10px;margin:6px 0" })));
+    else zone.append(el("div", { class: "ligne" }, el("span", { text: (EXTENSIONS_DOC[type] || "fichier").toUpperCase() + " " + (i + 1) }), el("a", { class: "btn clair mini", href: url, target: "_blank", rel: "noopener" }, "Ouvrir")));
+  });
+  // Texte lu par l'IA
+  const texte = el("div", { class: "panel" }, el("h2", { text: "Texte du document" }));
+  app.append(texte);
+  if (d.texte) {
+    texte.append(el("div", { class: "sortie", dir: "auto", text: d.texte }),
+      el("button", { class: "clair mini", style: "margin-top:8px", onclick: async () => { try { await navigator.clipboard.writeText(d.texte); toast("Texte copié."); } catch { toast("Copie impossible."); } } }, "Copier le texte"));
+  } else if (mien && (d.types || []).some(lisibleParIA)) {
+    const b = el("button", { class: "clair", onclick: async () => {
+      b.disabled = true; b.textContent = "L’IA lit le document…";
+      try { await serveur("ia", { action: "document", id }); toast("Texte lu. Relisez-le : l’IA peut se tromper."); rendre(); }
+      catch (e) { toast(msgErreur(e)); b.disabled = false; b.textContent = "Lire le texte avec l’IA"; }
+    } }, "Lire le texte avec l’IA");
+    texte.append(el("p", { class: "petit", text: "Le texte n’a pas encore été lu. Une fois lu, le document se retrouve par la recherche." }), b);
+  } else texte.append(el("p", { class: "petit", text: (d.types || []).some(lisibleParIA) ? "Le texte n’a pas été lu." : "Le texte des fichiers Word, PowerPoint et Excel n’est pas encore lu : le document se retrouve par son titre et sa discipline." }));
+  if (!mien) return;
+  // Partage et suppression (auteur seulement)
+  const partage = el("input", { type: "checkbox", id: "dp2", checked: d.partage }), droits = el("input", { type: "checkbox", id: "dr2", checked: d.droits_confirmes });
+  let confirmer = false;
+  const suppr = el("button", { class: "clair", style: "color:var(--red)", onclick: async () => {
+    if (!confirmer) { confirmer = true; suppr.textContent = "Toucher encore pour supprimer définitivement"; setTimeout(() => { confirmer = false; suppr.textContent = "Supprimer le document"; }, 5000); return; }
+    suppr.disabled = true;
+    const { error } = await sb.from("documents").delete().eq("id", id);
+    if (error) { toast(erreurReseau(error) ? "Il faut du réseau pour supprimer." : "Suppression impossible."); suppr.disabled = false; return; }
+    await sb.storage.from("documents").remove(d.fichiers);
+    majCopie("document:" + id, () => null); toast("Document supprimé."); aller("#/documents");
+  } }, "Supprimer le document");
+  app.append(el("div", { class: "panel noprint" }, el("h2", { text: "Partage" }),
+    el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400" }, partage, "Partager avec mes collègues"),
+    el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400" }, droits, "Je confirme avoir le droit de partager ce document."),
+    el("div", { class: "rangee", style: "margin-top:10px" },
+      el("button", { onclick: async () => {
+        if (partage.checked && !droits.checked) { toast("Confirmez d’abord que vous avez le droit de le partager."); return; }
+        const { error } = await sb.from("documents").update({ partage: partage.checked, droits_confirmes: droits.checked }).eq("id", id);
+        if (error) { toast(erreurReseau(error) ? "Il faut du réseau." : "Enregistrement impossible."); return; }
+        majCopie("document:" + id, (x) => x && { ...x, partage: partage.checked, droits_confirmes: droits.checked });
+        toast(partage.checked ? "Document partagé avec vos collègues." : "Document privé.");
+      } }, "Enregistrer"), suppr)));
+};
+
 // ---------- Espace élève et parent ----------
 ROUTES.eleve = ([outil = "reviser"]) => {
   const titres = { reviser: "Réviser une leçon", quiz: "Quiz", explique: "Explique-moi", exercices: "Exercices corrigés" };
@@ -932,9 +1137,9 @@ ROUTES.profil = () => {
       el("p", { class: "petit", style: "margin-top:10px", text: "Pour supprimer votre compte et toutes vos données, écrivez-nous depuis la page Contact." })));
 };
 async function exporter() {
-  const [c, f, d] = await Promise.all([sb.from("classes").select("*"), sb.from("fiches").select("*").eq("auteur", session.user.id), sb.from("devoirs").select("*, notes(*)")]);
+  const [c, f, d, docs] = await Promise.all([sb.from("classes").select("*"), sb.from("fiches").select("*").eq("auteur", session.user.id), sb.from("devoirs").select("*, notes(*)"), sb.from("documents").select("titre,categorie,niveau,discipline,source,fichiers,partage,texte,created_at").eq("owner", session.user.id)]);
   if (c.error || f.error || d.error) { toast(navigator.onLine ? "Sauvegarde impossible. Réessayez." : "Pas de connexion Internet."); return; }
-  const blob = new Blob([JSON.stringify({ exporte_le: new Date().toISOString(), profil, classes: c.data, fiches: f.data, devoirs: d.data }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ exporte_le: new Date().toISOString(), profil, classes: c.data, fiches: f.data, devoirs: d.data, documents: docs.data }, null, 2)], { type: "application/json" });
   const a = el("a", { href: URL.createObjectURL(blob), download: "SUNU_EDUC_mes_donnees.json" }); document.body.append(a); a.click(); a.remove();
 }
 

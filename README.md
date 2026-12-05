@@ -1,6 +1,6 @@
 # SUNU ÉDUC
 
-La plateforme des enseignants du Sénégal : fiches de leçon (CEB et مذكرة), correction des copies par photo, appel et notes, espace élève. Application web installable sur téléphone (PWA), avec Supabase et l'IA Claude.
+La plateforme des enseignants du Sénégal : fiches de leçon (CEB et مذكرة), correction des copies par photo, appel et notes, bibliothèque de documents (photos de pages, PDF, Word…), espace élève. Application web installable sur téléphone (PWA), avec Supabase et l'IA Claude.
 
 Ce dépôt est le **projet unique** de SUNU ÉDUC. Il regroupe tout le travail fait depuis le début : l'application, le code serveur, la base de données, les anciens prototypes et les documents.
 

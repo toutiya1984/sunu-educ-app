@@ -4,8 +4,10 @@ const DB = window.__DB = {
   classes: [{ id: "c1", nom: "CE2 A", niveau: "CE2", eleves: ["Moussa", "Fatou", "Ibrahima"], effectif: 3, auteur: "u1" }],
   appel: [], devoirs: [{ id: "d1", classe_id: "c1", titre: "Dictée 1", sur: 10, jour: "2026-12-01" }], notes: [],
   fiches: [{ id: "f1", titre: "Les fractions", niveau: "CE2", discipline: "Mathématiques", auteur: "u1", statut: "RELU", sections: ["a","b"], updated_at: "2026-12-03" }],
-  usage: [],
+  usage: [], documents: [],
 };
+const STORE = window.__STORE = {};
+const DEFAUTS = { documents: () => ({ owner: "u1", statut: "COMMUNAUTAIRE", created_at: new Date().toISOString() }) };
 const CLES = { appel: ["classe_id", "jour"], notes: ["devoir_id", "eleve"] };
 const panne = () => ({ data: null, error: { message: "TypeError: Failed to fetch" } });
 function builder(t) {
@@ -14,7 +16,9 @@ function builder(t) {
     select() { return b; }, order() { return b; }, limit() { return b; },
     eq(c, v) { f.push((r) => r[c] === v); return b; }, in(c, l) { f.push((r) => l.includes(r[c])); return b; },
     ilike(c, p) { const x = p.replace(/%/g, "").toLowerCase(); f.push((r) => String(r[c]).toLowerCase().includes(x)); return b; },
-    gte() { return b; }, single() { one = "single"; return b; }, maybeSingle() { one = "maybe"; return b; },
+    gte() { return b; },
+    or(expr) { const conds = expr.split(",").map((c) => { const [col, , pat] = c.split("."); return [col, pat.replace(/%/g, "").toLowerCase()]; });
+      f.push((r) => conds.some(([col, x]) => String(r[col] ?? "").toLowerCase().includes(x))); return b; }, single() { one = "single"; return b; }, maybeSingle() { one = "maybe"; return b; },
     insert(v) { op = "insert"; vals = v; return b; }, update(v) { op = "update"; vals = v; return b; },
     upsert(v) { op = "upsert"; vals = v; return b; }, delete() { op = "delete"; return b; },
     then(ok, ko) { return Promise.resolve(run()).then(ok, ko); },
@@ -24,7 +28,7 @@ function builder(t) {
     if (!navigator.onLine) return panne();
     const T = DB[t] ||= [];
     const m = (r) => f.every((g) => g(r));
-    if (op === "insert") { const r = { id: t + Date.now(), ...vals }; T.push(r); return { data: one ? r : [r], error: null }; }
+    if (op === "insert") { const r = { id: t + Date.now(), ...(DEFAUTS[t]?.() || {}), ...vals }; T.push(r); return { data: one ? r : [r], error: null }; }
     if (op === "update") { T.filter(m).forEach((r) => Object.assign(r, vals)); return { data: null, error: null }; }
     if (op === "delete") { DB[t] = T.filter((r) => !m(r)); return { data: null, error: null }; }
     if (op === "upsert") { const k = CLES[t] || ["id"]; const i = T.findIndex((r) => k.every((c) => r[c] === vals[c])); if (i >= 0) Object.assign(T[i], vals); else T.push({ ...vals }); return { data: null, error: null }; }
@@ -39,6 +43,16 @@ export function createClient() {
   const session = { user: { id: "u1" } };
   return {
     auth: { onAuthStateChange(cb) { setTimeout(() => cb("INITIAL_SESSION", session), 0); return { data: {} }; }, signOut: async () => ({}) },
-    from: builder, functions: { invoke: async () => ({ data: null, error: { context: { json: async () => ({ erreur: "echec_ia" }) } } }) },
+    from: builder,
+    functions: { invoke: async (nom, { body }) => {
+      window.__ia = [...(window.__ia || []), body];
+      if (nom === "ia" && body.action === "document") { const d = DB.documents.find((x) => x.id === body.id); d.texte = "Texte lu : les fractions et les décimaux"; return { data: { ok: true, texte: d.texte }, error: null }; }
+      return { data: null, error: { context: { json: async () => ({ erreur: "echec_ia" }) } } };
+    } },
+    storage: { from: () => ({
+      upload: async (p, blob, o) => { if (!navigator.onLine) return { error: { message: "Failed to fetch" } }; STORE[p] = { type: o.contentType, taille: blob.size }; return { data: { path: p }, error: null }; },
+      createSignedUrls: async (ps) => ({ data: ps.map((p) => ({ path: p, signedUrl: "https://sunu.test/icon-192.png?f=" + encodeURIComponent(p) })), error: null }),
+      remove: async (ps) => { ps.forEach((p) => delete STORE[p]); return { data: null, error: null }; },
+    }) },
   };
 }
