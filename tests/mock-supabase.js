@@ -47,6 +47,10 @@ export function createClient() {
     functions: { invoke: async (nom, { body }) => {
       window.__ia = [...(window.__ia || []), body];
       if (nom === "ia" && body.action === "document") { const d = DB.documents.find((x) => x.id === body.id); d.texte = "Texte lu : les fractions et les décimaux"; return { data: { ok: true, texte: d.texte }, error: null }; }
+      if (nom === "ia" && body.action === "assistant") {
+        const docs = (body.documents?.length ? DB.documents.filter((d) => body.documents.includes(d.id)) : DB.documents.filter((d) => (d.texte || "").includes("fractions"))).slice(0, 4);
+        return { data: { ok: true, texte: "Voici une séance sur les fractions, d’après votre guide [1].", sources: docs.map((d, i) => ({ n: i + 1, id: d.id, titre: d.titre, statut: d.statut })), reste: 10 }, error: null };
+      }
       return { data: null, error: { context: { json: async () => ({ erreur: "echec_ia" }) } } };
     } },
     storage: { from: () => ({

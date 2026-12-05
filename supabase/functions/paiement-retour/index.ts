@@ -49,11 +49,11 @@ export async function utilisateur(req: Request) {
 
 /** Quotas mensuels par offre. Modifiez ici pour changer les offres. */
 export const QUOTAS: Record<string, Record<string, number>> = {
-  decouverte: { fiche: 3, correction: 10, ameliorer: 10, eleve: 10, document: 5 },
-  pro: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60, document: 40 },
-  ecole: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60, document: 40 },
-  examens: { fiche: 0, correction: 0, ameliorer: 0, eleve: 150, document: 0 },
-  pilote: { fiche: 30, correction: 100, ameliorer: 150, eleve: 150, document: 50 },
+  decouverte: { fiche: 3, correction: 10, ameliorer: 10, eleve: 10, document: 5, assistant: 15 },
+  pro: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60, document: 40, assistant: 100 },
+  ecole: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60, document: 40, assistant: 100 },
+  examens: { fiche: 0, correction: 0, ameliorer: 0, eleve: 150, document: 0, assistant: 0 },
+  pilote: { fiche: 30, correction: 100, ameliorer: 150, eleve: 150, document: 50, assistant: 200 },
 };
 
 /** Phase pilote : tant que la date du secret PILOTE_JUSQUA (ex. 2027-03-31) n'est pas passée, tout le monde a l'offre « pilote » gratuite. */

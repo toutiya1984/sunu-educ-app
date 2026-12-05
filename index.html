@@ -58,6 +58,9 @@ button:disabled{opacity:.55;cursor:default}
 .note b{font-size:44px;line-height:1;color:var(--green-d)}
 .sortie{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;line-height:1.6}
 .miniatures{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.fichier{width:84px;height:112px;border-radius:8px;border:1px solid var(--line);background:#f4f8ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;text-align:center;overflow:hidden}.fichier small{font-size:11px;overflow-wrap:anywhere}
+.msg{scroll-margin-top:80px;border-radius:14px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}.msg.moi{background:#e3ecfb;margin-inline-start:12%}.msg.ia{background:#fff;border:1px solid var(--line);margin-inline-end:4%}
+.sources{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding-top:6px;border-top:1px solid #e3e9ef;font-size:14px;white-space:normal}
+.puces{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:4px}.puces button{white-space:nowrap;flex:none}
 .retirer{position:absolute;top:-6px;right:-6px;min-height:26px;width:26px;padding:0;border-radius:13px;background:var(--red);font-size:16px}.miniatures img{width:84px;height:112px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .offre{border:2px solid var(--line);border-radius:16px;padding:16px;background:#fff}.offre.conseil{border-color:var(--green)}
 .prix{font-size:28px;font-weight:700;color:var(--green-d);margin:4px 0}
@@ -190,6 +193,7 @@ const ERREURS = {
   format_non_lisible: "L’IA lit seulement les photos et les PDF.",
   document_trop_lourd: "Document trop lourd pour être lu par l’IA (15 Mo au plus).",
   fichier_introuvable: "Un fichier du document est introuvable.",
+  reserve_enseignant: "Cet outil est réservé aux enseignants.",
   sans_copie: "Pas de connexion Internet. Cette page n’a pas encore été ouverte avec du réseau sur cet appareil.",
 };
 const msgErreur = (e) => ERREURS[e?.erreur] || (navigator.onLine ? "La demande a échoué. Réessayez." : "Pas de connexion Internet.");
@@ -424,6 +428,7 @@ ROUTES.accueil = async () => {
   app.append(el("div", { class: "tuiles" },
     el("a", { class: "tuile", href: "#/classes", style: "--c:#1a5fd6" }, icone("classe"), "Appel et notes"),
     el("a", { class: "tuile", href: "#/fiches", style: "--c:#16834b" }, icone("livre"), "Mes fiches"),
+    el("a", { class: "tuile", href: "#/assistant", style: "--c:#0b7285" }, icone("bulle"), "Assistant"),
     el("a", { class: "tuile", href: "#/documents", style: "--c:#8a2b8f" }, icone("dossier"), "Documents"),
     el("a", { class: "tuile", href: "#/offres", style: "--c:#b85c12" }, icone("etoile"), PILOTE ? "Mon compteur" : "Mon offre")));
   // Aujourd'hui : faire l'appel de chaque classe ; reprendre les dernières fiches.
@@ -445,8 +450,10 @@ ROUTES.accueil = async () => {
 };
 
 // ---------- Créer : préparer une leçon ----------
-ROUTES.creer = () => {
+ROUTES.creer = (_, params) => {
   if (estEleve()) return aller("#/accueil");
+  const docChoisi = params?.get("doc") || "";
+  const avecDocs = el("input", { type: "checkbox", id: "avd", checked: true });
   const titre = el("input", { id: "titre", dir: "auto", placeholder: "Ex. : Les fractions, سورة الفيل" });
   const niveau = options(el("select", { id: "niv" }), NIVEAUX, profil.niveau || "CE2");
   const univers = options(el("select", { id: "univ" }), UNIVERS, profil.univers || "Franco-arabe public");
@@ -455,10 +462,11 @@ ROUTES.creer = () => {
   const duree = options(el("select", { id: "duree" }), [["30", "30 mn"], ["45", "45 mn"], ["60", "1 h"]], "30");
   app.append(el("a", { href: "#/accueil", class: "noprint", text: "← Accueil" }), el("form", { class: "panel", style: "margin-top:8px", onsubmit: (e) => { e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; }
     if (!navigator.onLine) { toast("Il faut du réseau pour préparer une fiche avec l’IA."); return; }
-    preparer({ titre: titre.value.trim(), niveau: niveau.value, univers: univers.value, discipline: discipline.value.trim(), langue: langue.value, duree: duree.value }); } },
+    preparer({ titre: titre.value.trim(), niveau: niveau.value, univers: univers.value, discipline: discipline.value.trim(), langue: langue.value, duree: duree.value, avec_documents: avecDocs.checked, documents: docChoisi ? [docChoisi] : [] }); } },
     el("h1", { text: "Préparer une leçon" }),
     el("label", { for: "titre", text: "Titre de la leçon" }), titre,
     el("div", { class: "grille" }, el("div", {}, el("label", { for: "niv", text: "Classe" }), niveau), el("div", {}, el("label", { for: "univ", text: "Univers" }), univers), el("div", {}, el("label", { for: "disc", text: "Discipline" }), discipline), el("div", {}, el("label", { for: "lg", text: "Langue" }), langue), el("div", {}, el("label", { for: "duree", text: "Durée" }), duree)),
+    el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400;margin-top:14px" }, avecDocs, docChoisi ? "S’appuyer sur le document choisi" : "S’appuyer sur mes documents et ceux de mes collègues"),
     el("button", { class: "large", style: "margin-top:14px" }, "Préparer ma fiche avec l’IA")));
   titre.focus();
 };
@@ -524,8 +532,10 @@ async function preparer(base) {
   app.append(el("div", { class: "panel" }, el("h2", { text: base.titre }), el("p", { role: "status", text: "L’IA prépare votre fiche… (jusqu’à une minute)" })));
   try {
     const r = await serveur("ia", { action: "fiche", ...base });
-    ficheCourante = { id: null, ...base, discipline: base.discipline || r.discipline, sections: r.sections, statut: "BROUILLON_IA", partagee: false };
-    toast("Brouillon prêt. Relisez-le avant la classe. Il vous reste " + r.reste + " fiche(s) ce mois-ci.");
+    const { avec_documents, documents, ...champs } = base;
+    ficheCourante = { id: null, ...champs, discipline: base.discipline || r.discipline, sections: r.sections, statut: "BROUILLON_IA", partagee: false };
+    const n = (r.sources || []).length;
+    toast("Brouillon prêt" + (n ? ", appuyé sur " + n + " document(s) : " + r.sources.map((s) => s.titre).join(", ") : "") + ". Relisez-le avant la classe. Il vous reste " + r.reste + " fiche(s) ce mois-ci.");
     aller("#/fiche");
   } catch (e) { app.textContent = ""; app.append(el("div", { class: "panel" }, el("p", { text: msgErreur(e) }), el("a", { class: "btn", href: "#/creer" }, "Réessayer"))); }
 }
@@ -999,6 +1009,9 @@ ROUTES.document = async ([id]) => {
     if (/^image\//.test(type)) zone.append(el("a", { href: url, target: "_blank", rel: "noopener" }, el("img", { src: url, alt: "Page " + (i + 1), loading: "lazy", style: "width:100%;border:1px solid var(--line);border-radius:10px;margin:6px 0" })));
     else zone.append(el("div", { class: "ligne" }, el("span", { text: (EXTENSIONS_DOC[type] || "fichier").toUpperCase() + " " + (i + 1) }), el("a", { class: "btn clair mini", href: url, target: "_blank", rel: "noopener" }, "Ouvrir")));
   });
+  app.append(el("div", { class: "rangee noprint", style: "margin-bottom:12px" },
+    el("a", { class: "btn", href: "#/assistant?doc=" + id }, "Demander à l’assistant"),
+    el("a", { class: "btn vert", href: "#/creer?doc=" + id }, "Préparer une fiche avec ce document")));
   // Texte lu par l'IA
   const texte = el("div", { class: "panel" }, el("h2", { text: "Texte du document" }));
   app.append(texte);
@@ -1036,6 +1049,93 @@ ROUTES.document = async ([id]) => {
         majCopie("document:" + id, (x) => x && { ...x, partage: partage.checked, droits_confirmes: droits.checked });
         toast(partage.checked ? "Document partagé avec vos collègues." : "Document privé.");
       } }, "Enregistrer"), suppr)));
+};
+
+// ---------- SUNU ASSISTANT : l'IA s'appuie sur les documents du serveur ----------
+let conversation = []; // [{ role: "enseignant" | "assistant", texte, sources }]
+const DEMANDES_RAPIDES = [
+  ["Préparer une séance", "Prépare le déroulement d’une séance de 45 mn sur : "],
+  ["Exercices", "Propose 5 exercices progressifs, avec le corrigé, sur : "],
+  ["Évaluation", "Prépare une évaluation avec barème sur 10 sur : "],
+  ["Résumer", "Résume l’essentiel de ce document pour mes élèves, en 10 lignes."],
+  ["Remédiation", "Mes élèves se trompent souvent sur ceci. Propose une remédiation : "],
+  ["Expliquer", "Explique simplement, avec un exemple du Sénégal, la notion de : "],
+  ["Progression", "Propose une progression sur 4 semaines pour : "],
+];
+
+ROUTES.assistant = async (_, params) => {
+  if (estEleve()) return aller("#/accueil");
+  let choisis = params?.get("doc") ? [params.get("doc")] : [];
+  const fil = el("div", { "aria-live": "polite" });
+  const question = el("textarea", { id: "aq", dir: "auto", placeholder: "Votre demande : une séance, des exercices, une explication, un résumé de document…", style: "min-height:96px" });
+  const niveau = options(el("select", { id: "an" }), [["", "—"], ...NIVEAUX], profil.niveau || "");
+  const lg = options(el("select", { id: "al" }), LANGUES, profil.langue || "fr");
+  const etat = el("p", { class: "petit", role: "status" });
+  const envoyer = el("button", { class: "large", style: "margin-top:10px" }, "Envoyer");
+  const zoneDocs = el("div", { class: "panel" });
+  const puces = el("div", { class: "puces" }, DEMANDES_RAPIDES.map(([t, d]) => el("button", { type: "button", class: "clair mini", onclick: () => { question.value = d; question.focus(); question.setSelectionRange(d.length, d.length); } }, t)));
+
+  async function dessinerDocs() {
+    zoneDocs.textContent = "";
+    let docs = [];
+    try { ({ data: docs } = await lire("documents:", () => sb.from("documents").select("id,titre,categorie,niveau,discipline,owner,partage,statut,source,fichiers").order("created_at", { ascending: false }).limit(60), [])); } catch { /* sans réseau */ }
+    docs = docs || [];
+    const noms = choisis.map((id) => docs.find((d) => d.id === id)?.titre || "Document choisi");
+    zoneDocs.append(el("div", { class: "rangee", style: "justify-content:space-between" },
+      el("b", { text: choisis.length ? "Sur " + choisis.length + " document(s) choisi(s)" : "Sur tous vos documents" }),
+      el("button", { type: "button", class: "clair mini", "aria-expanded": "false", onclick: (e) => { const l = zoneDocs.querySelector(".liste-docs"); l.hidden = !l.hidden; e.target.setAttribute("aria-expanded", String(!l.hidden)); } }, "Choisir")),
+      el("p", { class: "petit", dir: "auto", text: choisis.length ? noms.join(" · ") : "L’assistant cherche lui-même dans vos documents et ceux partagés par vos collègues." }));
+    const liste = el("div", { class: "liste-docs", hidden: true });
+    if (!docs.length) liste.append(el("p", { class: "petit" }, "Aucun document. ", el("a", { href: "#/documents", text: "Ajouter des documents" })));
+    docs.forEach((d) => {
+      const c = el("input", { type: "checkbox", checked: choisis.includes(d.id), onchange: () => {
+        if (c.checked && choisis.length >= 5) { c.checked = false; toast("Au plus 5 documents."); return; }
+        choisis = c.checked ? [...choisis, d.id] : choisis.filter((x) => x !== d.id); dessinerDocs(); } });
+      liste.append(el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400;margin:6px 0", dir: "auto" }, c, d.titre));
+    });
+    zoneDocs.append(liste);
+  }
+
+  function bulle(m) {
+    const b = el("div", { class: "msg " + (m.role === "assistant" ? "ia" : "moi"), dir: "auto" }, el("div", { text: m.texte }));
+    if (m.role === "assistant") {
+      if (m.sources?.length) b.append(el("div", { class: "sources" }, el("b", { text: "Sources" }),
+        m.sources.map((s) => el("a", { href: "#/document/" + s.id, dir: "auto" }, "[" + s.n + "] " + s.titre + (s.statut ? " · " + (STATUTS_DOC[s.statut] || s.statut) : "")))));
+      else b.append(el("p", { class: "petit", style: "margin-top:6px", text: "Aucun de vos documents ne traitait ce sujet : réponse sans source, à vérifier." }));
+      b.append(el("div", { class: "rangee noprint", style: "margin-top:8px" },
+        el("button", { class: "clair mini", onclick: async () => { try { await navigator.clipboard.writeText(m.texte); toast("Réponse copiée."); } catch { toast("Copie impossible."); } } }, "Copier"),
+        el("button", { class: "clair mini", onclick: () => versWord("Assistant SUNU EDUC " + aujourdhui(), el("div", {}, el("h1", { text: "SUNU ÉDUC — Assistant" }), el("p", { dir: "auto", style: "white-space:pre-wrap", text: m.texte }),
+          m.sources?.length ? el("p", {}, el("b", { text: "Sources : " }), m.sources.map((s) => "[" + s.n + "] " + s.titre).join(" ; ")) : null).outerHTML) }, "Word")));
+    }
+    return b;
+  }
+  const dessinerFil = () => { fil.textContent = ""; conversation.forEach((m) => fil.append(bulle(m))); };
+
+  async function demander() {
+    const q = question.value.trim();
+    if (!q) { question.focus(); return; }
+    if (!navigator.onLine) { toast("Il faut du réseau pour interroger l’assistant."); return; }
+    const historique = conversation.slice(-6).map((m) => ({ role: m.role, texte: m.texte.slice(0, 1500) }));
+    conversation.push({ role: "enseignant", texte: q }); dessinerFil(); question.value = "";
+    envoyer.disabled = true; etat.textContent = "L’assistant cherche dans vos documents et rédige… (jusqu’à une minute)";
+    try {
+      const r = await serveur("ia", { action: "assistant", question: q, documents: choisis, historique, niveau: niveau.value, langue: lg.value, univers: profil.univers || "" });
+      conversation.push({ role: "assistant", texte: r.texte, sources: r.sources || [] }); etat.textContent = "";
+    } catch (e) { conversation.pop(); question.value = q; etat.textContent = msgErreur(e); }
+    finally { envoyer.disabled = false; dessinerFil(); fil.lastChild?.scrollIntoView({ block: "start" }); }
+  }
+  envoyer.addEventListener("click", (e) => { e.preventDefault(); demander(); });
+
+  app.append(el("div", { class: "rangee", style: "justify-content:space-between" }, el("h1", { text: "Assistant" }),
+      el("button", { class: "clair mini", onclick: () => { conversation = []; dessinerFil(); } }, "Nouvelle conversation")),
+    el("p", { class: "petit", style: "margin-bottom:10px", text: "Il s’appuie sur vos documents et ceux de vos collègues, et cite ses sources. Relisez toujours : l’IA peut se tromper." }),
+    zoneDocs, fil,
+    el("form", { class: "panel", onsubmit: (e) => { e.preventDefault(); demander(); } }, puces,
+      el("label", { for: "aq", text: "Votre demande" }), question,
+      el("div", { class: "grille" }, el("div", {}, el("label", { for: "an", text: "Classe" }), niveau), el("div", {}, el("label", { for: "al", text: "Langue" }), lg)),
+      envoyer, etat));
+  dessinerFil();
+  await dessinerDocs();
 };
 
 // ---------- Espace élève et parent ----------
@@ -1160,7 +1260,7 @@ sb.auth.onAuthStateChange((_evt, s) => {
     if (s && s.user.id !== avant) {
       await chargerProfil(); indiquerReseau(); synchroniser();
       if (!location.hash || location.hash.startsWith("#/connexion")) location.hash = "#/accueil"; else rendre();
-    } else if (!s) { profil = null; ficheCourante = null; lot = []; aller("#/connexion"); }
+    } else if (!s) { profil = null; ficheCourante = null; lot = []; conversation = []; brouillonDoc = null; aller("#/connexion"); }
   }, 0);
 });
 

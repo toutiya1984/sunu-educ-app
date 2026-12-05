@@ -35,6 +35,15 @@ Lancer les tests : `pip install playwright && playwright install chromium && pyt
 - Statuts « Validé » et « Officiel vérifié » réservés au serveur (relecteurs), comme le demande CDC-10.
 - Limites : le texte des fichiers Word, PowerPoint et Excel n'est pas encore lu ; l'envoi demande du réseau.
 
+## 2 ter. Ajouté le 5 décembre : SUNU ASSISTANT relié aux documents (CDC-06)
+
+- Écran **Assistant** (tuile sur l'accueil) : toute demande pédagogique (séance, exercices, évaluation, résumé, remédiation, explication, progression…), avec des demandes rapides et une conversation suivie.
+- Le serveur cherche dans le texte des documents de l'enseignant et des documents partagés (ou dans les documents qu'il a choisis, 5 au plus), envoie les passages utiles à l'IA, et renvoie la réponse avec ses **sources cliquables**.
+- Règles données à l'IA : citer ses sources ; dire quand les documents ne couvrent pas la question ; ne jamais inventer un programme officiel ; seuls les documents « Officiel vérifié » ou « Validé » font foi.
+- **Fiches appuyées sur les documents** : « Préparer une leçon » utilise les documents qui parlent de la leçon (case cochée par défaut), et chaque document propose « Préparer une fiche avec ce document ».
+- Réservé aux enseignants (refus côté serveur pour les comptes Élève et Parent) ; quota mensuel « assistant ».
+- Migration `20261205_assistant.sql` à appliquer.
+
 ## 3. Risques restant à traiter (par priorité)
 
 | # | Risque | Exigence | Action |
