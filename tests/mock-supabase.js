@@ -28,7 +28,7 @@ function builder(t) {
     if (!navigator.onLine) return panne();
     const T = DB[t] ||= [];
     const m = (r) => f.every((g) => g(r));
-    if (op === "insert") { const r = { id: t + Date.now(), ...(DEFAUTS[t]?.() || {}), ...vals }; T.push(r); return { data: one ? r : [r], error: null }; }
+    if (op === "insert") { const rs = (Array.isArray(vals) ? vals : [vals]).map((v, i) => ({ id: t + Date.now() + "-" + i, ...(DEFAUTS[t]?.() || {}), ...v })); T.push(...rs); return { data: one ? rs[0] : rs, error: null }; }
     if (op === "update") { T.filter(m).forEach((r) => Object.assign(r, vals)); return { data: null, error: null }; }
     if (op === "delete") { DB[t] = T.filter((r) => !m(r)); return { data: null, error: null }; }
     if (op === "upsert") { const k = CLES[t] || ["id"]; const i = T.findIndex((r) => k.every((c) => r[c] === vals[c])); if (i >= 0) Object.assign(T[i], vals); else T.push({ ...vals }); return { data: null, error: null }; }

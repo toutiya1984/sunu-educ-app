@@ -139,6 +139,7 @@ table.demarche td:last-child{width:30%}
   <a class="avatar" id="avatar" href="#/profil" aria-label="Mon profil">?</a>
 </header>
 <div class="drapeau" aria-hidden="true"><i></i><i></i><i></i></div>
+<datalist id="disciplines"></datalist>
 <main id="app" class="wrap" tabindex="-1"><p class="petit">Chargement…</p></main>
 <nav class="menu" id="menu" hidden aria-label="Menu principal"></nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -276,6 +277,11 @@ function indiquerReseau() {
 
 // ---------- Référentiel ----------
 const NIVEAUX = ["CI", "CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2nde", "1re", "Terminale", "Préscolaire", "Daara"];
+/** Disciplines telles que PLANETE les organise : domaines de l'élémentaire (CEB), puis disciplines et matières du moyen-secondaire. */
+const DISCIPLINES = ["Langue et communication (LC)", "Mathématiques", "ESVS (Éducation à la science et à la vie sociale)", "EPSA (Éducation physique, sportive et artistique)",
+  "Arabe", "Anglais", "Coran", "Éducation religieuse", "Français — récitation", "Français — rédaction", "Français — orthographe", "Français — texte suivi de questions",
+  "Arabe — dissertation", "Arabe — texte suivi de questions", "Arabe — rédaction", "Histoire-géographie", "SVT", "Sciences physiques (PC)", "Éducation civique",
+  "Espagnol", "Portugais", "Allemand", "Philosophie", "EPS"];
 const UNIVERS = ["Francophone", "Franco-arabe public", "Franco-arabe privé", "Arabe classique", "Daara"];
 const LANGUES = [["fr", "Français"], ["ar", "العربية"], ["wo", "Wolof"], ["en", "English"]];
 const PARTIES = ["Fiche de préparation — التحضير", "Contenu de la leçon — الدرس", "Application — التطبيق", "Consolidation — التثبيت", "Évaluation — التقويم", "Correction — التصحيح", "Résumé — الخلاصة", "Devoir — الواجب"];
@@ -459,7 +465,7 @@ ROUTES.creer = (_, params) => {
   const titre = el("input", { id: "titre", dir: "auto", placeholder: "Ex. : Les fractions, سورة الفيل" });
   const niveau = options(el("select", { id: "niv" }), NIVEAUX, profil.niveau || "CE2");
   const univers = options(el("select", { id: "univ" }), UNIVERS, profil.univers || "Franco-arabe public");
-  const discipline = el("input", { id: "disc", dir: "auto", placeholder: "Ex. : Mathématiques, Coran" });
+  const discipline = el("input", { id: "disc", dir: "auto", list: "disciplines", placeholder: "Ex. : Mathématiques, Coran" });
   const langue = options(el("select", { id: "lg" }), LANGUES, profil.langue || "fr");
   const duree = options(el("select", { id: "duree" }), [["30", "30 mn"], ["45", "45 mn"], ["60", "1 h"]], "30");
   app.append(el("a", { href: "#/accueil", class: "noprint", text: "← Accueil" }), el("form", { class: "panel", style: "margin-top:8px", onsubmit: (e) => { e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; }
@@ -877,23 +883,43 @@ function elevesDepuisTableau(lignes, format) {
   return sortie.map((e, i) => noms.filter((x) => x === noms[i]).length > 1 ? (e.prenom + " " + e.nom).trim() : noms[i]);
 }
 
-/** Année scolaire et trimestres : 1er trimestre jusqu'en décembre, 2e de janvier à mars, 3e d'avril à juillet. */
-const trimestreDe = (jour) => { const m = +String(jour || aujourdhui()).slice(5, 7); return m >= 1 && m <= 3 ? 2 : m >= 4 && m <= 7 ? 3 : 1; };
-function bornesTrimestre(t, jour = aujourdhui()) {
-  const a = +jour.slice(0, 4), m = +jour.slice(5, 7), debut = m >= 8 ? a : a - 1;
-  return t === 1 ? [debut + "-08-01", debut + "-12-31"] : t === 2 ? [(debut + 1) + "-01-01", (debut + 1) + "-03-31"] : [(debut + 1) + "-04-01", (debut + 1) + "-07-31"];
+/**
+ * Périodes de l'année, comme dans PLANETE : trois trimestres à l'élémentaire, deux semestres au moyen-secondaire.
+ * Dans PLANETE, le directeur active la période suivante à sa date : ici, l'onglet choisi fait foi ;
+ * le calendrier ci-dessous sert seulement à proposer la période en cours.
+ */
+const SECONDAIRE = ["6e", "5e", "4e", "3e", "2nde", "1re", "Terminale"];
+const enSemestres = (niveau) => SECONDAIRE.includes(String(niveau || "").split("-")[0]);
+const trimestreDe = (jour, semestres = false) => { const m = +String(jour || aujourdhui()).slice(5, 7); return semestres ? (m >= 2 && m <= 7 ? 2 : 1) : m >= 1 && m <= 3 ? 2 : m >= 4 && m <= 7 ? 3 : 1; };
+function bornesTrimestre(t, jour = aujourdhui(), semestres = false) {
+  const a = +jour.slice(0, 4), m = +jour.slice(5, 7), debut = m >= 8 ? a : a - 1, fin = debut + 1;
+  if (semestres) return t === 1 ? [debut + "-08-01", fin + "-01-31"] : [fin + "-02-01", fin + "-07-31"];
+  return t === 1 ? [debut + "-08-01", debut + "-12-31"] : t === 2 ? [fin + "-01-01", fin + "-03-31"] : [fin + "-04-01", fin + "-07-31"];
 }
+const nomPeriode = (t, semestres, court = false) => (t === 1 ? "1er" : t + "e") + " " + (semestres ? (court ? "sem." : "semestre") : (court ? "trim." : "trimestre"));
 const anneeScolaire = (jour = aujourdhui()) => { const a = +jour.slice(0, 4), m = +jour.slice(5, 7), d = m >= 8 ? a : a - 1; return d + "-" + (d + 1); };
 
 ROUTES.classes = async () => {
   const { data } = await lire("classes", () => sb.from("classes").select("id,nom,niveau,eleves").order("nom"));
   app.append(el("h1", { text: "Mes classes" }));
   (data || []).forEach((c) => app.append(el("a", { class: "panel", href: "#/classe/" + c.id, style: "display:block;color:inherit" }, el("b", { text: c.nom }), el("p", { class: "petit", text: [c.niveau, (c.eleves || []).length + " élèves"].join(" · ") }))));
-  const nom = el("input", { id: "cn", placeholder: "Ex. : CE2A (comme dans PLANETE)" }), niv = options(el("select", { id: "cnv" }), NIVEAUX, "CE2");
-  app.append(el("form", { class: "panel", onsubmit: async (e) => { e.preventDefault(); if (!nom.value.trim()) return;
-    const { data: c, error } = await sb.from("classes").insert({ nom: nom.value.trim().slice(0, 60), niveau: niv.value }).select().single();
-    if (error) toast(erreurReseau(error) ? "Il faut du réseau pour créer une classe." : "Création impossible."); else aller("#/classe/" + c.id); } },
-    el("h2", { text: "Ajouter une classe" }), el("div", { class: "grille" }, el("div", {}, el("label", { for: "cn", text: "Nom" }), nom), el("div", {}, el("label", { for: "cnv", text: "Niveau" }), niv)),
+  // Les trois types de classes de PLANETE à l'élémentaire : normale, multigrade (CI-CP), double flux (CE1A et CE1B).
+  const type = options(el("select", { id: "cty" }), [["normale", "Classe normale"], ["multigrade", "Classe multigrade"], ["double", "Classe à double flux"]], "normale");
+  const nom = el("input", { id: "cn", placeholder: "Ex. : CE2A (comme dans PLANETE)" }), nom2 = el("input", { id: "cn2", placeholder: "Ex. : CE1B" });
+  const niv = options(el("select", { id: "cnv" }), NIVEAUX, "CE2"), niv2 = options(el("select", { id: "cnv2" }), NIVEAUX, "CP");
+  const blocNiv2 = el("div", { hidden: true }, el("label", { for: "cnv2", text: "Deuxième niveau" }), niv2), blocNom2 = el("div", { hidden: true }, el("label", { for: "cn2", text: "Nom du groupe 2" }), nom2);
+  const lNom = el("label", { for: "cn", text: "Nom" });
+  type.addEventListener("change", () => { blocNiv2.hidden = type.value !== "multigrade"; blocNom2.hidden = type.value !== "double";
+    lNom.textContent = type.value === "double" ? "Nom du groupe 1" : "Nom";
+    nom.placeholder = type.value === "multigrade" ? "Ex. : CI-CP" : type.value === "double" ? "Ex. : CE1A" : "Ex. : CE2A (comme dans PLANETE)"; });
+  app.append(el("form", { class: "panel", onsubmit: async (e) => { e.preventDefault(); if (!nom.value.trim() || (type.value === "double" && !nom2.value.trim())) { toast("Donnez un nom à la classe."); return; }
+    const niveau = type.value === "multigrade" ? [niv.value, niv2.value].sort((x, y) => NIVEAUX.indexOf(x) - NIVEAUX.indexOf(y)).join("-") : niv.value;
+    const lignes = type.value === "double" ? [nom.value, nom2.value] : [nom.value];
+    const { data, error } = await sb.from("classes").insert(lignes.map((n) => ({ nom: n.trim().slice(0, 60), niveau }))).select();
+    if (error) toast(erreurReseau(error) ? "Il faut du réseau pour créer une classe." : "Création impossible."); else aller(data.length > 1 ? "#/classes" : "#/classe/" + data[0].id); } },
+    el("h2", { text: "Ajouter une classe" }),
+    el("label", { for: "cty", text: "Type de classe" }), type,
+    el("div", { class: "grille" }, el("div", {}, lNom, nom), blocNom2, el("div", {}, el("label", { for: "cnv", text: "Niveau" }), niv), blocNiv2),
     el("button", { style: "margin-top:12px" }, "Ajouter")));
 };
 
@@ -958,10 +984,12 @@ ROUTES.classe = async ([id], params) => {
   maj();
   app.append(el("div", { class: "panel" }, el("h2", { text: "Appel du jour" }), el("p", { class: "petit", text: "Tout le monde est présent. Touchez une fois : absent ; deux fois : en retard ; trois fois : présent." }), grille, resume));
   // ---------- Notes du trimestre (comme les trimestres et compositions de PLANETE) ----------
-  const t = [1, 2, 3].includes(+params?.get("t")) ? +params.get("t") : trimestreDe(jour);
-  const [debut, fin] = bornesTrimestre(t);
+  const sem = enSemestres(c.niveau), periodes = sem ? [1, 2] : [1, 2, 3];
+  const t = periodes.includes(+params?.get("t")) ? +params.get("t") : trimestreDe(jour, sem);
+  const [debut, fin] = bornesTrimestre(t, jour, sem);
+  const periodeDu = (d) => d.trimestre && periodes.includes(d.trimestre) ? d.trimestre : trimestreDe(d.jour, sem);
   const { data: tousDevoirs } = await lire("devoirs:" + id, () => sb.from("devoirs").select("*").eq("classe_id", id).order("jour"), []);
-  const devoirs = (tousDevoirs || []).filter((d) => (d.trimestre || trimestreDe(d.jour)) === t);
+  const devoirs = (tousDevoirs || []).filter((d) => periodeDu(d) === t);
   const ids = (tousDevoirs || []).map((d) => d.id);
   const { data: notes } = ids.length ? await lire("notes:" + id, () => sb.from("notes").select("*").in("devoir_id", ids), []) : { data: [] };
   let appels = [];
@@ -984,7 +1012,7 @@ ROUTES.classe = async ([id], params) => {
     })));
   const titre = el("input", { id: "dt", placeholder: "Nom (ex. : Dictée 1)" }), sur = el("input", { id: "ds", type: "number", value: "10", min: "1", max: "100", style: "width:80px" });
   const genre = options(el("select", { id: "dty", style: "width:auto" }), [["devoir", "Devoir"], ["composition", "Composition"]], "devoir");
-  const onglets = el("div", { class: "rangee noprint", role: "tablist", style: "margin-bottom:8px" }, [1, 2, 3].map((k) => el("a", { class: "btn mini " + (k === t ? "" : "clair"), role: "tab", "aria-selected": String(k === t), href: "#/classe/" + id + "?t=" + k }, k === 1 ? "1er trim." : k + "e trim.")));
+  const onglets = el("div", { class: "rangee noprint", role: "tablist", style: "margin-bottom:8px" }, periodes.map((k) => el("a", { class: "btn mini " + (k === t ? "" : "clair"), role: "tab", "aria-selected": String(k === t), href: "#/classe/" + id + "?t=" + k }, nomPeriode(k, sem, true))));
   async function ajouterDevoir(e) {
     e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; }
     const base = { classe_id: id, titre: titre.value.trim().slice(0, 60), sur: Math.max(1, +sur.value || 10) };
@@ -994,22 +1022,22 @@ ROUTES.classe = async ([id], params) => {
   }
   function remediation() {
     const ms = c.eleves.map(moyenne).filter((m) => m != null);
-    if (!ms.length) { toast("Saisissez d’abord des notes ce trimestre."); return; }
+    if (!ms.length) { toast("Saisissez d’abord des notes pour cette période."); return; }
     const faibles = ms.filter((m) => m < 10).length;
     const parDevoir = devoirs.map((d) => { const vs = c.eleves.map((n) => val(d.id, n)).filter((v) => v != null); return { d, m: vs.length ? (vs.reduce((a, b) => a + b, 0) / vs.length / d.sur) * 20 : null }; }).filter((x) => x.m != null).sort((a, b) => a.m - b.m);
-    const q = `Classe de ${c.niveau || c.nom}, ${t === 1 ? "1er" : t + "e"} trimestre. ${faibles} élève(s) sur ${ms.length} ont moins de 10/20 de moyenne.` +
+    const q = `Classe de ${c.niveau || c.nom}, ${nomPeriode(t, sem)}. ${faibles} élève(s) sur ${ms.length} ont moins de 10/20 de moyenne.` +
       (parDevoir[0] ? ` Le devoir le plus réussi est « ${parDevoir[parDevoir.length - 1].d.titre} » (${fmt(parDevoir[parDevoir.length - 1].m)}/20 de moyenne de classe), le plus faible « ${parDevoir[0].d.titre} » (${fmt(parDevoir[0].m)}/20).` : "") +
       " Propose des groupes de besoin et une remédiation sur deux semaines : activités, exercices progressifs et une petite évaluation de fin.";
     aller("#/assistant?q=" + encodeURIComponent(q));
   }
   app.append(el("div", { class: "panel" }, el("h2", { text: "Notes et absences" }), onglets,
-    el("p", { class: "petit", style: "margin-bottom:6px", text: "Moyenne indicative ; les moyennes et bulletins officiels restent ceux de PLANETE." }),
-    devoirs.length ? el("div", { class: "tableau" }, table) : el("p", { class: "petit", text: "Aucun devoir ce trimestre." }),
+    el("p", { class: "petit", style: "margin-bottom:6px", text: "Moyenne indicative ; les moyennes et bulletins officiels restent ceux de PLANETE. Si le directeur a activé la période suivante dans PLANETE, choisissez-la ici." }),
+    devoirs.length ? el("div", { class: "tableau" }, table) : el("p", { class: "petit", text: "Aucun devoir ce " + (sem ? "semestre." : "trimestre.") }),
     el("form", { class: "rangee", style: "margin-top:10px;flex-wrap:nowrap", onsubmit: ajouterDevoir }, titre, sur, genre, el("button", { class: "mini" }, "+")),
     el("div", { class: "rangee noprint", style: "margin-top:10px" },
       el("button", { class: "clair mini", onclick: () => print() }, "PDF / Imprimer"),
       el("button", { class: "clair mini", onclick: () => {
-        telecharger(nomFichier("Notes T" + t + " " + anneeScolaire() + " " + c.nom) + ".csv", csv([["Élève", ...devoirs.map((d) => d.titre + " /" + d.sur + (d.type === "composition" ? " (composition)" : "")), "Moyenne /20", "Absences", "Retards"],
+        telecharger(nomFichier("Notes " + (sem ? "S" : "T") + t + " " + anneeScolaire() + " " + c.nom) + ".csv", csv([["Élève", ...devoirs.map((d) => d.titre + " /" + d.sur + (d.type === "composition" ? " (composition)" : "")), "Moyenne /20", "Absences", "Retards"],
           ...c.eleves.map((n) => { const m = moyenne(n); return [n, ...devoirs.map((d) => { const v = val(d.id, n); return v == null ? "" : fmt(v); }), m == null ? "" : fmt(m), String(nbAbs(n)), String(nbRet(n))]; })]), "text/csv;charset=utf-8");
       } }, "Exporter (Excel) pour PLANETE"),
       el("button", { class: "clair mini", onclick: remediation }, "Préparer une remédiation"))));
@@ -1037,7 +1065,7 @@ ROUTES.journal = async ([id], params) => {
   const modele = depuisFiche && ficheCourante.sections?.[8] && typeof ficheCourante.sections[8] === "object" ? ficheCourante.sections[8] : null;
   const jourI = el("input", { id: "jj", type: "date", value: aujourdhui() });
   const heure = el("input", { id: "jh", placeholder: "Ex. : 8 h – 8 h 30", maxlength: "20" });
-  const disc = el("input", { id: "jd", dir: "auto", maxlength: "80", value: depuisFiche ? ficheCourante.discipline || "" : "", placeholder: "Ex. : Mathématiques" });
+  const disc = el("input", { id: "jd", dir: "auto", list: "disciplines", maxlength: "80", value: depuisFiche ? ficheCourante.discipline || "" : "", placeholder: "Ex. : Mathématiques" });
   const titre = el("input", { id: "jt", dir: "auto", maxlength: "140", value: depuisFiche ? ficheCourante.titre || "" : "", placeholder: "Leçon ou activité" });
   const contenu = el("textarea", { id: "jc", dir: "auto", maxlength: "4000", style: "min-height:80px", value: modele ? [modele.objectif_specifique, modele.contenu ? "Contenu : " + modele.contenu : ""].filter(Boolean).join("\n") : "", placeholder: "Objectif, contenu, observations" });
   app.append(el("form", { class: "panel", onsubmit: async (e) => { e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; }
@@ -1149,7 +1177,7 @@ ROUTES.ajout = () => {
   const titre = el("input", { id: "dt", dir: "auto", maxlength: "140", value: b.titre ?? (photo ? "" : sansExtension(b.pages[0].nom)), placeholder: "Ex. : Guide pédagogique CE1 — Mathématiques" });
   const cat = options(el("select", { id: "dc" }), CATEGORIES, b.categorie || (photo ? "manuel" : "autre"));
   const niveau = options(el("select", { id: "dn" }), [["", "—"], ...NIVEAUX], b.niveau ?? "");
-  const disc = el("input", { id: "dd", dir: "auto", value: b.discipline || "", placeholder: "Ex. : Mathématiques, Coran" });
+  const disc = el("input", { id: "dd", dir: "auto", list: "disciplines", value: b.discipline || "", placeholder: "Ex. : Mathématiques, Coran" });
   const lg = options(el("select", { id: "dl" }), LANGUES, b.langue || profil.langue || "fr");
   const lisible = b.pages.some((p) => lisibleParIA(p.type));
   const lireIA = el("input", { type: "checkbox", id: "dia", checked: lisible && navigator.onLine });
@@ -1471,6 +1499,7 @@ async function exporter() {
 let invite = null;
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = e; $("btnInstaller").hidden = false; });
 $("btnInstaller").addEventListener("click", async () => { if (!invite) return; invite.prompt(); await invite.userChoice; invite = null; $("btnInstaller").hidden = true; });
+$("disciplines").append(...DISCIPLINES.map((d) => el("option", { value: d })));
 addEventListener("online", () => { indiquerReseau(); synchroniser(); }); addEventListener("offline", indiquerReseau); indiquerReseau();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") synchroniser(); });
 

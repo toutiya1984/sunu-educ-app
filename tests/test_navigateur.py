@@ -80,6 +80,18 @@ with sync_playwright() as p:
     pg.click("text=Copier pour PLANETE"); pg.wait_for_timeout(200)
     check("Les fractions" in pg.evaluate("navigator.clipboard.readText()"), "Journée copiée pour PLANETE")
     pg.evaluate("location.hash='#/classe/c1'"); pg.wait_for_selector("text=Appel du jour"); pg.screenshot(path="/tmp/classe-planete.png", full_page=True)
+    # Types de classes de PLANETE et semestres du moyen-secondaire
+    pg.evaluate("location.hash='#/classes'"); pg.wait_for_selector("text=Ajouter une classe")
+    pg.select_option("#cty", "multigrade"); pg.fill("#cn", "CI-CP"); pg.select_option("#cnv", "CP"); pg.select_option("#cnv2", "CI"); pg.click("button:has-text('Ajouter')")
+    pg.wait_for_selector("h1:has-text('CI-CP')"); check(pg.evaluate("__DB.classes.some(c => c.nom === 'CI-CP' && c.niveau === 'CI-CP')"), "Classe multigrade CI-CP")
+    pg.evaluate("location.hash='#/classes'"); pg.wait_for_selector("text=Ajouter une classe")
+    pg.select_option("#cty", "double"); pg.fill("#cn", "CE1A"); pg.fill("#cn2", "CE1B"); pg.select_option("#cnv", "CE1"); pg.click("button:has-text('Ajouter')")
+    pg.wait_for_selector("a.panel >> text=CE1B"); check(pg.evaluate("__DB.classes.filter(c => c.niveau === 'CE1').length") == 2, "Classe à double flux : deux groupes")
+    pg.evaluate("__DB.classes.push({ id: 'c9', nom: '6eA', niveau: '6e', eleves: ['Aminata', 'Cheikh'], owner: 'u1' })")
+    pg.evaluate("location.hash='#/classe/c9'"); pg.wait_for_selector("text=Notes et absences")
+    check(pg.locator("[role=tab]").count() == 2 and pg.locator("[role=tab]:has-text('2e sem.')").count() == 1, "Moyen-secondaire : deux semestres")
+    pg.evaluate("location.hash='#/creer'"); pg.wait_for_selector("#disc")
+    check(pg.get_attribute("#disc", "list") == "disciplines" and pg.evaluate("document.querySelectorAll('#disciplines option').length") > 10, "Disciplines de PLANETE proposées")
     # ---------- Documents : photo de pages + fichier PDF ----------
     import base64
     jpeg = (ICI.parent / "icon-512.png").read_bytes()
