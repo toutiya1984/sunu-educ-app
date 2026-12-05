@@ -56,7 +56,7 @@ Voir `docs/analyse-planete-3.md`. Import des listes depuis l'export Excel/CSV de
 
 ## 2 sexies. Ajouté le 5 décembre : bibliothèque commune
 
-- Tables `ressources` et `ressources_pages` (migration `20261205_bibliotheque.sql`) : 20 ressources, 309 pages (projets de manuels 2026 de l'enseignement arabo-islamique : arabe 2e année, sciences et physique-chimie 3e année du moyen ; Rafiq CM1 ; fiches modèles CI à CM2 ; épreuves et compositions). Lecture seule, réservée aux enseignants.
+- Tables `ressources` et `ressources_pages` (migration `20261205_bibliotheque.sql`) : 22 ressources, 338 pages (projets de manuels 2026 de l'enseignement arabo-islamique : arabe 2e année, sciences et physique-chimie 3e année, physique-chimie 4e année du moyen ; Rafiq CM1 ; fiches modèles CI à CM2 ; épreuves et compositions). Lecture seule, réservée aux enseignants.
 - Texte extrait avec pypdf ; pages scannées ou à police mal codée lues par reconnaissance de caractères (Tesseract, arabe) et signalées « à relire ». Adresses e-mail et numéros de téléphone retirés.
 - Contenu chargé par des fichiers SQL fournis à part, **pas dans ce dépôt public** (droits du ministère et des auteurs).
 - Recherche sans voyelles (harakat) dans les documents et la bibliothèque. L'assistant et les fiches s'appuient sur les pages utiles et citent « titre — p. N » avec un lien vers la page.

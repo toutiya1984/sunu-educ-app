@@ -5,7 +5,7 @@
 1. Nouvelle installation : Supabase › SQL Editor › coller `schema.sql` › Run.
 2. Puis chaque fichier de `migrations/`, dans l'ordre des dates.
 
-Installation existante : appliquer seulement les migrations pas encore passées, **dans cet ordre** : `roles_proteges`, `documents`, `assistant`, `planete`, `referentiel`, `bibliotheque`, puis les fichiers de contenu `bibliotheque-1.sql`, `bibliotheque-2.sql`. Les appliquer avant de mettre en ligne la nouvelle version de l'application.
+Installation existante : appliquer seulement les migrations pas encore passées, **dans cet ordre** : `roles_proteges`, `documents`, `assistant`, `planete`, `referentiel`, `bibliotheque`, puis les fichiers de contenu `bibliotheque-1.sql`, `bibliotheque-2.sql`, `bibliotheque-3.sql`. Les appliquer avant de mettre en ligne la nouvelle version de l'application.
 
 | Migration | Effet |
 |---|---|
