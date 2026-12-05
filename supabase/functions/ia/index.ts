@@ -256,6 +256,8 @@ function demandeFiche(p: Record<string, unknown>): string {
         "resume = الخلاصة, evaluation = التقويم الختامي (سؤال قصير). Remplis aussi domaine, palier, oa, os, contenu en arabe. "
       : "La fiche est en français : format = ceb. ") +
     "Si la leçon porte sur une sourate, recopie le texte arabe exact avec ses voyelles.\n" +
+    (court(p.programme, 10) ? "EXTRAIT DE LA PROGRESSION SUIVIE PAR L'ENSEIGNANT (à respecter ; elle n'est pas encore validée officiellement, " +
+      "n'en déduis aucune référence officielle) :\n" + court(p.programme, 1500) + "\n" : "") +
     "Enregistre tout avec l'outil fiche_de_lecon (fiche + 7 parties complémentaires). " +
     "Sois concis : chaque case du tableau tient en quelques lignes, chaque partie complémentaire fait au plus 150 mots.";
 }

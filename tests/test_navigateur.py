@@ -92,6 +92,23 @@ with sync_playwright() as p:
     check(pg.locator("[role=tab]").count() == 2 and pg.locator("[role=tab]:has-text('2e sem.')").count() == 1, "Moyen-secondaire : deux semestres")
     pg.evaluate("location.hash='#/creer'"); pg.wait_for_selector("#disc")
     check(pg.get_attribute("#disc", "list") == "disciplines" and pg.evaluate("document.querySelectorAll('#disciplines option').length") > 10, "Disciplines de PLANETE proposées")
+    # ---------- Programme (référentiel) ----------
+    import json as _json
+    ref = _json.load(open(ICI.parent / "supabase/referentiel/elementaire.json", encoding="utf-8")) + _json.load(open(ICI.parent / "supabase/referentiel/secondaire.json", encoding="utf-8"))
+    for k, x in enumerate(ref): x["id"] = k + 1; x["statut"] = "A_VALIDER"
+    pg.evaluate("r => { __DB.referentiel = r; }", ref)
+    pg.evaluate("location.hash='#/creer'"); pg.wait_for_selector("#disc")
+    pg.select_option("#niv", "CI"); pg.wait_for_selector("#pdisc")
+    pg.select_option("#pdisc", "القرآن الكريم"); pg.click(".lecon:has-text('سورة الفاتحة') >> nth=0")
+    check(pg.input_value("#titre") == "سورة الفاتحة" and pg.input_value("#disc") == "القرآن الكريم" and pg.input_value("#lg") == "ar", "Leçon choisie dans le programme (CI, Coran)")
+    check(pg.input_value("#univ") == "Franco-arabe public", "Univers franco-arabe proposé")
+    pg.screenshot(path="/tmp/programme.png", full_page=True)
+    pg.click("button:has-text('Préparer ma fiche avec l’IA')"); pg.wait_for_timeout(400)
+    req = pg.evaluate("__ia.filter(b => b.action === 'fiche').pop()")
+    check("CI — القرآن الكريم" in req.get("programme", ""), "Extrait du programme transmis à l’IA")
+    pg.evaluate("location.hash='#/programme?niveau=Terminale'"); pg.wait_for_selector(".lecon")
+    pg.click(".lecon:has-text('الهجرة الريفية')"); pg.wait_for_selector("text=Leçon du programme : Terminale")
+    check(pg.input_value("#titre") == "الهجرة الريفية", "Programme du secondaire : leçon reprise dans le formulaire")
     # ---------- Documents : photo de pages + fichier PDF ----------
     import base64
     jpeg = (ICI.parent / "icon-512.png").read_bytes()

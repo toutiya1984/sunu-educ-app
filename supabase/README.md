@@ -5,11 +5,12 @@
 1. Nouvelle installation : Supabase › SQL Editor › coller `schema.sql` › Run.
 2. Puis chaque fichier de `migrations/`, dans l'ordre des dates.
 
-Installation existante : appliquer seulement les migrations pas encore passées, **dans cet ordre** : `roles_proteges`, `documents`, `assistant`, `planete`. Les appliquer avant de mettre en ligne la nouvelle version de l'application.
+Installation existante : appliquer seulement les migrations pas encore passées, **dans cet ordre** : `roles_proteges`, `documents`, `assistant`, `planete`, `referentiel`. Les appliquer avant de mettre en ligne la nouvelle version de l'application.
 
 | Migration | Effet |
 |---|---|
 | `20261205_roles_proteges.sql` | Directeur, Inspecteur et Formateur ne peuvent plus être choisis par l'utilisateur ; l'administrateur les attribue. |
+| `20261205_referentiel.sql` | Référentiel des programmes (franco-arabe CI–CM2, arabe 4e–Terminale), voir `referentiel/README.md`. |
 | `20261205_planete.sql` | Adaptations à PLANETE 3.0 : retards à l'appel, trimestres et compositions, cahier journal. |
 | `20261205_assistant.sql` | Quota de l'assistant et index de recherche dans le texte des documents. |
 | `20261205_documents.sql` | Bibliothèque de documents : table `documents`, stockage privé `documents` (10 Mo par fichier ; photos, PDF, Word, PowerPoint, Excel), règles d'accès, lecture du texte par l'IA. |

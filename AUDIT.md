@@ -48,6 +48,12 @@ Lancer les tests : `pip install playwright && playwright install chromium && pyt
 
 Voir `docs/analyse-planete-3.md`. Import des listes depuis l'export Excel/CSV de PLANETE (prénom et initiale seulement), retards à l'appel, notes par trimestre avec compositions et export Excel, cahier journal avec « Copier pour PLANETE », remédiation préparée par l'assistant sans nom d'élève. Migration `20261205_planete.sql`.
 
+## 2 quinquies. Ajouté le 5 décembre : référentiel des programmes (CDC-11)
+
+- Table `referentiel` (migration `20261205_referentiel.sql`), 570 lignes : distribution annuelle franco-arabe CI–CM2 (12 matières) et progression d'arabe 4e–Terminale. Statut **A_VALIDER**. Détails et sources : `supabase/referentiel/README.md`.
+- « Préparer une leçon » : choisir sa leçon dans le programme (mois en cours en évidence) ; l'extrait du programme est transmis à l'IA. Écran « Programme » par classe.
+- Toutes les migrations ont été appliquées sur une base PostgreSQL 16 de test imitant Supabase : elles passent, et les règles d'accès ont été vérifiées avec deux comptes (rôle réservé refusé, statut OFFICIEL impossible pour un enseignant, fichier hors dossier refusé, classes et cahier journal invisibles pour un autre enseignant, référentiel en lecture seule).
+
 ## 3. Risques restant à traiter (par priorité)
 
 | # | Risque | Exigence | Action |

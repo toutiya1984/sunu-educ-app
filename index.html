@@ -61,6 +61,7 @@ button:disabled{opacity:.55;cursor:default}
 .msg{scroll-margin-top:80px;border-radius:14px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}.msg.moi{background:#e3ecfb;margin-inline-start:12%}.msg.ia{background:#fff;border:1px solid var(--line);margin-inline-end:4%}
 .sources{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding-top:6px;border-top:1px solid #e3e9ef;font-size:14px;white-space:normal}
 .puces{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:4px}.puces button{white-space:nowrap;flex:none}
+.programme{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow-y:auto;margin-top:10px}.lecon{background:#fff;color:var(--ink);border:1px solid var(--line);text-align:start;font-weight:400;min-height:auto;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.lecon small{color:var(--soft);font-size:12px}.lecon.maintenant{border-color:var(--green);background:#eef8f1}.lecon.choisie{outline:3px solid var(--blue)}
 .retirer{position:absolute;top:-6px;right:-6px;min-height:26px;width:26px;padding:0;border-radius:13px;background:var(--red);font-size:16px}.miniatures img{width:84px;height:112px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .offre{border:2px solid var(--line);border-radius:16px;padding:16px;background:#fff}.offre.conseil{border-color:var(--green)}
 .prix{font-size:28px;font-weight:700;color:var(--green-d);margin:4px 0}
@@ -457,26 +458,92 @@ ROUTES.accueil = async () => {
   } catch (e) { recentes.lastChild.textContent = msgErreur(e); }
 };
 
+// ---------- Programme (référentiel) : choisir sa leçon dans la progression ----------
+const NOMS_MOIS = { 1: "janvier", 2: "février", 3: "mars", 4: "avril", 5: "mai", 6: "juin", 7: "juillet", 8: "août", 9: "septembre", 10: "octobre", 11: "novembre", 12: "décembre" };
+const moisActuel = () => +aujourdhui().slice(5, 7);
+const lireProgramme = (niveau) => lire("referentiel:" + niveau, () => sb.from("referentiel").select("id,cycle,univers,niveau,discipline,mois,ordre,axe,contenu,objectif,statut").eq("niveau", niveau).order("discipline").order("ordre"), []);
+/** Texte transmis à l'IA pour que la fiche suive la progression. */
+const texteProgramme = (x) => [x.niveau + " — " + x.discipline + " — " + NOMS_MOIS[x.mois], x.axe && "المحور: " + x.axe, x.contenu, x.objectif && "الهدف: " + x.objectif].filter(Boolean).join("\n");
+/**
+ * Bloc « Programme » : liste des leçons d'un niveau, par discipline, mois en cours en évidence.
+ * choisir(x) est appelé quand l'enseignant touche une leçon.
+ */
+function blocProgramme(niveauDe, choisir) {
+  const zone = el("div", { class: "panel" }), disc = el("select", { id: "pdisc", "aria-label": "Discipline du programme" }), liste = el("div", { class: "programme" });
+  let lignes = [];
+  async function charger() {
+    zone.textContent = "";
+    zone.append(el("div", { class: "rangee", style: "justify-content:space-between" }, el("h2", { text: "Choisir dans le programme" }), el("span", { class: "tag", text: "À valider" })));
+    let data = [];
+    try { ({ data } = await lireProgramme(niveauDe())); } catch (e) { zone.append(el("p", { class: "petit", text: msgErreur(e) })); return; }
+    lignes = data || [];
+    if (!lignes.length) { zone.append(el("p", { class: "petit", text: "Pas encore de programme pour " + niveauDe() + " dans SUNU ÉDUC." })); return; }
+    const discs = [...new Set(lignes.map((x) => x.discipline))];
+    disc.textContent = ""; discs.forEach((d) => disc.append(el("option", { value: d, text: d })));
+    zone.append(el("p", { class: "petit", text: "Progression transcrite des documents des enseignants, en attente de validation par un inspecteur." }), disc, liste);
+    dessiner();
+  }
+  function dessiner() {
+    liste.textContent = "";
+    const m = moisActuel();
+    lignes.filter((x) => x.discipline === disc.value).forEach((x) => {
+      const b = el("button", { type: "button", class: "lecon" + (x.mois === m ? " maintenant" : ""), dir: "auto", onclick: () => { liste.querySelectorAll(".choisie").forEach((y) => y.classList.remove("choisie")); b.classList.add("choisie"); choisir(x); } },
+        el("small", { text: NOMS_MOIS[x.mois] + (x.mois === m ? " · ce mois-ci" : "") + (x.axe ? " · " + x.axe : "") }), el("span", { text: x.contenu.split("\n").slice(0, 3).join(" · ") }));
+      liste.append(b);
+    });
+    liste.querySelector(".maintenant")?.scrollIntoView?.({ block: "nearest" });
+  }
+  disc.addEventListener("change", dessiner);
+  charger();
+  return { zone, recharger: charger };
+}
+
+ROUTES.programme = async (_, params) => {
+  if (estEleve()) return aller("#/accueil");
+  const niveau = options(el("select", { id: "prn" }), NIVEAUX, params?.get("niveau") || profil.niveau || "CE2");
+  app.append(el("a", { href: "#/creer", class: "noprint", text: "← Préparer une leçon" }), el("h1", { style: "margin-top:6px", text: "Programme" }),
+    el("div", { class: "panel" }, el("label", { for: "prn", text: "Classe" }), niveau));
+  const bloc = blocProgramme(() => niveau.value, (x) => aller("#/creer?ref=" + x.id + "&niveau=" + encodeURIComponent(x.niveau)));
+  niveau.addEventListener("change", bloc.recharger);
+  app.append(bloc.zone);
+};
+
 // ---------- Créer : préparer une leçon ----------
 ROUTES.creer = (_, params) => {
   if (estEleve()) return aller("#/accueil");
+  let programme = ""; // extrait du programme choisi, transmis à l'IA
   const docChoisi = params?.get("doc") || "";
   const avecDocs = el("input", { type: "checkbox", id: "avd", checked: true });
   const titre = el("input", { id: "titre", dir: "auto", placeholder: "Ex. : Les fractions, سورة الفيل" });
-  const niveau = options(el("select", { id: "niv" }), NIVEAUX, profil.niveau || "CE2");
+  const niveau = options(el("select", { id: "niv" }), NIVEAUX, params?.get("niveau") || profil.niveau || "CE2");
   const univers = options(el("select", { id: "univ" }), UNIVERS, profil.univers || "Franco-arabe public");
   const discipline = el("input", { id: "disc", dir: "auto", list: "disciplines", placeholder: "Ex. : Mathématiques, Coran" });
   const langue = options(el("select", { id: "lg" }), LANGUES, profil.langue || "fr");
   const duree = options(el("select", { id: "duree" }), [["30", "30 mn"], ["45", "45 mn"], ["60", "1 h"]], "30");
   app.append(el("a", { href: "#/accueil", class: "noprint", text: "← Accueil" }), el("form", { class: "panel", style: "margin-top:8px", onsubmit: (e) => { e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; }
     if (!navigator.onLine) { toast("Il faut du réseau pour préparer une fiche avec l’IA."); return; }
-    preparer({ titre: titre.value.trim(), niveau: niveau.value, univers: univers.value, discipline: discipline.value.trim(), langue: langue.value, duree: duree.value, avec_documents: avecDocs.checked, documents: docChoisi ? [docChoisi] : [] }); } },
+    preparer({ titre: titre.value.trim(), niveau: niveau.value, univers: univers.value, discipline: discipline.value.trim(), langue: langue.value, duree: duree.value, avec_documents: avecDocs.checked, documents: docChoisi ? [docChoisi] : [], programme }); } },
     el("h1", { text: "Préparer une leçon" }),
     el("label", { for: "titre", text: "Titre de la leçon" }), titre,
     el("div", { class: "grille" }, el("div", {}, el("label", { for: "niv", text: "Classe" }), niveau), el("div", {}, el("label", { for: "univ", text: "Univers" }), univers), el("div", {}, el("label", { for: "disc", text: "Discipline" }), discipline), el("div", {}, el("label", { for: "lg", text: "Langue" }), langue), el("div", {}, el("label", { for: "duree", text: "Durée" }), duree)),
     el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400;margin-top:14px" }, avecDocs, docChoisi ? "S’appuyer sur le document choisi" : "S’appuyer sur mes documents et ceux de mes collègues"),
     el("button", { class: "large", style: "margin-top:14px" }, "Préparer ma fiche avec l’IA")));
-  titre.focus();
+  // Choisir la leçon dans le programme : le titre, la discipline et l'extrait du programme sont repris.
+  const choix = el("p", { class: "petit", style: "margin-top:8px", hidden: true });
+  app.querySelector("form").append(choix);
+  const prendre = (x) => {
+    titre.value = x.contenu.split("\n")[0].replace(/^(القراءة|التعبير|القواعد)\s*:\s*/, "").slice(0, 140);
+    discipline.value = x.discipline; programme = texteProgramme(x);
+    if (x.univers === "franco-arabe" && !/arabe/i.test(univers.value)) univers.value = "Franco-arabe public";
+    if (/[\u0600-\u06FF]/.test(x.contenu)) langue.value = "ar";
+    choix.hidden = false; choix.textContent = "Leçon du programme : " + x.niveau + " · " + x.discipline + " · " + NOMS_MOIS[x.mois];
+    titre.scrollIntoView({ block: "center" }); toast("Leçon choisie dans le programme.");
+  };
+  const bloc = blocProgramme(() => niveau.value, prendre);
+  niveau.addEventListener("change", () => { programme = ""; choix.hidden = true; bloc.recharger(); });
+  app.append(bloc.zone, el("a", { class: "petit", href: "#/programme?niveau=" + encodeURIComponent(niveau.value), text: "Voir tout le programme de la classe ›" }));
+  if (params?.get("ref")) lireProgramme(niveau.value).then(({ data }) => { const x = (data || []).find((y) => String(y.id) === params.get("ref")); if (x) prendre(x); }).catch(() => {});
+  else titre.focus();
 };
 
 
@@ -540,7 +607,7 @@ async function preparer(base) {
   app.append(el("div", { class: "panel" }, el("h2", { text: base.titre }), el("p", { role: "status", text: "L’IA prépare votre fiche… (jusqu’à une minute)" })));
   try {
     const r = await serveur("ia", { action: "fiche", ...base });
-    const { avec_documents, documents, ...champs } = base;
+    const { avec_documents, documents, programme, ...champs } = base;
     ficheCourante = { id: null, ...champs, discipline: base.discipline || r.discipline, sections: r.sections, statut: "BROUILLON_IA", partagee: false };
     const n = (r.sources || []).length;
     toast("Brouillon prêt" + (n ? ", appuyé sur " + n + " document(s) : " + r.sources.map((s) => s.titre).join(", ") : "") + ". Relisez-le avant la classe. Il vous reste " + r.reste + " fiche(s) ce mois-ci.");
