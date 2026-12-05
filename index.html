@@ -269,6 +269,8 @@ const LANGUES = [["fr", "Français"], ["ar", "العربية"], ["wo", "Wolof"],
 const PARTIES = ["Fiche de préparation — التحضير", "Contenu de la leçon — الدرس", "Application — التطبيق", "Consolidation — التثبيت", "Évaluation — التقويم", "Correction — التصحيح", "Résumé — الخلاصة", "Devoir — الواجب"];
 const QUOTAS = { pilote: { fiche: 30, correction: 100 }, decouverte: { fiche: 3, correction: 10 }, pro: { fiche: 20, correction: 50 }, ecole: { fiche: 20, correction: 50 }, examens: { fiche: 0, correction: 0 } };
 const ROLES = { enseignant: "Enseignant(e)", directeur: "Directeur", inspecteur: "Inspecteur", formateur: "Formateur", eleve: "Élève", parent: "Parent" };
+/** Rôles que chacun peut choisir ; Directeur, Inspecteur et Formateur sont attribués par l'administrateur. */
+const rolesChoisis = () => Object.entries(ROLES).filter(([k]) => ["enseignant", "eleve", "parent"].includes(k) || k === profil?.role);
 const options = (sel, liste, val) => { liste.forEach((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; sel.append(el("option", { value: v, text: t })); }); if (val) sel.value = val; return sel; };
 
 // ---------- État ----------
@@ -380,7 +382,7 @@ ROUTES.bienvenue = () => {
   const nom = el("input", { id: "nom", value: profil.nom || "", autocomplete: "given-name" });
   let role = profil.role || "enseignant";
   const choix = el("div", { class: "choix" });
-  Object.entries(ROLES).forEach(([k, t]) => {
+  rolesChoisis().forEach(([k, t]) => {
     const b = el("button", { type: "button", "aria-pressed": String(k === role), text: t, onclick: () => { role = k; [...choix.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b))); } });
     choix.append(b);
   });
@@ -900,7 +902,7 @@ ROUTES.offres = async (_, params) => {
 // ---------- Profil ----------
 ROUTES.profil = () => {
   const nom = el("input", { id: "pn", value: profil.nom || "" }), ecole = el("input", { id: "pe", value: profil.ecole || "" });
-  const role = options(el("select", { id: "pr" }), Object.entries(ROLES), profil.role), lg = options(el("select", { id: "pl" }), LANGUES, profil.langue || "fr");
+  const role = options(el("select", { id: "pr" }), rolesChoisis(), profil.role), lg = options(el("select", { id: "pl" }), LANGUES, profil.langue || "fr");
   app.append(el("h1", { text: "Mon profil" }), el("div", { class: "panel" },
     el("div", { class: "grille" }, el("div", {}, el("label", { for: "pn", text: "Prénom" }), nom), el("div", {}, el("label", { for: "pe", text: "École" }), ecole), el("div", {}, el("label", { for: "pr", text: "Je suis" }), role), el("div", {}, el("label", { for: "pl", text: "Langue préférée" }), lg)),
     el("button", { style: "margin-top:12px", onclick: async () => {

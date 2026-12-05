@@ -1,0 +1,40 @@
+# Supabase — base de données et fonctions serveur
+
+## Base de données
+
+1. Nouvelle installation : Supabase › SQL Editor › coller `schema.sql` › Run.
+2. Puis chaque fichier de `migrations/`, dans l'ordre des dates.
+
+Installation existante : appliquer seulement les migrations pas encore passées.
+
+| Migration | Effet |
+|---|---|
+| `20261205_roles_proteges.sql` | Directeur, Inspecteur et Formateur ne peuvent plus être choisis par l'utilisateur ; l'administrateur les attribue. |
+
+## Fonctions serveur
+
+Chaque dossier de `functions/` contient un fichier `index.ts` complet, prêt à coller dans l'éditeur.
+Supabase › Edge Functions › nom de la fonction › Code › coller › Deploy.
+Pour les trois fonctions, « Verify JWT » est désactivé : `ia` et `paiement` vérifient elles-mêmes la connexion, et PayDunya appelle `paiement-retour` sans connexion.
+
+| Fonction | Rôle |
+|---|---|
+| `ia` | Fiches, corrections par photo, améliorations, espace élève. Vérifie les quotas. La photo n'est pas gardée. |
+| `paiement` | Crée la facture PayDunya (Wave, Orange Money, Free Money, carte). |
+| `paiement-retour` | Confirme le paiement auprès de PayDunya, puis active l'offre. |
+
+Les trois fichiers répètent les mêmes outils communs (offres, quotas, connexion) pour pouvoir être collés un par un.
+**Pour changer un prix ou un quota, modifier `OFFRES` ou `QUOTAS` dans les trois fichiers.**
+
+Tarifs actuels : Enseignant Pro 2 000 F/mois, 20 000 F/an ; Pack examens 2 000 F (2 mois).
+
+## Secrets (Supabase › Edge Functions › Secrets)
+
+| Secret | Utilité |
+|---|---|
+| `ANTHROPIC_API_KEY` | Clé de l'API Claude |
+| `CLAUDE_MODEL`, `FICHE_MODELE` | Modèles utilisés (facultatif) |
+| `APP_URL` | Adresse de l'application (CORS et retours de paiement) |
+| `PILOTE_JUSQUA` | Date de fin de la phase pilote gratuite, ex. `2027-03-31` |
+| `PAYDUNYA_MASTER_KEY`, `PAYDUNYA_PRIVATE_KEY`, `PAYDUNYA_TOKEN` | Clés PayDunya |
+| `PAYDUNYA_BASE` | Adresse de l'API PayDunya (facultatif, pour les essais) |

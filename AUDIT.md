@@ -8,8 +8,8 @@ Référence : cahier des charges complémentaire SUNU ÉDUC 2.0 (CDC-01 à CDC-2
 | Élément | Où | État |
 |---|---|---|
 | Application web installable (PWA) | `index.html`, `sw.js`, `manifest.webmanifest` | Lu en entier |
-| Fonctions serveur Supabase `ia` et `paiement` | absentes du dépôt | **Non audité** |
-| Structure de la base et règles d'accès (RLS) | absentes du dépôt | **Non audité** |
+| Fonctions serveur Supabase `ia`, `paiement`, `paiement-retour` | `supabase/functions/` (récupérées dans Claude le 5 décembre) | Lues en entier |
+| Structure de la base et règles d'accès (RLS) | `supabase/schema.sql` | Lue en entier |
 | Ancien prototype et moteur Python | dépôt `sunu-educ` | Survolé, non modifié |
 
 ## 2. Corrigé dans ce sprint
@@ -31,12 +31,12 @@ Lancer les tests : `pip install playwright && playwright install chromium && pyt
 
 | # | Risque | Exigence | Action |
 |---|---|---|---|
-| 1 | Les règles d'accès (RLS) des 7 tables ne sont pas vérifiables : si une seule est mal réglée, un enseignant peut lire les élèves d'un autre. | SEC-02, SEC-07 | Exporter le schéma et les politiques RLS dans `supabase/` ; tester les refus d'accès. |
-| 2 | Chacun choisit son rôle (Directeur, Inspecteur…) dans « Mon profil ». | CDC-13 | Le rôle doit être attribué côté serveur ; le client ne doit pas pouvoir le modifier. |
-| 3 | Les fonctions `ia` et `paiement` ne sont pas dans le dépôt : pas de contrôle des quotas, des clés ni de la rétention des photos. | SEC-10, SEC-13 | Ajouter `supabase/functions/` au dépôt. |
+| 1 | ~~Règles d'accès non vérifiables.~~ **Vérifiées le 5 décembre** (`supabase/schema.sql`) : RLS active sur les 8 tables ; classes, appel, devoirs et notes réservés au propriétaire ; offre et date d'expiration non modifiables par l'utilisateur ; usage et paiements écrits seulement par le serveur. Reste à tester sur la vraie base avec deux comptes. | SEC-02, SEC-07 | Test croisé avec deux comptes. |
+| 2 | ~~Chacun choisit son rôle.~~ **Corrigé** : migration `20261205_roles_proteges.sql` et choix limité à Enseignant(e), Élève, Parent dans l'application. | CDC-13 | Appliquer la migration ; revoir les comptes déjà déclarés Directeur, Inspecteur ou Formateur. |
+| 3 | ~~Fonctions absentes du dépôt.~~ **Ajoutées** dans `supabase/functions/`. Clés côté serveur, quotas vérifiés, photo non gardée, paiement reconfirmé auprès de PayDunya. Points restants : `APP_URL` doit être renseigné (sinon CORS ouvert à tous) ; deux demandes simultanées peuvent dépasser le quota d'une unité. | SEC-10, SEC-13 | Vérifier le secret `APP_URL`. |
 | 4 | Pas de suppression de compte en libre-service. | SEC-09 | Ajouter « Supprimer mon compte » avec confirmation. |
 | 5 | Mot de passe oublié : « contactez l'administrateur ». | Ergonomie | Proposer directement la connexion par code SMS. |
-| 6 | Tarif décidé : Enseignant Pro à 2 000 F/mois et 20 000 F/an (affichage corrigé). Le montant réellement payé est fixé dans la fonction `paiement`, absente du dépôt. | CDC-22 | Mettre la fonction `paiement` au même tarif avant de quitter la phase pilote. |
+| 6 | Tarif décidé : Enseignant Pro à 2 000 F/mois et 20 000 F/an, dans l'application et dans les trois fonctions serveur. | CDC-22 | Redéployer `paiement` et `paiement-retour` avant la fin de la phase pilote. |
 | 7 | Tout le code tient dans un seul fichier. | CDC-23 | Découper en modules avant d'ajouter SUNU SEARCH et SUNU JOURNAL. |
 
 ## 4. Limites de ce sprint

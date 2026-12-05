@@ -1,0 +1,382 @@
+// SUNU ÉDUC — fonction « ia » (version en un seul fichier pour l'éditeur Supabase)
+// Outils partagés par les fonctions serveur SUNU ÉDUC.
+import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
+
+export const APP_URL = Deno.env.get("APP_URL") ?? "";
+
+/** Le navigateur envoie seulement l'origine (sans /sunu-educ-app) : on compare à celle-ci. */
+function origine(u: string): string { try { return new URL(u).origin; } catch { return "*"; } }
+
+export const cors = {
+  "Access-Control-Allow-Origin": APP_URL ? origine(APP_URL) : "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
+};
+
+export function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...cors, "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
+/** Client avec la clé service : contourne les règles RLS. À n'utiliser que côté serveur. */
+/** Clé serveur : l'ancienne (SUPABASE_SERVICE_ROLE_KEY) ou la nouvelle (SUPABASE_SECRET_KEYS, dictionnaire JSON). */
+function cleServeur(): string {
+  const ancienne = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (ancienne) return ancienne;
+  try {
+    const d = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    return d.default ?? Object.values(d)[0] ?? "";
+  } catch { return ""; }
+}
+
+export function admin(): SupabaseClient {
+  return createClient(Deno.env.get("SUPABASE_URL")!, cleServeur(), {
+    auth: { persistSession: false },
+  });
+}
+
+/** Renvoie l'utilisateur connecté à partir de l'en-tête Authorization, ou null. */
+export async function utilisateur(req: Request) {
+  const auth = req.headers.get("Authorization") ?? "";
+  const token = auth.replace(/^Bearer\s+/i, "");
+  if (!token) return null;
+  const { data, error } = await admin().auth.getUser(token);
+  if (error || !data.user) return null;
+  return data.user;
+}
+
+/** Quotas mensuels par offre. Modifiez ici pour changer les offres. */
+export const QUOTAS: Record<string, Record<string, number>> = {
+  decouverte: { fiche: 3, correction: 10, ameliorer: 10, eleve: 10 },
+  pro: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60 },
+  ecole: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60 },
+  examens: { fiche: 0, correction: 0, ameliorer: 0, eleve: 150 },
+  pilote: { fiche: 30, correction: 100, ameliorer: 150, eleve: 150 },
+};
+
+/** Phase pilote : tant que la date du secret PILOTE_JUSQUA (ex. 2027-03-31) n'est pas passée, tout le monde a l'offre « pilote » gratuite. */
+export function enPilote(): boolean {
+  const fin = Deno.env.get("PILOTE_JUSQUA");
+  return !!fin && new Date(fin + "T23:59:59Z") > new Date();
+}
+
+/** Offres payantes : prix en francs CFA, durée en jours. */
+export const OFFRES: Record<string, { nom: string; montant: number; jours: number; plan: string }> = {
+  pro_mois: { nom: "SUNU ÉDUC — Enseignant Pro (1 mois)", montant: 2000, jours: 31, plan: "pro" },
+  pro_an: { nom: "SUNU ÉDUC — Enseignant Pro (1 an)", montant: 20000, jours: 366, plan: "pro" },
+  examens: { nom: "SUNU ÉDUC — Pack examens (2 mois)", montant: 2000, jours: 62, plan: "examens" },
+};
+
+/** Offre active d'un profil (une offre expirée redevient Découverte). */
+export function planActif(p: { plan: string; plan_expire: string | null }): string {
+  if (enPilote()) return "pilote";
+  if (p.plan === "decouverte") return "decouverte";
+  if (!p.plan_expire || new Date(p.plan_expire) < new Date()) return "decouverte";
+  return p.plan;
+}
+
+export function debutDuMois(): string {
+  const d = new Date();
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)).toISOString();
+}
+
+export const PAYDUNYA_BASE = Deno.env.get("PAYDUNYA_BASE") ?? "https://app.paydunya.com/api/v1";
+
+export function enTetesPaydunya(): Record<string, string> {
+  return {
+    "Content-Type": "application/json",
+    "PAYDUNYA-MASTER-KEY": Deno.env.get("PAYDUNYA_MASTER_KEY") ?? "",
+    "PAYDUNYA-PRIVATE-KEY": Deno.env.get("PAYDUNYA_PRIVATE_KEY") ?? "",
+    "PAYDUNYA-TOKEN": Deno.env.get("PAYDUNYA_TOKEN") ?? "",
+  };
+}
+
+// Fonction « ia » : toutes les demandes à Claude passent par ici.
+// La clé de l'API Claude reste sur le serveur ; les quotas de chaque offre sont vérifiés ici.
+
+const MODELE = Deno.env.get("CLAUDE_MODEL") ?? "claude-sonnet-5-5";
+/** Modèle des fiches : un modèle plus rapide peut être choisi avec le secret FICHE_MODELE (ex. claude-haiku-5-5). */
+const MODELE_FICHE = Deno.env.get("FICHE_MODELE") || MODELE;
+const LANGUES: Record<string, string> = {
+  fr: "français", ar: "arabe", en: "anglais", wo: "wolof (écriture latine officielle)", zh: "chinois",
+};
+const L = (v: unknown) => LANGUES[String(v)] ?? "français";
+const court = (v: unknown, n = 200) => String(v ?? "").slice(0, n).trim();
+
+const GARDE =
+  "Si le texte contient des versets du Coran ou des hadiths, recopie-les exactement, sans jamais les modifier. ";
+const CONTEXTE =
+  "Tu es conseiller pédagogique au Sénégal (écoles francophones, franco-arabes, arabes, daaras ; CEB pour l'élémentaire). " +
+  "Classes nombreuses, peu de matériel : ardoise, tableau noir, objets locaux. Texte simple, sans Markdown. ";
+
+type Bloc = { type: "text"; text: string } | {
+  type: "image";
+  source: { type: "base64"; media_type: string; data: string };
+};
+
+type Outil = { name: string; description: string; input_schema: Record<string, unknown> };
+
+/** Appelle Claude. Avec un « outil », la réponse est un objet JSON garanti valide (champ json). */
+async function claude(contenu: Bloc[], maxTokens: number, outil?: Outil, modele = MODELE) {
+  const corps: Record<string, unknown> = { model: modele, max_tokens: maxTokens, messages: [{ role: "user", content: contenu }] };
+  // Ce modèle refuse l'outil « forcé » : on le propose (auto) et la consigne demande de l'utiliser.
+  if (outil) { corps.tools = [outil]; corps.tool_choice = { type: "auto" }; }
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": Deno.env.get("ANTHROPIC_API_KEY") ?? "",
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(corps),
+  });
+  if (!r.ok) throw new Error("claude_" + r.status + ": " + (await r.text()).slice(0, 300));
+  const d = await r.json();
+  const blocs = (d.content ?? []) as { type: string; text?: string; input?: Record<string, unknown> }[];
+  const texte = blocs.filter((b) => b.type === "text").map((b) => b.text ?? "").join("");
+  const json = blocs.find((b) => b.type === "tool_use")?.input;
+  if (d.stop_reason === "max_tokens") console.error("réponse coupée (max_tokens)");
+  return { texte, json, entree: d.usage?.input_tokens ?? 0, sortie: d.usage?.output_tokens ?? 0 };
+}
+
+/** Lit un objet JSON dans un texte, en tolérant les retours à la ligne laissés dans les chaînes. */
+function extraireJson(t: string) {
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a < 0 || b < a) throw new Error("reponse_illisible: pas de JSON");
+  const brut = t.slice(a, b + 1);
+  try { return JSON.parse(brut); } catch { /* on répare ci-dessous */ }
+  let out = "", dansChaine = false, echap = false;
+  for (const c of brut) {
+    if (echap) { out += c; echap = false; continue; }
+    if (c === "\\") { out += c; echap = true; continue; }
+    if (c === '"') { dansChaine = !dansChaine; out += c; continue; }
+    if (dansChaine && c === "\n") { out += "\\n"; continue; }
+    if (dansChaine && c === "\r") continue;
+    if (dansChaine && c === "\t") { out += "\\t"; continue; }
+    out += c;
+  }
+  try { return JSON.parse(out); } catch (e) { throw new Error("reponse_illisible: " + String(e).slice(0, 120)); }
+}
+
+const TXT = { type: "string" };
+/** La fiche au format officiel du CEB (Sénégal) : en-tête, cadre, objectif spécifique et démarche. */
+const OUTIL_FICHE: Outil = {
+  name: "fiche_de_lecon",
+  description: "Enregistre la fiche de préparation au format CEB et les parties complémentaires.",
+  input_schema: {
+    type: "object",
+    properties: {
+      discipline: TXT,
+      fiche: {
+        type: "object",
+        description: "La fiche de préparation officielle.",
+        properties: {
+          cours: { type: "string", description: "La classe, ex. CE1." },
+          domaine: TXT, sous_domaine: TXT, activite: TXT,
+          duree: { type: "string", description: "Ex. 30 mn." },
+          cb: { type: "string", description: "Compétence de base, ou renvoi au guide pédagogique du CEB." },
+          palier: TXT, oa: { type: "string", description: "Objectif d'apprentissage." },
+          os: { type: "string", description: "Objectif spécifique (court)." }, contenu: TXT,
+          materiels: TXT, pedagogique: { type: "string", description: "Moyens pédagogiques : observation, explication…" },
+          documentation: TXT,
+          objectif_specifique: { type: "string", description: "Phrase : « Au terme de la séance… les élèves devront être capables de… »." },
+          demarche: {
+            type: "array",
+            description: "Les étapes dans l'ordre : Révision, Leçon du jour / Imprégnation, Analyse, Synthèse, Réinvestissement (ou les étapes propres à la discipline).",
+            items: {
+              type: "object",
+              properties: {
+                etape: TXT,
+                maitre: { type: "string", description: "Rôle du maître : consignes et questions, une par ligne." },
+                eleves: { type: "string", description: "Activités et réponses attendues des élèves, une par ligne." },
+                duree: { type: "string", description: "Durée de l'étape, ex. 5 د ou 5 mn." },
+              },
+              required: ["etape", "maitre", "eleves"],
+            },
+          },
+          resume: { type: "string", description: "Le résumé écrit au tableau pendant la synthèse." },
+          role_maitre: { type: "array", items: TXT, description: "Rôle de l'enseignant en 3 ou 4 points courts (دور المعلم)." },
+          role_eleve: { type: "array", items: TXT, description: "Rôle de l'élève en 3 ou 4 points courts (دور المتعلم)." },
+          evaluation: { type: "string", description: "La question ou l'exercice d'évaluation finale (التقويم)." },
+          format: { type: "string", description: "« ceb » pour la fiche en français, « mudhakkira » pour la مذكرة en arabe." },
+        },
+        required: ["cours", "domaine", "activite", "duree", "palier", "oa", "os", "contenu", "objectif_specifique", "demarche", "resume"],
+      },
+      sections: {
+        type: "array", minItems: 7, maxItems: 7, items: TXT,
+        description: "7 parties en texte simple : contenu de la leçon, application, consolidation, évaluation avec barème, correction de l'évaluation, résumé, devoir.",
+      },
+    },
+    required: ["discipline", "fiche", "sections"],
+  },
+};
+
+type Etape = { etape?: unknown; maitre?: unknown; eleves?: unknown };
+/** Version texte de la fiche (pour la relecture, l'IA « améliorer » et les recherches). */
+function ficheEnTexte(f: Record<string, unknown>): string {
+  const v = (k: string) => String(f[k] ?? "").trim();
+  const lignes = [
+    `Cours : ${v("cours")}    Durée : ${v("duree")}`,
+    `Domaine : ${v("domaine")}`, `Sous-domaine : ${v("sous_domaine")}`, `Activité : ${v("activite")}`,
+    `CB : ${v("cb")}`, `Palier : ${v("palier")}`, `O.A : ${v("oa")}`, `O.S : ${v("os")}`, `Contenu : ${v("contenu")}`,
+    `Matériels : ${v("materiels")}`, `Pédagogique : ${v("pedagogique")}`, `Documentation : ${v("documentation")}`,
+    `Objectif spécifique : ${v("objectif_specifique")}`, "", "DÉMARCHE",
+  ];
+  for (const e of (Array.isArray(f.demarche) ? f.demarche : []) as Etape[]) {
+    lignes.push("", String(e.etape ?? "").toUpperCase(), "Rôle du maître : " + String(e.maitre ?? ""), "Activités des élèves : " + String(e.eleves ?? ""));
+  }
+  if (v("resume")) lignes.push("", "Résumé : " + v("resume"));
+  return lignes.join("\n");
+}
+
+// ---------- Les demandes autorisées (le client ne peut pas envoyer n'importe quel texte) ----------
+function demandeFiche(p: Record<string, unknown>): string {
+  return CONTEXTE + "Prépare une fiche de préparation de leçon pour un enseignant.\n" +
+    `Univers : ${court(p.univers, 60)}\nClasse : ${court(p.niveau, 60)}\nDiscipline : ${court(p.discipline, 80) || "à déduire"}\n` +
+    `Leçon : ${court(p.titre, 140)}\nDurée : ${Number(p.duree) || 30} mn.\n` +
+    `Rédige en ${L(p.langue)}, adapté à l'âge des élèves et au contexte sénégalais. ` +
+    "Suis le modèle officiel des fiches du CEB : en-tête (cours, domaine, sous-domaine, activité, durée), " +
+    "cadre (CB, palier, O.A, O.S, contenu ; moyens matériels et pédagogiques ; documentation, ex. guide pédagogique du CEB), " +
+    "objectif spécifique, puis la démarche en tableau Étapes / Rôle du maître / Activités des élèves : " +
+    "Révision (récitation de la leçon précédente et question de compréhension), Leçon du jour : Imprégnation (situation, image ou site à observer), " +
+    "Analyse (questions du maître et réponses attendues, mots à répéter, épeler et écrire sur les ardoises), " +
+    "Synthèse (récapitulation, contrôle, résumé écrit au tableau), Réinvestissement (exercice avec consigne). " +
+    "Pour une discipline qui a ses propres étapes (Coran, langue arabe…), garde ce tableau mais adapte les étapes. " +
+    (String(p.langue) === "ar"
+      ? "LA FICHE EST EN ARABE : utilise le modèle de la مذكرة درس, tout en arabe, avec format = mudhakkira : " +
+        "cours = المستوى (ex. CE1 السنة الأولى ابتدائي), discipline = المادة, duree = المدة (ex. 30 دقيقة), materiels = الوسائل, " +
+        "objectif_specifique = الهدف التعليمي (أن يتعرّف المتعلم… / أن يتلو المتعلم…), role_maitre = دور المعلم (3-4 نقاط), " +
+        "role_eleve = دور المتعلم (3-4 نقاط), demarche = مراحل سير الدرس : التمهيد، العرض، التثبيت أو التدريب، التقويم " +
+        "(maitre = النشاط, eleves = ما يفعله المتعلم, duree = المدة بالدقائق مثل 5 د، مجموعها مساوٍ لمدة الحصة), " +
+        "resume = الخلاصة, evaluation = التقويم الختامي (سؤال قصير). Remplis aussi domaine, palier, oa, os, contenu en arabe. "
+      : "La fiche est en français : format = ceb. ") +
+    "Si la leçon porte sur une sourate, recopie le texte arabe exact avec ses voyelles.\n" +
+    "Enregistre tout avec l'outil fiche_de_lecon (fiche + 7 parties complémentaires). " +
+    "Sois concis : chaque case du tableau tient en quelques lignes, chaque partie complémentaire fait au plus 150 mots.";
+}
+
+function demandeCorrection(p: Record<string, unknown>): string {
+  return CONTEXTE + `Tu aides un enseignant à corriger la copie d'un élève de ${court(p.niveau, 60)} ` +
+    `(${court(p.univers, 60)}) en ${court(p.discipline, 80)}. Activité : ${court(p.activite, 40) || "Évaluation"}. ` +
+    "Les photos montrent la copie, dans l'ordre des pages.\nQuestions et barème :\n" +
+    (court(p.bareme, 6000) || "(non fourni : déduis les questions et propose un barème sur 10)") +
+    `\n\nRédige en ${L(p.langue)} :\n1. Pour chaque question : la réponse lue, juste ou fausse, points obtenus.\n` +
+    "2. Les erreurs principales.\n3. Un conseil court et encourageant.\n" +
+    "Si un passage est illisible, dis-le. Ne mentionne aucun nom. " +
+    "Termine par une dernière ligne exactement : NOTE : x/y (chiffres 0-9).";
+}
+
+const CONSIGNES: Record<string, string> = {
+  simple: "Réécris ce texte plus simplement, avec des phrases courtes. Garde la même langue.",
+  exos: "Garde ce texte et ajoute à la fin 3 exercices progressifs, dans la même langue.",
+  niveau: "Adapte ce texte au niveau indiqué : difficulté, durée, exemples. Garde la même langue.",
+  traduire: "Traduis ce texte dans la langue demandée.",
+  remediation: "À partir des erreurs relevées, réécris cette partie avec des exercices de remédiation ciblés.",
+};
+
+function demandeAmeliorer(p: Record<string, unknown>): string {
+  const c = CONSIGNES[String(p.consigne)];
+  if (!c) throw new Error("consigne_inconnue");
+  return CONTEXTE + `Partie « ${court(p.partie, 60)} » de la leçon « ${court(p.titre, 140)} », niveau ${court(p.niveau, 60)}, ` +
+    `langue demandée : ${L(p.langue)}.\n${c}\n` + GARDE +
+    (p.erreurs ? `\nERREURS RELEVÉES DANS LES COPIES :\n${court(p.erreurs, 4000)}\n` : "") +
+    "Réponds uniquement avec le nouveau texte.\n\nTEXTE :\n" + court(p.texte, 6000);
+}
+
+function demandeEleve(p: Record<string, unknown>): string {
+  const niv = court(p.niveau, 60), sujet = court(p.sujet, 200), lg = L(p.langue);
+  const base = "Tu es un maître patient au Sénégal. Parle directement à l'élève, simplement, sans Markdown. ";
+  switch (p.outil) {
+    case "reviser":
+      return base + `Explique à un élève de ${niv} la leçon « ${sujet} » en ${lg} : ce qu'il faut retenir (5 lignes), ` +
+        "un exemple de la vie au Sénégal, les mots importants, 3 petites questions avec les réponses à la fin.";
+    case "explique":
+      return base + `Un élève de ${niv} demande : « ${court(p.question, 800)} ». Réponds en ${lg}, court, avec un exemple. ` +
+        "Ne fais pas ses devoirs à sa place : explique la méthode avec un autre exemple.";
+    case "exercices":
+      return base + `Donne 5 exercices progressifs sur « ${sujet} » pour un élève de ${niv}, en ${lg}, ` +
+        "puis une ligne « ---------- CORRIGÉ ---------- » et les corrections expliquées.";
+    case "quiz":
+      return base + `Crée un quiz de 5 questions à choix multiples sur « ${sujet} » pour un élève de ${niv}, en ${lg}. ` +
+        'Réponds uniquement en JSON {"titre":"…","questions":[{"q":"…","choix":["…","…","…"],"bonne":0,"explication":"…"}]}.';
+    default:
+      throw new Error("outil_inconnu");
+  }
+}
+
+// ---------- Point d'entrée ----------
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ erreur: "methode" }, 405);
+
+  const user = await utilisateur(req);
+  if (!user) return json({ erreur: "non_connecte" }, 401);
+
+  let p: Record<string, unknown>;
+  try { p = await req.json(); } catch { return json({ erreur: "requete_invalide" }, 400); }
+  const action = String(p.action);
+  if (!["fiche", "correction", "ameliorer", "eleve"].includes(action)) return json({ erreur: "action_inconnue" }, 400);
+
+  const db = admin();
+  const { data: profil } = await db.from("profiles").select("plan, plan_expire").eq("id", user.id).single();
+  const plan = planActif(profil ?? { plan: "decouverte", plan_expire: null });
+  const limite = QUOTAS[plan]?.[action] ?? 0;
+  const { count } = await db.from("usage").select("id", { count: "exact", head: true })
+    .eq("user_id", user.id).eq("action", action).gte("created_at", debutDuMois());
+  if ((count ?? 0) >= limite) {
+    return json({ erreur: "quota_atteint", plan, limite, utilise: count ?? 0 }, 402);
+  }
+
+  try {
+    let resultat: Record<string, unknown>;
+    let r: { texte: string; json?: Record<string, unknown>; entree: number; sortie: number };
+
+    if (action === "fiche") {
+      r = await claude([{ type: "text", text: demandeFiche(p) }], 8000, OUTIL_FICHE, MODELE_FICHE);
+      const j = (r.json ?? extraireJson(r.texte)) as { discipline?: unknown; fiche?: unknown; sections?: unknown };
+      if (!Array.isArray(j.sections) || j.sections.length < 5) throw new Error("reponse_illisible: sections");
+      const fiche = (j.fiche && typeof j.fiche === "object") ? j.fiche as Record<string, unknown> : null;
+      const parties = j.sections.map((s: unknown) => String(s ?? ""));
+      // 8 parties pour l'application : 1 = fiche de préparation (texte), puis les 7 autres.
+      const sections: unknown[] = parties.length >= 8 ? parties.slice(0, 8) : [fiche ? ficheEnTexte(fiche) : "", ...parties.slice(0, 7)];
+      while (sections.length < 8) sections.push("");
+      if (fiche) sections[8] = fiche; // 9e case : la fiche au format CEB (tableaux)
+      resultat = { discipline: String(j.discipline ?? ""), sections };
+    } else if (action === "correction") {
+      const imgs = Array.isArray(p.images) ? p.images.slice(0, 4) : [];
+      if (!imgs.length) return json({ erreur: "photo_manquante" }, 400);
+      const blocs: Bloc[] = [];
+      for (const im of imgs as { data: string; type?: string }[]) {
+        const data = String(im?.data ?? "");
+        if (!data || data.length > 3_000_000) return json({ erreur: "photo_trop_lourde" }, 413);
+        const type = ["image/jpeg", "image/png", "image/webp"].includes(String(im.type)) ? String(im.type) : "image/jpeg";
+        blocs.push({ type: "image", source: { type: "base64", media_type: type, data } });
+      }
+      blocs.push({ type: "text", text: demandeCorrection(p) });
+      r = await claude(blocs, 2500);
+      const toutes = [...r.texte.matchAll(/NOTE\s*[:：]\s*(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)/gi)];
+      const m = toutes[toutes.length - 1];
+      const texte = m ? (r.texte.slice(0, m.index) + r.texte.slice((m.index ?? 0) + m[0].length)).trim() : r.texte.trim();
+      resultat = {
+        texte,
+        note: m ? parseFloat(m[1].replace(",", ".")) : null,
+        sur: m ? parseFloat(m[2].replace(",", ".")) : null,
+      };
+    } else if (action === "ameliorer") {
+      r = await claude([{ type: "text", text: demandeAmeliorer(p) }], 3000);
+      resultat = { texte: r.texte.trim() };
+    } else {
+      r = await claude([{ type: "text", text: demandeEleve(p) }], 2500);
+      resultat = p.outil === "quiz" ? { quiz: extraireJson(r.texte) } : { texte: r.texte.trim() };
+    }
+
+    await db.from("usage").insert({ user_id: user.id, action, tokens_entree: r.entree, tokens_sortie: r.sortie });
+    return json({ ok: true, ...resultat, reste: Math.max(0, limite - (count ?? 0) - 1) });
+  } catch (e) {
+    console.error(e);
+    const msg = String((e as Error).message ?? e);
+    return json({ erreur: msg.startsWith("reponse_illisible") ? "reponse_illisible" : "echec_ia" }, 502);
+  }
+});
