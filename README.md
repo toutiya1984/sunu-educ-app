@@ -13,7 +13,7 @@ Ce dépôt est le **projet unique** de SUNU ÉDUC. Il regroupe tout le travail f
 | `supabase/migrations/` | Modifications de la base à appliquer après `schema.sql`, dans l'ordre des dates. |
 | `supabase/functions/` | Fonctions serveur : `ia` (fiches, corrections, espace élève), `paiement` et `paiement-retour` (PayDunya). |
 | `tests/` | Tests automatiques dans un navigateur, avec un faux Supabase. |
-| `docs/` | Cahier des charges 2.0 et liste des documents rédigés avec Claude. |
+| `docs/` | Analyse de PLANETE 3.0 et liste des documents rédigés avec Claude. |
 | `archives/prototype-v1/` | Premier prototype (pages simples et moteur Python de recherche documentaire). |
 | `archives/claude/` | Prototypes web faits avec Claude (« Recherche », « Atelier pédagogique »). |
 | `AUDIT.md` | Audit et suivi des risques. |
