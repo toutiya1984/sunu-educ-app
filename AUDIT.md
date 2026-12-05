@@ -44,6 +44,10 @@ Lancer les tests : `pip install playwright && playwright install chromium && pyt
 - Réservé aux enseignants (refus côté serveur pour les comptes Élève et Parent) ; quota mensuel « assistant ».
 - Migration `20261205_assistant.sql` à appliquer.
 
+## 2 quater. Ajouté le 5 décembre : adaptations à PLANETE 3.0
+
+Voir `docs/analyse-planete-3.md`. Import des listes depuis l'export Excel/CSV de PLANETE (prénom et initiale seulement), retards à l'appel, notes par trimestre avec compositions et export Excel, cahier journal avec « Copier pour PLANETE », remédiation préparée par l'assistant sans nom d'élève. Migration `20261205_planete.sql`.
+
 ## 3. Risques restant à traiter (par priorité)
 
 | # | Risque | Exigence | Action |

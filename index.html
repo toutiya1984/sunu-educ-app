@@ -71,6 +71,8 @@ button:disabled{opacity:.55;cursor:default}
 .choix button[aria-pressed=true]{border:2px solid var(--blue);background:#e3ecfb;color:var(--navy)}
 .absents{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
 .absents button{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600;font-size:15px}
+.absents button[data-etat=retard]{background:#fff3cd;color:#7a5200;border-color:#d9a400}
+.absents button[data-etat=retard]::after{content:" ⏱"}
 .absents button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red);text-decoration:line-through}
 .tableau{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;padding:8px;border-bottom:1px solid #e3e9ef}th{color:var(--soft);font-size:13px}
 td input{width:70px;padding:6px}
@@ -611,6 +613,7 @@ ROUTES.fiche = async ([id]) => {
     el("div", { class: "rangee" }, el("button", { class: "vert mini", onclick: () => envoyerFiche(f) }, "Envoyer"),
       el("button", { class: "clair mini", onclick: () => versWord(f.titre, ficheComplete(f).outerHTML) }, "Télécharger Word"),
       el("button", { class: "clair mini", onclick: () => print() }, "PDF / Imprimer"),
+      el("button", { class: "clair mini", onclick: () => aller("#/journal?fiche=1") }, "Cahier journal"),
       el("button", { class: "vert mini", onclick: () => { lot = []; aller("#/corriger"); } }, "Corriger les copies"))));
   const doc = el("article", { class: "panel" }, el("h1", { dir: "auto", text: f.titre }), el("p", { class: "petit", text: [f.univers, f.niveau, f.discipline].filter(Boolean).join(" · ") }));
   const modele = f.sections[8] && typeof f.sections[8] === "object" ? f.sections[8] : null;
@@ -777,11 +780,116 @@ ROUTES.corriger = async () => {
 };
 
 // ---------- Classes : appel et notes ----------
+// ---------- Adaptations PLANETE 3.0 : import de listes, trimestres ----------
+// PLANETE (ministère) reste la référence administrative ; SUNU ÉDUC n'en reprend que le strict nécessaire :
+// prénom et initiale du nom des élèves. Jamais l'IEN, la date ou le lieu de naissance, l'e-mail ou l'état civil.
+
+/** Lit un fichier .xlsx (zip) sans bibliothèque : renvoie une fonction qui donne le texte d'un fichier interne. */
+async function ouvrirZip(buf) {
+  const dv = new DataView(buf); let fin = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { fin = i; break; }
+  if (fin < 0) throw new Error("zip");
+  const n = dv.getUint16(fin + 10, true); let p = dv.getUint32(fin + 16, true); const entrees = {};
+  for (let k = 0; k < n; k++) {
+    const ln = dv.getUint16(p + 28, true), lx = dv.getUint16(p + 30, true), lc = dv.getUint16(p + 32, true);
+    entrees[new TextDecoder().decode(new Uint8Array(buf, p + 46, ln))] = { methode: dv.getUint16(p + 10, true), taille: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+    p += 46 + ln + lx + lc;
+  }
+  const lire = async (nom) => {
+    const e = entrees[nom]; if (!e) return null;
+    const data = new Uint8Array(buf, e.off + 30 + dv.getUint16(e.off + 26, true) + dv.getUint16(e.off + 28, true), e.taille);
+    if (e.methode === 0) return new TextDecoder().decode(data);
+    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+  };
+  return { noms: Object.keys(entrees), lire };
+}
+/** Première feuille d'un classeur Excel, en tableau de lignes. */
+async function lireXlsx(buf) {
+  const z = await ouvrirZip(buf), xml = (t) => new DOMParser().parseFromString(t, "application/xml");
+  const partages = [];
+  const ss = await z.lire("xl/sharedStrings.xml");
+  if (ss) for (const si of xml(ss).getElementsByTagName("si")) partages.push([...si.getElementsByTagName("t")].map((t) => t.textContent).join(""));
+  const feuille = z.noms.filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/\d+/)) - parseInt(b.match(/\d+/)))[0];
+  if (!feuille) throw new Error("feuille");
+  const lignes = [];
+  for (const row of xml(await z.lire(feuille)).getElementsByTagName("row")) {
+    const l = [];
+    for (const c of row.getElementsByTagName("c")) {
+      const col = (c.getAttribute("r") || "").replace(/\d+/g, "").split("").reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+      const t = c.getAttribute("t"), v = c.getElementsByTagName("v")[0]?.textContent ?? "";
+      l[col >= 0 ? col : l.length] = t === "s" ? partages[+v] ?? "" : t === "inlineStr" ? [...c.getElementsByTagName("t")].map((x) => x.textContent).join("") : v;
+    }
+    lignes.push(Array.from(l, (x) => x ?? ""));
+  }
+  return lignes;
+}
+/** Fichier CSV (Excel enregistre souvent avec « ; » et en Windows-1252). */
+function lireCsv(buf) {
+  let t = new TextDecoder("utf-8").decode(buf);
+  if (t.includes("�")) t = new TextDecoder("windows-1252").decode(buf);
+  t = t.replace(/^﻿/, "");
+  const sep = (t.split("\n")[0].match(/;/g) || []).length >= (t.split("\n")[0].match(/,/g) || []).length ? ";" : ",";
+  const lignes = []; let l = [], champ = "", guill = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (guill) { if (ch === '"' && t[i + 1] === '"') { champ += '"'; i++; } else if (ch === '"') guill = false; else champ += ch; }
+    else if (ch === '"') guill = true; else if (ch === sep) { l.push(champ); champ = ""; }
+    else if (ch === "\n") { l.push(champ.replace(/\r$/, "")); lignes.push(l); l = []; champ = ""; } else champ += ch;
+  }
+  if (champ || l.length) { l.push(champ); lignes.push(l); }
+  return lignes;
+}
+const sansAccents = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+const majuscules = (m) => m.length > 1 && m === m.toUpperCase() && m !== m.toLowerCase();
+const capitaliser = (m) => m.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (x, a, b) => a + b.toUpperCase());
+/**
+ * Trouve les élèves dans un tableau exporté (PLANETE ou autre) : colonnes « Prénom » et « Nom »,
+ * ou une colonne « Élève » / « Identification élève » au format « Prénom NOM ».
+ * format : "initiale" (Abou B.) ou "complet" (Abou Ba).
+ */
+function elevesDepuisTableau(lignes, format) {
+  let h = -1, cp = -1, cn = -1, cc = -1;
+  for (let i = 0; i < Math.min(lignes.length, 20) && h < 0; i++) {
+    const r = lignes[i].map(sansAccents);
+    cp = r.findIndex((x) => /^prenoms?\b/.test(x) && !/nom/.test(x.replace(/^prenoms?/, "")));
+    cn = r.findIndex((x) => /^(noms?|nom de famille)$/.test(x));
+    cc = r.findIndex((x) => /^(eleves?|identification eleve|nom complet|prenoms? et noms?|noms? et prenoms?|prenom nom|nom prenom|nom & prenom|prenom & nom)$/.test(x));
+    if (cp >= 0 || cc >= 0) h = i;
+  }
+  if (h < 0) return [];
+  const sortie = [];
+  for (const l of lignes.slice(h + 1)) {
+    let prenom = "", nom = "";
+    if (cp >= 0) { prenom = String(l[cp] ?? "").trim(); nom = cn >= 0 ? String(l[cn] ?? "").trim() : ""; }
+    else {
+      const brut = String(l[cc] ?? "").split("\n")[0].trim(); // PLANETE met l'IEN et l'e-mail sous le nom : on ne garde que la 1re ligne
+      if (!brut || /@|\d{3,}/.test(brut)) continue;
+      const mots = brut.split(/\s+/), famille = mots.filter(majuscules);
+      if (famille.length && famille.length < mots.length) { nom = famille.join(" "); prenom = mots.filter((m) => !majuscules(m)).join(" "); }
+      else { prenom = mots.slice(0, -1).join(" ") || mots[0]; nom = mots.length > 1 ? mots[mots.length - 1] : ""; }
+    }
+    if (!prenom || /@/.test(prenom)) continue;
+    sortie.push({ prenom: capitaliser(prenom), nom: capitaliser(nom) });
+  }
+  const court = (e) => format === "complet" || !e.nom ? (e.prenom + " " + e.nom).trim() : e.prenom + " " + e.nom[0].toUpperCase() + ".";
+  const noms = sortie.map(court);
+  // Deux élèves avec le même prénom et la même initiale : on écrit leur nom en entier.
+  return sortie.map((e, i) => noms.filter((x) => x === noms[i]).length > 1 ? (e.prenom + " " + e.nom).trim() : noms[i]);
+}
+
+/** Année scolaire et trimestres : 1er trimestre jusqu'en décembre, 2e de janvier à mars, 3e d'avril à juillet. */
+const trimestreDe = (jour) => { const m = +String(jour || aujourdhui()).slice(5, 7); return m >= 1 && m <= 3 ? 2 : m >= 4 && m <= 7 ? 3 : 1; };
+function bornesTrimestre(t, jour = aujourdhui()) {
+  const a = +jour.slice(0, 4), m = +jour.slice(5, 7), debut = m >= 8 ? a : a - 1;
+  return t === 1 ? [debut + "-08-01", debut + "-12-31"] : t === 2 ? [(debut + 1) + "-01-01", (debut + 1) + "-03-31"] : [(debut + 1) + "-04-01", (debut + 1) + "-07-31"];
+}
+const anneeScolaire = (jour = aujourdhui()) => { const a = +jour.slice(0, 4), m = +jour.slice(5, 7), d = m >= 8 ? a : a - 1; return d + "-" + (d + 1); };
+
 ROUTES.classes = async () => {
   const { data } = await lire("classes", () => sb.from("classes").select("id,nom,niveau,eleves").order("nom"));
   app.append(el("h1", { text: "Mes classes" }));
   (data || []).forEach((c) => app.append(el("a", { class: "panel", href: "#/classe/" + c.id, style: "display:block;color:inherit" }, el("b", { text: c.nom }), el("p", { class: "petit", text: [c.niveau, (c.eleves || []).length + " élèves"].join(" · ") }))));
-  const nom = el("input", { id: "cn", placeholder: "Ex. : CE2 A" }), niv = options(el("select", { id: "cnv" }), NIVEAUX, "CE2");
+  const nom = el("input", { id: "cn", placeholder: "Ex. : CE2A (comme dans PLANETE)" }), niv = options(el("select", { id: "cnv" }), NIVEAUX, "CE2");
   app.append(el("form", { class: "panel", onsubmit: async (e) => { e.preventDefault(); if (!nom.value.trim()) return;
     const { data: c, error } = await sb.from("classes").insert({ nom: nom.value.trim().slice(0, 60), niveau: niv.value }).select().single();
     if (error) toast(erreurReseau(error) ? "Il faut du réseau pour créer une classe." : "Création impossible."); else aller("#/classe/" + c.id); } },
@@ -789,14 +897,38 @@ ROUTES.classes = async () => {
     el("button", { style: "margin-top:12px" }, "Ajouter")));
 };
 
-ROUTES.classe = async ([id]) => {
+ROUTES.classe = async ([id], params) => {
   const { data: c } = await lire("classe:" + id, () => sb.from("classes").select("*").eq("id", id).single());
   if (!c) return aller("#/classes");
-  app.append(el("a", { href: "#/classes", class: "noprint", text: "← Mes classes" }), el("h1", { text: c.nom }));
-  // Élèves
-  const liste = el("textarea", { id: "el", dir: "auto", value: (c.eleves || []).join("\n"), placeholder: "Un élève par ligne (prénom ou numéro)" });
+  app.append(el("a", { href: "#/classes", class: "noprint", text: "← Mes classes" }),
+    el("div", { class: "rangee", style: "justify-content:space-between;margin-top:6px" }, el("h1", { text: c.nom }),
+      el("a", { class: "btn clair mini noprint", href: "#/journal/" + id }, "Cahier journal")),
+    el("p", { class: "petit", style: "margin-bottom:10px", text: [c.niveau, "Année " + anneeScolaire()].filter(Boolean).join(" · ") }));
+  // ---------- Élèves (liste privée ; import depuis PLANETE) ----------
+  const liste = el("textarea", { id: "el", dir: "auto", value: (c.eleves || []).join("\n"), placeholder: "Un élève par ligne (prénom et initiale, ou numéro)" });
+  const formatNoms = options(el("select", { id: "fmt" }), [["initiale", "Prénom + initiale du nom (recommandé)"], ["complet", "Prénom et nom"]], "initiale");
+  const fichierListe = entreeFichier("imp", ".xlsx,.csv", false, false);
+  fichierListe.addEventListener("change", async () => {
+    const f = fichierListe.files[0]; fichierListe.value = ""; if (!f) return;
+    try {
+      const buf = await f.arrayBuffer();
+      const lignes = /\.csv$/i.test(f.name) ? lireCsv(buf) : await lireXlsx(buf);
+      const noms = elevesDepuisTableau(lignes, formatNoms.value);
+      if (!noms.length) { toast("Aucune colonne « Prénom » et « Nom » (ou « Élève ») trouvée dans ce fichier."); return; }
+      const avant = liste.value.split("\n").map((x) => x.trim()).filter(Boolean);
+      const tous = [...new Set([...avant, ...noms])].slice(0, 200);
+      liste.value = tous.join("\n");
+      toast(noms.length + " élève(s) trouvé(s). Vérifiez la liste, puis touchez « Enregistrer la liste ».");
+    } catch (e) { console.error(e); toast("Fichier illisible. Enregistrez-le en Excel (.xlsx) ou en CSV, puis réessayez."); }
+  });
   app.append(el("details", { class: "panel", open: !c.eleves?.length || null }, el("summary", { style: "font-weight:700;cursor:pointer", text: "Élèves (" + (c.eleves || []).length + ")" }),
-    el("p", { class: "petit", text: "Liste privée : vous seul la voyez. Prénom ou numéro seulement." }), liste,
+    el("p", { class: "petit", text: "Liste privée : vous seul la voyez. Prénom et initiale, ou numéro : pas de date de naissance ni d’identifiant." }),
+    el("div", { class: "panel", style: "background:#f4f8ff;margin:10px 0" },
+      el("b", { text: "Importer la liste depuis PLANETE" }),
+      el("p", { class: "petit", text: "Dans PLANETE : Élèves › votre classe › bouton d’export Excel. Importez ce fichier ici : seuls le prénom et le nom sont lus, rien d’autre." }),
+      el("label", { for: "fmt", text: "Garder" }), formatNoms,
+      el("label", { class: "btn clair", for: "imp", style: "position:relative;margin-top:8px" }, "Choisir le fichier (Excel ou CSV)", fichierListe)),
+    liste,
     el("button", { class: "mini", style: "margin-top:8px", onclick: async () => {
       const el2 = [...new Set(liste.value.split("\n").map((x) => x.trim()).filter(Boolean))].slice(0, 200);
       const { error, attente } = await ecrire({ table: "classes", type: "update", valeurs: { eleves: el2, effectif: el2.length }, filtre: { id }, cle: "eleves:" + id });
@@ -805,49 +937,141 @@ ROUTES.classe = async ([id]) => {
       majCopie("classes", (l) => (l || []).map((x) => x.id === id ? { ...x, eleves: el2 } : x));
       toast(attente ? "Liste gardée sur l’appareil : elle sera envoyée au retour du réseau." : "Liste enregistrée."); rendre(); } }, "Enregistrer la liste")));
   if (!c.eleves?.length) return;
-  // Appel du jour
+  // ---------- Appel du jour : présent, absent, en retard ----------
   const jour = aujourdhui();
-  const { data: ap } = await lire("appel:" + id + ":" + jour, () => sb.from("appel").select("absents").eq("classe_id", id).eq("jour", jour).maybeSingle(), null);
-  let absents = ap?.absents || [];
+  const { data: ap } = await lire("appel:" + id + ":" + jour, () => sb.from("appel").select("*").eq("classe_id", id).eq("jour", jour).maybeSingle(), null);
+  let absents = ap?.absents || [], retards = ap?.retards || [];
+  const avecRetards = !!ap && "retards" in ap; // la base connaît déjà les retards
   const resume = el("p", { class: "petit", role: "status" });
-  const maj = () => { resume.textContent = "Présents : " + (c.eleves.length - absents.length) + " / " + c.eleves.length + (absents.length ? " · Absents : " + absents.join(", ") : ""); };
-  const grille = el("div", { class: "absents" }, c.eleves.map((n) => { const b = el("button", { type: "button", dir: "auto", "aria-pressed": String(absents.includes(n)), text: n, onclick: async () => {
-    absents = absents.includes(n) ? absents.filter((x) => x !== n) : [...absents, n]; b.setAttribute("aria-pressed", String(absents.includes(n))); maj();
-    const copie = [...absents];
-    ecrireLocal(cleCopie("appel:" + id + ":" + jour), { absents: copie });
-    const { error } = await ecrire({ table: "appel", type: "upsert", valeurs: { classe_id: id, jour, absents: copie }, cle: "appel:" + id + ":" + jour });
-    if (error) toast("L’appel n’a pas pu être enregistré. Réessayez."); } }); return b; }));
+  const maj = () => { resume.textContent = "Présents : " + (c.eleves.length - absents.length) + " / " + c.eleves.length + (absents.length ? " · Absents : " + absents.join(", ") : "") + (retards.length ? " · Retards : " + retards.join(", ") : ""); };
+  const etat = (n) => absents.includes(n) ? "absent" : retards.includes(n) ? "retard" : "present";
+  const peindre = (b, n) => { const e = etat(n); b.dataset.etat = e; b.setAttribute("aria-pressed", e === "absent" ? "true" : e === "retard" ? "mixed" : "false"); b.title = e === "absent" ? "Absent" : e === "retard" ? "En retard" : "Présent"; };
+  const grille = el("div", { class: "absents" }, c.eleves.map((n) => { const b = el("button", { type: "button", dir: "auto", text: n, onclick: async () => {
+    const e = etat(n);
+    absents = absents.filter((x) => x !== n); retards = retards.filter((x) => x !== n);
+    if (e === "present") absents.push(n); else if (e === "absent") retards.push(n);
+    peindre(b, n); maj();
+    const valeurs = { classe_id: id, jour, absents: [...absents], ...(avecRetards || retards.length ? { retards: [...retards] } : {}) };
+    ecrireLocal(cleCopie("appel:" + id + ":" + jour), { absents: valeurs.absents, retards: [...retards] });
+    const { error } = await ecrire({ table: "appel", type: "upsert", valeurs, cle: "appel:" + id + ":" + jour });
+    if (error) toast("L’appel n’a pas pu être enregistré. Réessayez."); } }); peindre(b, n); return b; }));
   maj();
-  app.append(el("div", { class: "panel" }, el("h2", { text: "Appel du jour" }), el("p", { class: "petit", text: "Tout le monde est présent : touchez seulement les absents." }), grille, resume));
-  // Notes
-  const { data: devoirs } = await lire("devoirs:" + id, () => sb.from("devoirs").select("id,titre,sur").eq("classe_id", id).order("jour"), []);
-  const ids = (devoirs || []).map((d) => d.id);
+  app.append(el("div", { class: "panel" }, el("h2", { text: "Appel du jour" }), el("p", { class: "petit", text: "Tout le monde est présent. Touchez une fois : absent ; deux fois : en retard ; trois fois : présent." }), grille, resume));
+  // ---------- Notes du trimestre (comme les trimestres et compositions de PLANETE) ----------
+  const t = [1, 2, 3].includes(+params?.get("t")) ? +params.get("t") : trimestreDe(jour);
+  const [debut, fin] = bornesTrimestre(t);
+  const { data: tousDevoirs } = await lire("devoirs:" + id, () => sb.from("devoirs").select("*").eq("classe_id", id).order("jour"), []);
+  const devoirs = (tousDevoirs || []).filter((d) => (d.trimestre || trimestreDe(d.jour)) === t);
+  const ids = (tousDevoirs || []).map((d) => d.id);
   const { data: notes } = ids.length ? await lire("notes:" + id, () => sb.from("notes").select("*").in("devoir_id", ids), []) : { data: [] };
+  let appels = [];
+  try { ({ data: appels } = await lire("appels:" + id + ":" + t, () => sb.from("appel").select("*").eq("classe_id", id).gte("jour", debut).lte("jour", fin), [])); } catch { /* sans réseau ni copie */ }
+  appels = appels || [];
+  const nbAbs = (n) => appels.filter((a) => (a.absents || []).includes(n)).length, nbRet = (n) => appels.filter((a) => (a.retards || []).includes(n)).length;
   const val = (d, n) => notes.find((x) => x.devoir_id === d && x.eleve === n)?.valeur;
-  const table = el("table", {}, el("thead", {}, el("tr", {}, el("th", { text: "Élève" }), (devoirs || []).map((d) => el("th", { text: d.titre + " /" + d.sur })), el("th", { text: "Moy. /20" }))),
+  const moyenne = (n) => { const vs = devoirs.map((d) => [d, val(d.id, n)]).filter(([, v]) => v != null).map(([d, v]) => (v / d.sur) * 20); return vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null; };
+  const table = el("table", {}, el("thead", {}, el("tr", {}, el("th", { text: "Élève" }), devoirs.map((d) => el("th", { text: d.titre + " /" + d.sur + (d.type === "composition" ? " (compo.)" : "") })), el("th", { text: "Moy. /20" }), el("th", { text: "Abs." }), el("th", { text: "Ret." }))),
     el("tbody", {}, c.eleves.map((n) => {
-      const vs = (devoirs || []).map((d) => [d, val(d.id, n)]).filter(([, v]) => v != null).map(([d, v]) => (v / d.sur) * 20);
-      return el("tr", {}, el("td", { dir: "auto", text: n }), (devoirs || []).map((d) => el("td", {}, el("input", { type: "number", min: "0", max: String(d.sur), step: "0.25", "aria-label": d.titre + " — " + n, value: val(d.id, n) ?? "", onchange: async (e) => {
+      const m = moyenne(n);
+      return el("tr", {}, el("td", { dir: "auto", text: n }), devoirs.map((d) => el("td", {}, el("input", { type: "number", min: "0", max: String(d.sur), step: "0.25", "aria-label": d.titre + " — " + n, value: val(d.id, n) ?? "", onchange: async (e) => {
         const v = e.target.value, valeur = Math.max(0, Math.min(d.sur, +v)), cle = "note:" + d.id + ":" + n;
         const r = v === "" ? await ecrire({ table: "notes", type: "delete", filtre: { devoir_id: d.id, eleve: n }, cle })
           : await ecrire({ table: "notes", type: "upsert", valeurs: { devoir_id: d.id, eleve: n, valeur }, cle });
         if (r.error) { toast("Enregistrement impossible."); return; }
         majCopie("notes:" + id, (l) => [...(l || []).filter((x) => !(x.devoir_id === d.id && x.eleve === n)), ...(v === "" ? [] : [{ devoir_id: d.id, eleve: n, valeur }])]);
-        if (r.attente) toast("Note gardée sur l’appareil : elle sera envoyée au retour du réseau."); } }))), el("td", { text: vs.length ? fmt(vs.reduce((a, b) => a + b, 0) / vs.length) : "—" }));
+        if (r.attente) toast("Note gardée sur l’appareil : elle sera envoyée au retour du réseau."); } }))),
+        el("td", { text: m == null ? "—" : fmt(m) }), el("td", { text: String(nbAbs(n) || "") }), el("td", { text: String(nbRet(n) || "") }));
     })));
-  const titre = el("input", { id: "dt", placeholder: "Nom du devoir (ex. : Dictée 1)" }), sur = el("input", { id: "ds", type: "number", value: "10", min: "1", max: "100", style: "width:90px" });
-  app.append(el("div", { class: "panel" }, el("h2", { text: "Notes" }), el("div", { class: "tableau" }, table),
-    el("form", { class: "rangee", style: "margin-top:10px;flex-wrap:nowrap", onsubmit: async (e) => { e.preventDefault(); if (!titre.value.trim()) return;
-      const { error } = await sb.from("devoirs").insert({ classe_id: id, titre: titre.value.trim().slice(0, 60), sur: Math.max(1, +sur.value || 10) }); if (error) toast(erreurReseau(error) ? "Il faut du réseau pour créer un devoir." : "Ajout impossible."); else rendre(); } },
-      titre, sur, el("button", { class: "mini" }, "+ Devoir")),
+  const titre = el("input", { id: "dt", placeholder: "Nom (ex. : Dictée 1)" }), sur = el("input", { id: "ds", type: "number", value: "10", min: "1", max: "100", style: "width:80px" });
+  const genre = options(el("select", { id: "dty", style: "width:auto" }), [["devoir", "Devoir"], ["composition", "Composition"]], "devoir");
+  const onglets = el("div", { class: "rangee noprint", role: "tablist", style: "margin-bottom:8px" }, [1, 2, 3].map((k) => el("a", { class: "btn mini " + (k === t ? "" : "clair"), role: "tab", "aria-selected": String(k === t), href: "#/classe/" + id + "?t=" + k }, k === 1 ? "1er trim." : k + "e trim.")));
+  async function ajouterDevoir(e) {
+    e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; }
+    const base = { classe_id: id, titre: titre.value.trim().slice(0, 60), sur: Math.max(1, +sur.value || 10) };
+    let { error } = await sb.from("devoirs").insert({ ...base, trimestre: t, type: genre.value });
+    if (error && !erreurReseau(error) && /column|colonne|schema/i.test(error.message || "")) ({ error } = await sb.from("devoirs").insert(base)); // base pas encore mise à jour
+    if (error) toast(erreurReseau(error) ? "Il faut du réseau pour créer un devoir." : "Ajout impossible."); else rendre();
+  }
+  function remediation() {
+    const ms = c.eleves.map(moyenne).filter((m) => m != null);
+    if (!ms.length) { toast("Saisissez d’abord des notes ce trimestre."); return; }
+    const faibles = ms.filter((m) => m < 10).length;
+    const parDevoir = devoirs.map((d) => { const vs = c.eleves.map((n) => val(d.id, n)).filter((v) => v != null); return { d, m: vs.length ? (vs.reduce((a, b) => a + b, 0) / vs.length / d.sur) * 20 : null }; }).filter((x) => x.m != null).sort((a, b) => a.m - b.m);
+    const q = `Classe de ${c.niveau || c.nom}, ${t === 1 ? "1er" : t + "e"} trimestre. ${faibles} élève(s) sur ${ms.length} ont moins de 10/20 de moyenne.` +
+      (parDevoir[0] ? ` Le devoir le plus réussi est « ${parDevoir[parDevoir.length - 1].d.titre} » (${fmt(parDevoir[parDevoir.length - 1].m)}/20 de moyenne de classe), le plus faible « ${parDevoir[0].d.titre} » (${fmt(parDevoir[0].m)}/20).` : "") +
+      " Propose des groupes de besoin et une remédiation sur deux semaines : activités, exercices progressifs et une petite évaluation de fin.";
+    aller("#/assistant?q=" + encodeURIComponent(q));
+  }
+  app.append(el("div", { class: "panel" }, el("h2", { text: "Notes et absences" }), onglets,
+    el("p", { class: "petit", style: "margin-bottom:6px", text: "Moyenne indicative ; les moyennes et bulletins officiels restent ceux de PLANETE." }),
+    devoirs.length ? el("div", { class: "tableau" }, table) : el("p", { class: "petit", text: "Aucun devoir ce trimestre." }),
+    el("form", { class: "rangee", style: "margin-top:10px;flex-wrap:nowrap", onsubmit: ajouterDevoir }, titre, sur, genre, el("button", { class: "mini" }, "+")),
     el("div", { class: "rangee noprint", style: "margin-top:10px" },
-      el("button", { class: "clair mini", onclick: () => print() }, "PDF / Imprimer le relevé"),
+      el("button", { class: "clair mini", onclick: () => print() }, "PDF / Imprimer"),
       el("button", { class: "clair mini", onclick: () => {
-        const ds = devoirs || [];
-        telecharger(nomFichier("Releve " + c.nom) + ".csv", csv([["Élève", ...ds.map((d) => d.titre + " /" + d.sur), "Moyenne /20"],
-          ...c.eleves.map((n) => { const vs = ds.map((d) => val(d.id, n)); const m = ds.map((d, k) => vs[k] != null ? (vs[k] / d.sur) * 20 : null).filter((x) => x != null);
-            return [n, ...vs.map((v) => v == null ? "" : fmt(v)), m.length ? fmt(m.reduce((a, b) => a + b, 0) / m.length) : ""]; })]), "text/csv;charset=utf-8");
-      } }, "Télécharger le relevé (Excel)"))));
+        telecharger(nomFichier("Notes T" + t + " " + anneeScolaire() + " " + c.nom) + ".csv", csv([["Élève", ...devoirs.map((d) => d.titre + " /" + d.sur + (d.type === "composition" ? " (composition)" : "")), "Moyenne /20", "Absences", "Retards"],
+          ...c.eleves.map((n) => { const m = moyenne(n); return [n, ...devoirs.map((d) => { const v = val(d.id, n); return v == null ? "" : fmt(v); }), m == null ? "" : fmt(m), String(nbAbs(n)), String(nbRet(n))]; })]), "text/csv;charset=utf-8");
+      } }, "Exporter (Excel) pour PLANETE"),
+      el("button", { class: "clair mini", onclick: remediation }, "Préparer une remédiation"))));
+};
+
+// ---------- Cahier journal de la classe (à recopier dans le cahier journal de PLANETE) ----------
+ROUTES.journal = async ([id], params) => {
+  if (estEleve()) return aller("#/accueil");
+  const depuisFiche = params?.get("fiche") === "1" && ficheCourante;
+  if (!id) {
+    const { data: classes } = await lire("classes", () => sb.from("classes").select("id,nom,niveau,eleves").order("nom"));
+    if (classes?.length === 1) return aller("#/journal/" + classes[0].id + (depuisFiche ? "?fiche=1" : ""));
+    app.append(el("h1", { text: "Cahier journal" }), el("p", { class: "petit", style: "margin-bottom:10px", text: "Choisissez la classe." }));
+    if (!classes?.length) app.append(el("p", { class: "petit" }, "Aucune classe. ", el("a", { href: "#/classes", text: "Créer une classe" })));
+    (classes || []).forEach((c) => app.append(el("a", { class: "panel", href: "#/journal/" + c.id + (depuisFiche ? "?fiche=1" : ""), style: "display:block;color:inherit" }, el("b", { text: c.nom }))));
+    return;
+  }
+  const { data: c } = await lire("classe:" + id, () => sb.from("classes").select("*").eq("id", id).single());
+  if (!c) return aller("#/classes");
+  app.append(el("a", { href: "#/classe/" + id, class: "noprint", text: "← " + c.nom }), el("h1", { style: "margin-top:6px", text: "Cahier journal — " + c.nom }));
+  const r = await lire("journal:" + id, () => sb.from("cahier_journal").select("*").eq("classe_id", id).order("jour", { ascending: false }).order("heure").limit(60), []);
+  if (r.error) { app.append(el("div", { class: "panel" }, el("p", { text: "Le cahier journal n’est pas encore disponible : la base de données doit être mise à jour (migration 20261205_planete.sql)." }))); return; }
+  const entrees = r.data || [];
+  // Formulaire (prérempli depuis une fiche)
+  const modele = depuisFiche && ficheCourante.sections?.[8] && typeof ficheCourante.sections[8] === "object" ? ficheCourante.sections[8] : null;
+  const jourI = el("input", { id: "jj", type: "date", value: aujourdhui() });
+  const heure = el("input", { id: "jh", placeholder: "Ex. : 8 h – 8 h 30", maxlength: "20" });
+  const disc = el("input", { id: "jd", dir: "auto", maxlength: "80", value: depuisFiche ? ficheCourante.discipline || "" : "", placeholder: "Ex. : Mathématiques" });
+  const titre = el("input", { id: "jt", dir: "auto", maxlength: "140", value: depuisFiche ? ficheCourante.titre || "" : "", placeholder: "Leçon ou activité" });
+  const contenu = el("textarea", { id: "jc", dir: "auto", maxlength: "4000", style: "min-height:80px", value: modele ? [modele.objectif_specifique, modele.contenu ? "Contenu : " + modele.contenu : ""].filter(Boolean).join("\n") : "", placeholder: "Objectif, contenu, observations" });
+  app.append(el("form", { class: "panel", onsubmit: async (e) => { e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; }
+      const { error } = await sb.from("cahier_journal").insert({ classe_id: id, jour: jourI.value || aujourdhui(), heure: heure.value.trim(), discipline: disc.value.trim(), titre: titre.value.trim(), contenu: contenu.value.trim(), fiche_id: depuisFiche && ficheCourante.id ? ficheCourante.id : null });
+      if (error) { toast(erreurReseau(error) ? "Il faut du réseau pour ajouter au cahier journal." : "Ajout impossible."); return; }
+      toast("Ajouté au cahier journal."); aller("#/journal/" + id); } },
+    el("h2", { text: depuisFiche ? "Ajouter la fiche au cahier journal" : "Nouvelle séance" }),
+    el("div", { class: "grille" }, el("div", {}, el("label", { for: "jj", text: "Date" }), jourI), el("div", {}, el("label", { for: "jh", text: "Horaire" }), heure), el("div", {}, el("label", { for: "jd", text: "Discipline" }), disc)),
+    el("label", { for: "jt", text: "Leçon" }), titre, el("label", { for: "jc", text: "Contenu" }), contenu,
+    el("button", { style: "margin-top:10px" }, "Ajouter")));
+  // Séances, jour par jour
+  const texteJour = (j) => entrees.filter((x) => x.jour === j).map((x) => [x.heure, x.discipline, x.titre].filter(Boolean).join(" — ") + (x.contenu ? "\n" + x.contenu : "")).join("\n\n");
+  const jours = [...new Set(entrees.map((x) => x.jour))];
+  if (!jours.length) app.append(el("p", { class: "petit", text: "Aucune séance pour le moment." }));
+  jours.forEach((j) => {
+    const bloc = el("div", { class: "panel" }, el("div", { class: "rangee", style: "justify-content:space-between" }, el("h2", { text: new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) }),
+      el("button", { class: "clair mini noprint", onclick: async () => { try { await navigator.clipboard.writeText(texteJour(j)); toast("Journée copiée : collez-la dans le cahier journal de PLANETE."); } catch { toast("Copie impossible."); } } }, "Copier pour PLANETE")));
+    entrees.filter((x) => x.jour === j).forEach((x) => {
+      const fait = el("input", { type: "checkbox", checked: x.fait, "aria-label": "Séance faite : " + x.titre, onchange: async () => {
+        const { error } = await sb.from("cahier_journal").update({ fait: fait.checked }).eq("id", x.id);
+        if (error) { toast("Enregistrement impossible."); fait.checked = !fait.checked; return; }
+        majCopie("journal:" + id, (l) => (l || []).map((y) => y.id === x.id ? { ...y, fait: fait.checked } : y)); } });
+      bloc.append(el("div", { class: "ligne", style: "align-items:flex-start;gap:10px" }, fait,
+        el("div", { style: "flex:1" }, el("b", { dir: "auto", text: [x.heure, x.discipline, x.titre].filter(Boolean).join(" · ") }),
+          x.contenu ? el("p", { class: "petit", dir: "auto", style: "white-space:pre-wrap", text: x.contenu }) : null,
+          x.fiche_id ? el("a", { href: "#/fiche/" + x.fiche_id, class: "petit", text: "Voir la fiche" }) : null),
+        el("button", { class: "clair mini noprint", "aria-label": "Supprimer " + x.titre, onclick: async () => {
+          const { error } = await sb.from("cahier_journal").delete().eq("id", x.id);
+          if (error) { toast("Suppression impossible."); return; }
+          majCopie("journal:" + id, (l) => (l || []).filter((y) => y.id !== x.id)); rendre(); } }, "×")));
+    });
+    app.append(bloc);
+  });
+  if (jours.length) app.append(el("button", { class: "clair noprint", onclick: () => print() }, "PDF / Imprimer le cahier journal"));
 };
 
 // ---------- Documents (SUNU BIBLIO) : photos de pages et fichiers électroniques ----------
@@ -1067,7 +1291,7 @@ ROUTES.assistant = async (_, params) => {
   if (estEleve()) return aller("#/accueil");
   let choisis = params?.get("doc") ? [params.get("doc")] : [];
   const fil = el("div", { "aria-live": "polite" });
-  const question = el("textarea", { id: "aq", dir: "auto", placeholder: "Votre demande : une séance, des exercices, une explication, un résumé de document…", style: "min-height:96px" });
+  const question = el("textarea", { id: "aq", dir: "auto", value: params?.get("q") || "", placeholder: "Votre demande : une séance, des exercices, une explication, un résumé de document…", style: "min-height:96px" });
   const niveau = options(el("select", { id: "an" }), [["", "—"], ...NIVEAUX], profil.niveau || "");
   const lg = options(el("select", { id: "al" }), LANGUES, profil.langue || "fr");
   const etat = el("p", { class: "petit", role: "status" });

@@ -1,6 +1,7 @@
 # Documents de SUNU ÉDUC
 
 - `cahier-des-charges-2.0.pdf` : cahier des charges complémentaire (4 décembre 2026).
+- `analyse-planete-3.md` : analyse de PLANETE 3.0 (ministère) et adaptations de SUNU ÉDUC.
 
 ## Documents rédigés avec Claude
 
