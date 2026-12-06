@@ -5,10 +5,11 @@
 1. Nouvelle installation : Supabase › SQL Editor › coller `schema.sql` › Run.
 2. Puis chaque fichier de `migrations/`, dans l'ordre des dates.
 
-Installation existante : appliquer seulement les migrations pas encore passées, **dans cet ordre** : `roles_proteges`, `documents`, `assistant`, `planete`, `referentiel`, `bibliotheque`, puis les fichiers de contenu `bibliotheque-1.sql`, `bibliotheque-2.sql`, `bibliotheque-3.sql`. Les appliquer avant de mettre en ligne la nouvelle version de l'application.
+Installation existante : appliquer seulement les migrations pas encore passées, **dans cet ordre** : `roles_proteges`, `documents`, `assistant`, `planete`, `referentiel`, `bibliotheque`, `directeur`, puis les fichiers de contenu `bibliotheque-1.sql`, `bibliotheque-2.sql`, `bibliotheque-3.sql`. Les appliquer avant de mettre en ligne la nouvelle version de l'application.
 
 | Migration | Effet |
 |---|---|
+| `20261206_directeur.sql` | Vue Directeur : table `ecoles` (nom, IEF, code à 6 caractères), inscription des enseignants par code, visa du cahier journal. Le directeur lit seulement des chiffres par classe (appels, taux d'absence, séances, devoirs, moyenne) par des fonctions ; il n'a accès à aucune table des enseignants ni aux noms des élèves. Nommer un directeur : `update public.profiles set role = 'directeur' where id = '<identifiant>';` |
 | `20261205_roles_proteges.sql` | Directeur, Inspecteur et Formateur ne peuvent plus être choisis par l'utilisateur ; l'administrateur les attribue. |
 | `20261205_bibliotheque.sql` | Bibliothèque commune (manuels, fiches modèles, évaluations), texte page par page, lecture seule pour les enseignants. Le contenu se charge ensuite avec les fichiers `bibliotheque-1.sql`, `bibliotheque-2.sql`… fournis à part (pas dans ce dépôt public). |
 | `20261205_referentiel.sql` | Référentiel des programmes (franco-arabe CI–CM2, arabe 4e–Terminale), voir `referentiel/README.md`. |

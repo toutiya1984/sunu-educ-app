@@ -66,6 +66,12 @@ button:disabled{opacity:.55;cursor:default}
 .offre{border:2px solid var(--line);border-radius:16px;padding:16px;background:#fff}.offre.conseil{border-color:var(--green)}
 .prix{font-size:28px;font-weight:700;color:var(--green-d);margin:4px 0}
 .jauge{height:8px;border-radius:4px;background:#e3e9ef;overflow:hidden;margin:4px 0 10px}.jauge i{display:block;height:100%;background:var(--blue)}
+.gros.ecole{background:#123b63;display:flex}.code-ecole{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#f4f8ff}
+.code-ecole small{display:block;color:var(--soft)}.code-ecole .code{font-size:30px;letter-spacing:6px;font-family:ui-monospace,monospace;color:var(--navy)}
+.chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}.chiffres div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.chiffres b{display:block;font-size:24px;color:var(--navy)}.chiffres small{color:var(--soft);font-size:13px}
+.classe-ecole{border-top:1px solid #e3e9ef;padding:10px 0}.classe-ecole dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 8px;font-size:14px}
+.classe-ecole dt{color:var(--soft)}.classe-ecole dd{margin:0}.vise{color:var(--green);font-weight:700;width:22px;text-align:center}.observation{background:#fff6d6;border-radius:8px;padding:4px 8px;margin-top:4px;color:#5a4300}
 .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:2px 9px;background:#fbeadd;color:#7a3d0a}
 .choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .choix button{background:#fff;color:var(--ink);border:1px solid var(--line);font-size:14px;min-height:46px;padding:0 6px}
@@ -175,7 +181,7 @@ const ICONES = {
   livre: "M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z",
   photo: "M4 8h3l2-3h6l2 3h3v11H4zM12 9.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7", profil: "M12 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7",
   quiz: "M6 3h9l4 4v14H6zM9 14l2.5 2.5L16 12", bulle: "M4 5h16v11H9l-5 4z", crayon: "M4 20h4L19 9l-4-4L4 16z",
-  dossier: "M3 6h6l2 2h10v11H3z", etoile: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
+  ecole: "M3 10 12 4l9 6M5 10v10h14V10M10 20v-5h4v5", dossier: "M3 6h6l2 2h10v11H3z", etoile: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
 };
 const icone = (k) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", ICONES[k] || ICONES.etoile); s.append(p); return s; };
 let toastT = 0;
@@ -198,6 +204,11 @@ const ERREURS = {
   document_trop_lourd: "Document trop lourd pour être lu par l’IA (15 Mo au plus).",
   fichier_introuvable: "Un fichier du document est introuvable.",
   reserve_enseignant: "Cet outil est réservé aux enseignants.",
+  reserve_directeur: "Cet espace est réservé au directeur de l’école.",
+  code_inconnu: "Ce code d’école n’existe pas. Vérifiez-le auprès de votre directeur.",
+  hors_ecole: "Cette classe ne fait pas partie de votre école.",
+  periode_invalide: "Période invalide.",
+  ecole_reservee: "Pour rejoindre une école, utilisez son code dans Profil › Mon école.",
   sans_copie: "Pas de connexion Internet. Cette page n’a pas encore été ouverte avec du réseau sur cet appareil.",
 };
 const msgErreur = (e) => ERREURS[e?.erreur] || (navigator.onLine ? "La demande a échoué. Réessayez." : "Pas de connexion Internet.");
@@ -309,7 +320,9 @@ function menu() {
   const m = $("menu"); m.textContent = "";
   const liens = estEleve()
     ? [["#/accueil", "Accueil", "accueil"], ["#/eleve/reviser", "Réviser", "livre"], ["#/eleve/quiz", "Quiz", "quiz"], ["#/profil", "Profil", "profil"]]
-    : [["#/accueil", "Accueil", "accueil"], ["#/classes", "Classes", "classe"], ["#/fiches", "Fiches", "livre"], ["#/corriger", "Corriger", "photo"], ["#/profil", "Profil", "profil"]];
+    : estDirecteur()
+      ? [["#/accueil", "Accueil", "accueil"], ["#/ecole", "École", "ecole"], ["#/classes", "Classes", "classe"], ["#/fiches", "Fiches", "livre"], ["#/profil", "Profil", "profil"]]
+      : [["#/accueil", "Accueil", "accueil"], ["#/classes", "Classes", "classe"], ["#/fiches", "Fiches", "livre"], ["#/corriger", "Corriger", "photo"], ["#/profil", "Profil", "profil"]];
   m.style.setProperty("--n", liens.length);
   const cur = location.hash.split("?")[0];
   liens.forEach(([h, t, i]) => m.append(el("a", { href: h, "aria-current": cur.startsWith(h) ? "page" : null }, icone(i), t)));
@@ -427,6 +440,8 @@ ROUTES.accueil = async () => {
     app.append(el("a", { class: "btn clair large", href: "#/offres", style: "margin-top:6px" }, "Pack examens"));
     return;
   }
+  if (estDirecteur()) app.append(el("a", { class: "gros ecole", href: "#/ecole", style: "margin-bottom:10px" }, el("span", { class: "ic" }, icone("ecole")),
+    el("span", {}, el("b", { text: "Tableau de mon école" }), el("small", { text: "Appels, cahiers journaux à viser, évaluations" }))));
   // Tableau de bord : les actions du jour à une ou deux touches.
   const q = el("input", { id: "qa", type: "search", dir: "auto", placeholder: "Chercher une fiche, une leçon…", "aria-label": "Chercher une fiche" });
   app.append(el("form", { class: "panel recherche", role: "search", onsubmit: (e) => { e.preventDefault(); aller("#/fiches?q=" + encodeURIComponent(q.value.trim())); } },
@@ -1158,7 +1173,8 @@ ROUTES.journal = async ([id], params) => {
       bloc.append(el("div", { class: "ligne", style: "align-items:flex-start;gap:10px" }, fait,
         el("div", { style: "flex:1" }, el("b", { dir: "auto", text: [x.heure, x.discipline, x.titre].filter(Boolean).join(" · ") }),
           x.contenu ? el("p", { class: "petit", dir: "auto", style: "white-space:pre-wrap", text: x.contenu }) : null,
-          x.fiche_id ? el("a", { href: "#/fiche/" + x.fiche_id, class: "petit", text: "Voir la fiche" }) : null),
+          x.fiche_id ? el("a", { href: "#/fiche/" + x.fiche_id, class: "petit", text: "Voir la fiche" }) : null,
+          x.vise_le ? el("p", { class: "petit observation", dir: "auto", text: "Visé par le directeur le " + dateCourte(x.vise_le.slice(0, 10)) + (x.observation ? " : " + x.observation : "") }) : null),
         el("button", { class: "clair mini noprint", "aria-label": "Supprimer " + x.titre, onclick: async () => {
           const { error } = await sb.from("cahier_journal").delete().eq("id", x.id);
           if (error) { toast("Suppression impossible."); return; }
@@ -1168,6 +1184,181 @@ ROUTES.journal = async ([id], params) => {
   });
   if (jours.length) app.append(el("button", { class: "clair noprint", onclick: () => print() }, "PDF / Imprimer le cahier journal"));
 };
+
+// ---------- Vue Directeur : tableau de l'école (chiffres agrégés, jamais les noms des élèves) ----------
+const estDirecteur = () => profil?.role === "directeur";
+/** Appelle une fonction SQL ; lève { erreur } avec le message renvoyé par la base (reserve_directeur, code_inconnu…). */
+async function rpc(nom, args) {
+  const { data, error } = await sb.rpc(nom, args);
+  if (error) throw erreurReseau(error) ? error : { erreur: String(error.message || "").trim(), detail: error };
+  return data;
+}
+const lundiDe = (j) => { const d = new Date(j + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+/** Jours de classe (lundi au vendredi) entre deux dates, sans dépasser aujourd'hui. */
+function joursDeClasse(debut, fin) {
+  const f = fin < aujourdhui() ? fin : aujourdhui(), rentree = anneeScolaire(debut).slice(0, 4) + "-10-01"; let n = 0; // rentrée scolaire début octobre
+  for (let d = new Date((debut > rentree ? debut : rentree) + "T12:00:00"); d.toISOString().slice(0, 10) <= f; d.setDate(d.getDate() + 1)) if (d.getDay() >= 1 && d.getDay() <= 5) n++;
+  return n;
+}
+const PERIODES_ECOLE = { semaine: "Cette semaine", mois: "Ce mois", trimestre: "Ce trimestre", annee: "L’année" };
+function bornesPeriode(k) {
+  const j = aujourdhui();
+  if (k === "semaine") { const l = lundiDe(j), d = new Date(l + "T12:00:00"); d.setDate(d.getDate() + 6); return [l, d.toISOString().slice(0, 10)]; }
+  if (k === "mois") return [j.slice(0, 8) + "01", j];
+  if (k === "annee") { const a = anneeScolaire(j).split("-"); return [a[0] + "-08-01", a[1] + "-07-31"]; }
+  return bornesTrimestre(trimestreDe(j), j);
+}
+const dateCourte = (j) => j ? new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "—";
+const pct = (a, b) => b > 0 ? Math.round((100 * a) / b) + " %" : "—";
+/** Indicateurs d'une classe et signal « à relancer ». */
+function indicateurs(c, jours) {
+  const presences = c.appels * (c.effectif || 0);
+  const ecart = c.derniere_seance ? Math.round((new Date(aujourdhui()) - new Date(c.derniere_seance)) / 864e5) : null;
+  const alertes = [];
+  if (jours >= 3 && c.appels < jours / 2) alertes.push("appel peu tenu");
+  if (jours >= 5 && (ecart === null || ecart > 7)) alertes.push("cahier journal en retard");
+  return { tauxAppel: pct(c.appels, jours), absences: pct(c.absences, presences), retards: pct(c.retards, presences), ecart, alertes };
+}
+function csvEcole(t, jours) {
+  const lignes = [["Enseignant", "Classe", "Niveau", "Effectif", "Appels", "Jours de classe", "Taux d'absence", "Taux de retard", "Séances au cahier journal", "Séances faites", "Séances visées", "Dernière séance", "Disciplines", "Devoirs", "Compositions", "Moyenne /20"]];
+  t.enseignants.forEach((e) => e.classes.forEach((c) => { const i = indicateurs(c, jours);
+    lignes.push([e.nom, c.nom, c.niveau, c.effectif, c.appels, jours, i.absences, i.retards, c.seances, c.seances_faites, c.seances_visees, c.derniere_seance || "", (c.disciplines || []).join(", "), c.devoirs, c.compositions, c.moyenne == null ? "" : fmt(c.moyenne)]); }));
+  const texte = "﻿" + lignes.map((l) => l.map((x) => /[;"\n]/.test(String(x)) ? '"' + String(x).replace(/"/g, '""') + '"' : x).join(";")).join("\r\n");
+  const a = el("a", { href: URL.createObjectURL(new Blob([texte], { type: "text/csv" })), download: "SUNU_EDUC_ecole_" + t.debut + "_" + t.fin + ".csv" });
+  document.body.append(a); a.click(); a.remove();
+}
+
+ROUTES.ecole = async ([sous, id], params) => {
+  if (!estDirecteur()) return aller("#/profil");
+  if (sous === "cahier" && id) return cahierEcole(id, params);
+  const k = PERIODES_ECOLE[params?.get("p")] ? params.get("p") : "semaine";
+  const [debut, fin] = bornesPeriode(k);
+  let r;
+  try { r = await lire("ecole:" + k, () => sb.rpc("tableau_ecole", { p_debut: debut, p_fin: fin })); }
+  catch (e) { app.append(el("div", { class: "panel" }, el("p", { text: msgErreur(e) }))); return; }
+  if (r.error && !/reserve_directeur/.test(r.error.message || "")) { app.append(el("div", { class: "panel" }, el("p", { text: "La Vue Directeur n’est pas encore disponible : la base de données doit être mise à jour (migration 20261206_directeur.sql)." }))); return; }
+  const t = r.data;
+  if (!t?.ecole) return formulaireEcole(); // pas encore d'école
+  const jours = joursDeClasse(debut, fin);
+  const classes = t.enseignants.flatMap((e) => e.classes);
+  const aViser = classes.reduce((s, c) => s + c.seances - c.seances_visees, 0);
+  const appelsTotal = classes.reduce((s, c) => s + c.appels, 0);
+  app.append(el("h1", { text: t.ecole.nom }), el("p", { class: "petit", style: "margin-bottom:10px", text: [t.ecole.ief, "Tableau du directeur"].filter(Boolean).join(" · ") }));
+  // Code à transmettre aux enseignants
+  const message = "Rejoignez « " + t.ecole.nom + " » sur SUNU ÉDUC : Profil › Mon école › code " + t.ecole.code;
+  app.append(el("div", { class: "panel code-ecole" },
+    el("div", {}, el("small", { text: "Code de l’école à donner aux enseignants" }), el("b", { class: "code", text: t.ecole.code })),
+    el("div", { class: "rangee" },
+      el("button", { class: "mini", onclick: async () => { try { if (navigator.share) await navigator.share({ text: message }); else { await navigator.clipboard.writeText(message); toast("Message copié : collez-le dans WhatsApp."); } } catch { /* partage annulé */ } } }, "Partager"),
+      el("button", { class: "clair mini", onclick: async (ev) => {
+        const b = ev.currentTarget; if (!b.dataset.ok) { b.dataset.ok = "1"; b.textContent = "Confirmer : l’ancien code ne marchera plus"; return; }
+        try { await rpc("nouveau_code_ecole"); toast("Nouveau code créé."); rendre(); } catch (e) { toast(msgErreur(e)); } } }, "Nouveau code"))));
+  // Période
+  app.append(el("div", { class: "rangee noprint", role: "tablist", style: "margin:4px 0 10px" }, Object.entries(PERIODES_ECOLE).map(([p, n]) =>
+    el("a", { class: "btn mini " + (p === k ? "" : "clair"), role: "tab", "aria-selected": String(p === k), href: "#/ecole?p=" + p }, n))));
+  app.append(el("div", { class: "chiffres" },
+    el("div", {}, el("b", { text: String(t.enseignants.length) }), el("small", { text: "enseignant(s) inscrit(s)" })),
+    el("div", {}, el("b", { text: String(classes.length) }), el("small", { text: "classe(s)" })),
+    el("div", {}, el("b", { text: pct(appelsTotal, jours * classes.length) }), el("small", { text: "appels tenus (" + jours + " j de classe)" })),
+    el("div", {}, el("b", { text: String(aViser) }), el("small", { text: "séance(s) à viser" }))));
+  if (!t.enseignants.length) app.append(el("div", { class: "panel" }, el("h2", { text: "Aucun enseignant pour le moment" }),
+    el("p", { class: "petit", text: "Donnez le code ci-dessus à vos collègues. Chacun l’entre dans Profil › Mon école. Ils voient alors ce que vous verrez." })));
+  t.enseignants.forEach((e) => {
+    const bloc = el("div", { class: "panel" }, el("div", { class: "rangee", style: "justify-content:space-between" }, el("h2", { text: e.nom }),
+      el("button", { class: "clair mini noprint", "aria-label": "Retirer " + e.nom + " de l’école", onclick: async (ev) => {
+        const b = ev.currentTarget; if (!b.dataset.ok) { b.dataset.ok = "1"; b.textContent = "Toucher encore pour retirer"; return; }
+        try { await rpc("retirer_enseignant", { p_id: e.id }); toast(e.nom + " ne fait plus partie de l’école."); rendre(); } catch (er) { toast(msgErreur(er)); } } }, "Retirer")));
+    if (!e.classes.length) bloc.append(el("p", { class: "petit", text: "Aucune classe créée dans SUNU ÉDUC." }));
+    e.classes.forEach((c) => {
+      const i = indicateurs(c, jours);
+      bloc.append(el("div", { class: "classe-ecole" },
+        el("div", { class: "rangee", style: "justify-content:space-between" }, el("b", { text: [c.nom, c.niveau, c.effectif + " élèves"].filter(Boolean).join(" · ") }),
+          ...i.alertes.map((a) => el("span", { class: "tag", text: a }))),
+        el("dl", {},
+          el("dt", { text: "Appel" }), el("dd", { text: c.appels + " / " + jours + " jours · absences " + i.absences + " · retards " + i.retards }),
+          el("dt", { text: "Cahier journal" }), el("dd", { text: c.seances + " séance(s), " + c.seances_faites + " faite(s), " + c.seances_visees + " visée(s) · dernière : " + dateCourte(c.derniere_seance) }),
+          c.disciplines?.length ? el("dt", { text: "Disciplines" }) : null, c.disciplines?.length ? el("dd", { dir: "auto", text: c.disciplines.join(", ") }) : null,
+          el("dt", { text: "Évaluations" }), el("dd", { text: c.devoirs + " devoir(s) · " + c.compositions + " composition(s) · moyenne " + (c.moyenne == null ? "—" : fmt(c.moyenne) + "/20") })),
+        el("a", { class: "btn clair mini noprint", href: "#/ecole/cahier/" + c.id + "?p=" + k + "&n=" + encodeURIComponent(c.nom + " — " + e.nom) }, c.seances > c.seances_visees ? "Lire et viser le cahier journal" : "Lire le cahier journal")));
+    });
+    app.append(bloc);
+  });
+  app.append(el("p", { class: "petit", style: "margin:4px 2px 10px", text: "Vous voyez des chiffres par classe. Les noms des élèves, des absents et les notes de chacun restent chez l’enseignant." }),
+    el("div", { class: "rangee noprint" }, el("button", { class: "clair", onclick: () => csvEcole(t, jours) }, "Exporter (Excel)"), el("button", { class: "clair", onclick: () => print() }, "PDF / Imprimer")),
+    el("details", { class: "panel noprint", style: "margin-top:12px" }, el("summary", { text: "Modifier le nom de l’école" }), formulaireEcole(t.ecole, true)));
+};
+function formulaireEcole(e, dedans) {
+  const nom = el("input", { id: "en", maxlength: "120", value: e?.nom || profil.ecole || "", placeholder: "Ex. : École franco-arabe de Pikine" });
+  const ief = el("input", { id: "ei", maxlength: "80", value: e?.ief || "", placeholder: "Ex. : IEF de Pikine" });
+  const f = el("form", { class: dedans ? "" : "panel", onsubmit: async (ev) => { ev.preventDefault();
+      if (nom.value.trim().length < 2) { nom.focus(); return; }
+      try { await rpc("creer_ecole", { p_nom: nom.value.trim(), p_ief: ief.value.trim() }); toast(e ? "École renommée." : "École créée. Donnez le code à vos enseignants."); aller("#/ecole"); }
+      catch (er) { toast(msgErreur(er)); } } },
+    dedans ? null : el("h1", { text: "Créer mon école" }),
+    dedans ? null : el("p", { class: "petit", text: "Vous obtiendrez un code à six caractères. Chaque enseignant qui l’entre dans son profil apparaît dans votre tableau." }),
+    el("label", { for: "en", text: "Nom de l’école" }), nom, el("label", { for: "ei", text: "IEF (facultatif)" }), ief,
+    el("button", { class: "vert", style: "margin-top:12px" }, e ? "Enregistrer" : "Créer l’école"));
+  if (!dedans) app.append(f);
+  return f;
+}
+async function cahierEcole(id, params) {
+  const k = PERIODES_ECOLE[params?.get("p")] ? params.get("p") : "semaine";
+  const [debut, fin] = bornesPeriode(k);
+  app.append(el("a", { href: "#/ecole?p=" + k, class: "noprint", text: "← Tableau de l’école" }), el("h1", { style: "margin-top:6px", dir: "auto", text: "Cahier journal — " + (params?.get("n") || "") }),
+    el("p", { class: "petit", style: "margin-bottom:10px", text: PERIODES_ECOLE[k] + " · du " + dateCourte(debut) + " au " + dateCourte(fin) }));
+  let entrees;
+  try { ({ data: entrees } = await lire("ecole-cahier:" + id + ":" + k, () => sb.rpc("cahier_ecole", { p_classe: id, p_debut: debut, p_fin: fin }))); }
+  catch (e) { app.append(el("div", { class: "panel" }, el("p", { text: msgErreur(e) }))); return; }
+  if (!Array.isArray(entrees)) { app.append(el("div", { class: "panel" }, el("p", { text: "Cette classe ne fait pas partie de votre école." }))); return; }
+  if (!entrees.length) { app.append(el("p", { class: "petit", text: "Aucune séance sur cette période." })); return; }
+  const choisis = new Set();
+  const compte = el("span", { class: "petit" });
+  const majCompte = () => { compte.textContent = choisis.size ? choisis.size + " séance(s) choisie(s)" : "Cochez les séances à viser"; };
+  [...new Set(entrees.map((x) => x.jour))].forEach((j) => {
+    const bloc = el("div", { class: "panel" }, el("h2", { text: new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) }));
+    entrees.filter((x) => x.jour === j).forEach((x) => {
+      const c = x.vise_le ? null : el("input", { type: "checkbox", "aria-label": "Viser : " + x.titre, onchange: (ev) => { ev.target.checked ? choisis.add(x.id) : choisis.delete(x.id); majCompte(); } });
+      if (c) { c.checked = true; choisis.add(x.id); }
+      bloc.append(el("div", { class: "ligne", style: "align-items:flex-start;gap:10px" }, c || el("span", { class: "vise", title: "Visé", text: "✓" }),
+        el("div", { style: "flex:1" }, el("b", { dir: "auto", text: [x.heure, x.discipline, x.titre].filter(Boolean).join(" · ") }),
+          x.contenu ? el("p", { class: "petit", dir: "auto", style: "white-space:pre-wrap", text: x.contenu }) : null,
+          el("p", { class: "petit", text: (x.fait ? "Faite" : "Prévue") + (x.vise_le ? " · visée le " + dateCourte(x.vise_le.slice(0, 10)) : "") }),
+          x.observation ? el("p", { class: "petit observation", dir: "auto", text: "Observation : " + x.observation }) : null)));
+    });
+    app.append(bloc);
+  });
+  majCompte();
+  if (!choisis.size) return;
+  const obs = el("textarea", { id: "vo", dir: "auto", maxlength: "500", style: "min-height:70px", placeholder: "Facultatif. Ex. : Bonne progression. Pensez à l’évaluation de fin de semaine." });
+  app.append(el("div", { class: "panel noprint" }, el("h2", { text: "Viser" }), compte,
+    el("label", { for: "vo", text: "Observation pour l’enseignant" }), obs,
+    el("button", { class: "vert", style: "margin-top:10px", onclick: async () => {
+      if (!choisis.size) { toast("Cochez au moins une séance."); return; }
+      try { const n = await rpc("viser_cahier", { p_ids: [...choisis], p_observation: obs.value.trim() }); toast(n + " séance(s) visée(s)."); rendre(); }
+      catch (e) { toast(erreurReseau(e) ? "Il faut du réseau pour viser." : msgErreur(e)); } } }, "Viser la sélection")));
+}
+
+/** Panneau « Mon école » du profil de l'enseignant : rejoindre avec le code, savoir ce que voit le directeur, quitter. */
+function panneauMonEcole() {
+  const zone = el("div", { class: "panel" }, el("h2", { text: "Mon école" }));
+  const voit = el("p", { class: "petit", style: "margin:6px 0 10px", text: "Votre directeur verra, pour chacune de vos classes : le nombre d’appels faits et les taux d’absence, les séances de votre cahier journal (qu’il peut viser), le nombre de devoirs et compositions et la moyenne de la classe. Il ne verra ni les noms de vos élèves, ni les absents, ni les notes de chacun, ni vos fiches et documents." });
+  if (profil.ecole_id) {
+    const nom = el("b", { text: profil.ecole || "Mon école" });
+    zone.append(el("p", {}, "Vous êtes inscrit(e) à ", nom, "."), voit,
+      el("button", { class: "clair", onclick: async (ev) => {
+        const b = ev.currentTarget; if (!b.dataset.ok) { b.dataset.ok = "1"; b.textContent = "Toucher encore pour quitter l’école"; return; }
+        try { await rpc("quitter_ecole"); await chargerProfil(); toast("Vous avez quitté l’école."); rendre(); } catch (e) { toast(msgErreur(e)); } } }, "Quitter l’école"));
+    return zone;
+  }
+  const code = el("input", { id: "ec", maxlength: "8", autocomplete: "off", autocapitalize: "characters", placeholder: "Ex. : K7PX3M", style: "text-transform:uppercase;letter-spacing:3px" });
+  zone.append(el("p", { class: "petit", text: "Votre directeur utilise SUNU ÉDUC ? Entrez le code de l’école qu’il vous a donné." }), voit,
+    el("label", { for: "ec", text: "Code de l’école" }), code,
+    el("button", { style: "margin-top:10px", onclick: async () => {
+      if (code.value.replace(/\s/g, "").length !== 6) { toast("Le code a six caractères."); code.focus(); return; }
+      try { const e = await rpc("rejoindre_ecole", { p_code: code.value }); await chargerProfil(); toast("Bienvenue à « " + e.nom + " »."); rendre(); }
+      catch (e) { toast(erreurReseau(e) ? "Il faut du réseau pour rejoindre une école." : msgErreur(e)); } } }, "Rejoindre l’école"));
+  return zone;
+}
 
 // ---------- Documents (SUNU BIBLIO) : photos de pages et fichiers électroniques ----------
 const CATEGORIES = [["programme", "Programme officiel"], ["guide", "Guide pédagogique"], ["manuel", "Manuel"], ["fiche", "Fiche"], ["sujet", "Sujet d’examen"], ["corrige", "Corrigé"], ["exercice", "Exercices"], ["autre", "Autre"]];
@@ -1586,7 +1777,7 @@ ROUTES.offres = async (_, params) => {
 
 // ---------- Profil ----------
 ROUTES.profil = () => {
-  const nom = el("input", { id: "pn", value: profil.nom || "" }), ecole = el("input", { id: "pe", value: profil.ecole || "" });
+  const nom = el("input", { id: "pn", value: profil.nom || "" }), ecole = el("input", { id: "pe", value: profil.ecole || "", readonly: profil.ecole_id ? "" : null, title: profil.ecole_id ? "Nom donné par votre directeur" : null });
   const role = options(el("select", { id: "pr" }), rolesChoisis(), profil.role), lg = options(el("select", { id: "pl" }), LANGUES, profil.langue || "fr");
   app.append(el("h1", { text: "Mon profil" }), el("div", { class: "panel" },
     el("div", { class: "grille" }, el("div", {}, el("label", { for: "pn", text: "Prénom" }), nom), el("div", {}, el("label", { for: "pe", text: "École" }), ecole), el("div", {}, el("label", { for: "pr", text: "Je suis" }), role), el("div", {}, el("label", { for: "pl", text: "Langue préférée" }), lg)),
@@ -1594,6 +1785,8 @@ ROUTES.profil = () => {
       const { error } = await sb.from("profiles").update({ nom: nom.value.trim().slice(0, 60), ecole: ecole.value.trim().slice(0, 80), role: role.value, langue: lg.value }).eq("id", session.user.id);
       if (error) { toast("Enregistrement impossible."); return; } await chargerProfil(); toast("Profil enregistré."); aller("#/accueil");
     } }, "Enregistrer")),
+    profil.role === "enseignant" ? panneauMonEcole() : null,
+    estDirecteur() ? el("a", { class: "panel", href: "#/ecole", style: "display:block;color:inherit" }, el("b", { text: "Mon école ›" }), el("p", { class: "petit", text: "Code de l’école, tableau des classes, visa des cahiers journaux." })) : null,
     (() => { const m1 = el("input", { id: "nm", type: "password", autocomplete: "new-password", placeholder: "6 caractères au moins" });
       return el("div", { class: "panel" }, el("h2", { text: "Mon mot de passe" }), el("label", { for: "nm", text: "Nouveau mot de passe" }), m1,
         el("button", { class: "clair", style: "margin-top:10px", onclick: async () => {
