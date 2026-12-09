@@ -1,0 +1,30 @@
+name: Tests du moteur pédagogique
+on:
+  push:
+    paths:
+      - 'engine/**'
+      - '.github/workflows/engine-tests.yml'
+  pull_request:
+    paths:
+      - 'engine/**'
+      - '.github/workflows/engine-tests.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      SUNU_ENABLE_PAID_API: 'no'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Installer les dépendances documentaires
+        run: python -m pip install -r engine/requirements-documents.txt
+      - name: Vérifier la syntaxe Python
+        run: python -m compileall -q engine
+      - name: Tests sans API payante
+        run: python -m unittest discover -s engine -v

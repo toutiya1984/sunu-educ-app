@@ -7,8 +7,9 @@
 <meta name="description" content="La plateforme des enseignants du Sénégal : fiches de leçon, correction des copies par photo, appel et notes.">
 <meta name="theme-color" content="#123b63">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SUNU ÉDUC">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -23,8 +24,8 @@ a{color:var(--blue);text-decoration:none}
 h1{font-size:24px;line-height:1.2;margin:0 0 4px}h2{font-size:19px;margin:0 0 8px}h3{font-size:16px;margin:0 0 6px}
 .wrap{max-width:980px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-left,0px)) 24px}
 .top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:10px;background:#fff;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px}
-.brand{flex:1;font-size:22px;font-weight:700;color:var(--navy)}.brand span{color:#c62828}
-.hors{font-size:13px;font-weight:700;background:#fff4d2;color:#7a5200;border-radius:20px;padding:3px 10px}
+.brand{flex:1;font-size:22px;font-weight:700;color:var(--navy);white-space:nowrap}.brand span{color:#c62828}
+.hors{font-size:12px;line-height:1.25;text-align:center;font-weight:700;background:#fff4d2;color:#7a5200;border-radius:20px;padding:3px 10px}
 .avatar,.rond{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;flex:none}
 .avatar{background:var(--blue);color:#fff;font-weight:700;font-size:18px}
 .rond{background:#fff;border:1px solid var(--line);padding:0;cursor:pointer}
@@ -36,6 +37,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.1;stroke
 label{display:block;font-weight:700;font-size:15px;margin:10px 0 5px}
 input,select,textarea{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
 textarea{min-height:120px;resize:vertical;line-height:1.6}
+input[type=checkbox],input[type=radio]{width:22px;height:22px;flex:none;padding:0;margin:0}
 button,.btn{font:inherit;font-weight:700;font-size:16px;border:0;border-radius:12px;padding:0 18px;min-height:48px;background:var(--blue);color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 button:disabled{opacity:.55;cursor:default}
 .vert{background:var(--green)}.clair{background:#fff;color:var(--ink);border:1px solid var(--line)}.mini{min-height:38px;font-size:14px;padding:0 12px}
@@ -44,8 +46,10 @@ button:disabled{opacity:.55;cursor:default}
 .grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
 .gros{display:flex;align-items:center;gap:14px;width:100%;background:var(--green);color:#fff;border-radius:16px;padding:16px 18px;text-align:start;min-height:80px;margin-bottom:12px}
 .gros .ic{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.18);display:grid;place-items:center;flex:none}
+.gros.bleu{background:var(--blue)}.actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 10px}
+.recherche{display:flex;gap:8px;align-items:center;padding:10px}.recherche button{flex:none}
 .gros b{display:block;font-size:18px}.gros small{font-size:14px;color:#e6f2ea;font-weight:400}
-.tuiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px;margin-bottom:12px}
 .tuile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:88px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;font-weight:600;text-align:center;padding:8px 4px}
 .tuile svg{stroke:var(--c,var(--blue))}
 .ligne{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #e3e9ef}
@@ -53,16 +57,29 @@ button:disabled{opacity:.55;cursor:default}
 .note{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:#e1f0e7;border:2px solid var(--green);border-radius:16px;padding:12px 16px;margin:10px 0}
 .note b{font-size:44px;line-height:1;color:var(--green-d)}
 .sortie{white-space:pre-wrap;overflow-wrap:anywhere;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;line-height:1.6}
-.miniatures{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.miniatures img{width:84px;height:112px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.miniatures{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.fichier{width:84px;height:112px;border-radius:8px;border:1px solid var(--line);background:#f4f8ff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;text-align:center;overflow:hidden}.fichier small{font-size:11px;overflow-wrap:anywhere}
+.msg{scroll-margin-top:80px;border-radius:14px;padding:10px 12px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}.msg.moi{background:#e3ecfb;margin-inline-start:12%}.msg.ia{background:#fff;border:1px solid var(--line);margin-inline-end:4%}
+.sources{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding-top:6px;border-top:1px solid #e3e9ef;font-size:14px;white-space:normal}
+.puces{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:4px}.puces button{white-space:nowrap;flex:none}
+.programme{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow-y:auto;margin-top:10px}.lecon{background:#fff;color:var(--ink);border:1px solid var(--line);text-align:start;font-weight:400;min-height:auto;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.lecon small{color:var(--soft);font-size:12px}.lecon.maintenant{border-color:var(--green);background:#eef8f1}.lecon.choisie{outline:3px solid var(--blue)}
+.retirer{position:absolute;top:-6px;right:-6px;min-height:26px;width:26px;padding:0;border-radius:13px;background:var(--red);font-size:16px}.miniatures img{width:84px;height:112px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .offre{border:2px solid var(--line);border-radius:16px;padding:16px;background:#fff}.offre.conseil{border-color:var(--green)}
 .prix{font-size:28px;font-weight:700;color:var(--green-d);margin:4px 0}
 .jauge{height:8px;border-radius:4px;background:#e3e9ef;overflow:hidden;margin:4px 0 10px}.jauge i{display:block;height:100%;background:var(--blue)}
+.gros.ecole{background:#123b63;display:flex}.code-ecole{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;background:#f4f8ff}
+.code-ecole small{display:block;color:var(--soft)}.code-ecole .code{font-size:30px;letter-spacing:6px;font-family:ui-monospace,monospace;color:var(--navy)}
+.chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-bottom:12px}.chiffres div{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.chiffres b{display:block;font-size:24px;color:var(--navy)}.chiffres small{color:var(--soft);font-size:13px}
+.classe-ecole{border-top:1px solid #e3e9ef;padding:10px 0}.classe-ecole dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 8px;font-size:14px}
+.classe-ecole dt{color:var(--soft)}.classe-ecole dd{margin:0}.vise{color:var(--green);font-weight:700;width:22px;text-align:center}.observation{background:#fff6d6;border-radius:8px;padding:4px 8px;margin-top:4px;color:#5a4300}
 .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:2px 9px;background:#fbeadd;color:#7a3d0a}
 .choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .choix button{background:#fff;color:var(--ink);border:1px solid var(--line);font-size:14px;min-height:46px;padding:0 6px}
 .choix button[aria-pressed=true]{border:2px solid var(--blue);background:#e3ecfb;color:var(--navy)}
 .absents{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}
 .absents button{background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600;font-size:15px}
+.absents button[data-etat=retard]{background:#fff3cd;color:#7a5200;border-color:#d9a400}
+.absents button[data-etat=retard]::after{content:" ⏱"}
 .absents button[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red);text-decoration:line-through}
 .tableau{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:start;padding:8px;border-bottom:1px solid #e3e9ef}th{color:var(--soft);font-size:13px}
 td input{width:70px;padding:6px}
@@ -129,6 +146,7 @@ table.demarche td:last-child{width:30%}
   <a class="avatar" id="avatar" href="#/profil" aria-label="Mon profil">?</a>
 </header>
 <div class="drapeau" aria-hidden="true"><i></i><i></i><i></i></div>
+<datalist id="disciplines"></datalist>
 <main id="app" class="wrap" tabindex="-1"><p class="petit">Chargement…</p></main>
 <nav class="menu" id="menu" hidden aria-label="Menu principal"></nav>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -163,7 +181,7 @@ const ICONES = {
   livre: "M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z",
   photo: "M4 8h3l2-3h6l2 3h3v11H4zM12 9.5a3.5 3.5 0 1 1 0 7a3.5 3.5 0 1 1 0-7", profil: "M12 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8M4 21c0-4.5 3.5-7 8-7s8 2.5 8 7",
   quiz: "M6 3h9l4 4v14H6zM9 14l2.5 2.5L16 12", bulle: "M4 5h16v11H9l-5 4z", crayon: "M4 20h4L19 9l-4-4L4 16z",
-  etoile: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
+  ecole: "M3 10 12 4l9 6M5 10v10h14V10M10 20v-5h4v5", dossier: "M3 6h6l2 2h10v11H3z", etoile: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
 };
 const icone = (k) => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); const p = document.createElementNS("http://www.w3.org/2000/svg", "path"); p.setAttribute("d", ICONES[k] || ICONES.etoile); s.append(p); return s; };
 let toastT = 0;
@@ -181,6 +199,17 @@ const ERREURS = {
   reponse_illisible: "La réponse de l’IA n’était pas exploitable. Réessayez.",
   echec_ia: "L’IA n’a pas pu répondre. Réessayez dans un moment.",
   paydunya: "Le paiement n’a pas pu démarrer. Réessayez plus tard.",
+  document_inconnu: "Document introuvable.",
+  format_non_lisible: "L’IA lit seulement les photos et les PDF.",
+  document_trop_lourd: "Document trop lourd pour être lu par l’IA (15 Mo au plus).",
+  fichier_introuvable: "Un fichier du document est introuvable.",
+  reserve_enseignant: "Cet outil est réservé aux enseignants.",
+  reserve_directeur: "Cet espace est réservé au directeur de l’école.",
+  code_inconnu: "Ce code d’école n’existe pas. Vérifiez-le auprès de votre directeur.",
+  hors_ecole: "Cette classe ne fait pas partie de votre école.",
+  periode_invalide: "Période invalide.",
+  ecole_reservee: "Pour rejoindre une école, utilisez son code dans Profil › Mon école.",
+  sans_copie: "Pas de connexion Internet. Cette page n’a pas encore été ouverte avec du réseau sur cet appareil.",
 };
 const msgErreur = (e) => ERREURS[e?.erreur] || (navigator.onLine ? "La demande a échoué. Réessayez." : "Pas de connexion Internet.");
 
@@ -191,13 +220,87 @@ async function serveur(nom, corps) {
   return data;
 }
 
+// ---------- Hors connexion : copies locales et modifications en attente ----------
+// Les pages déjà ouvertes avec du réseau restent consultables sans réseau (copie locale).
+// L'appel, les notes et la liste des élèves s'enregistrent sans réseau : ils sont envoyés au retour du réseau.
+const CLE_COPIE = "sunu-copie:", CLE_ATTENTE = "sunu-attente";
+const lireLocal = (k, defaut) => { try { const v = localStorage.getItem(k); return v == null ? defaut : JSON.parse(v); } catch { return defaut; } };
+const ecrireLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* stockage plein ou bloqué */ } };
+const erreurReseau = (e) => !navigator.onLine || /fetch|network|réseau|load failed|timeout/i.test(String(e?.message || e || ""));
+const cleCopie = (cle) => CLE_COPIE + (session?.user?.id || "-") + ":" + cle;
+/** Modifie la copie locale d'une lecture (pour que l'écran reste juste sans réseau). */
+function majCopie(cle, fn) { const k = cleCopie(cle); const v = lireLocal(k, undefined); if (v !== undefined) ecrireLocal(k, fn(v)); }
+/** Lit dans Supabase et garde une copie ; sans réseau, renvoie la dernière copie (ou `defaut`). */
+async function lire(cle, requete, defaut) {
+  const k = cleCopie(cle);
+  let echec;
+  try {
+    const r = await requete();
+    if (!r.error) { ecrireLocal(k, r.data ?? null); return r; }
+    if (!erreurReseau(r.error)) return r;
+    echec = r.error;
+  } catch (e) { if (!erreurReseau(e)) throw e; echec = e; }
+  const copie = lireLocal(k, undefined);
+  if (copie !== undefined) return { data: copie, error: null, copie: true };
+  if (defaut !== undefined) return { data: defaut, error: null, copie: true };
+  throw { erreur: "sans_copie", detail: echec };
+}
+function executer(op) {
+  let q = op.type === "delete" ? sb.from(op.table).delete() : op.type === "update" ? sb.from(op.table).update(op.valeurs) : sb.from(op.table).upsert(op.valeurs);
+  for (const [c, v] of Object.entries(op.filtre || {})) q = q.eq(c, v);
+  return q;
+}
+/** Écrit dans Supabase ; sans réseau, garde l'opération et l'enverra au retour du réseau. */
+async function ecrire(op) {
+  if (navigator.onLine) {
+    try { const r = await executer(op); if (!r.error || !erreurReseau(r.error)) return r; }
+    catch (e) { if (!erreurReseau(e)) throw e; }
+  }
+  const file = lireLocal(CLE_ATTENTE, []).filter((x) => !(op.cle && x.cle === op.cle && x.uid === session.user.id)); // la dernière valeur l'emporte
+  file.push({ ...op, id: Date.now() + "-" + Math.random().toString(36).slice(2), uid: session.user.id });
+  ecrireLocal(CLE_ATTENTE, file); indiquerReseau();
+  return { data: null, error: null, attente: true };
+}
+const enAttente = () => session ? lireLocal(CLE_ATTENTE, []).filter((x) => x.uid === session.user.id).length : 0;
+let envoiEnCours = false;
+/** Envoie les modifications faites sans réseau, dans l'ordre. */
+async function synchroniser() {
+  if (envoiEnCours || !session || !navigator.onLine || !enAttente()) return;
+  envoiEnCours = true; indiquerReseau();
+  const faits = new Set(); let envoyes = 0, refuses = 0;
+  try {
+    for (const op of lireLocal(CLE_ATTENTE, []).filter((x) => x.uid === session.user.id)) {
+      let r; try { r = await executer(op); } catch (e) { r = { error: e }; }
+      if (r.error && erreurReseau(r.error)) break; // réseau perdu : on réessaiera
+      faits.add(op.id); if (r.error) { refuses++; console.error("Refusé par le serveur", op, r.error); } else envoyes++;
+    }
+  } finally {
+    ecrireLocal(CLE_ATTENTE, lireLocal(CLE_ATTENTE, []).filter((x) => !faits.has(x.id)));
+    envoiEnCours = false; indiquerReseau();
+  }
+  if (refuses) toast(refuses + " modification(s) faite(s) sans réseau ont été refusées par le serveur.");
+  else if (envoyes) toast("Modifications faites sans réseau envoyées (" + envoyes + ").");
+}
+function indiquerReseau() {
+  const n = enAttente(), h = $("hors");
+  h.hidden = navigator.onLine && !n;
+  h.textContent = (navigator.onLine ? (envoiEnCours ? "Envoi…" : "") : "Hors ligne") + (n ? (navigator.onLine && !envoiEnCours ? "" : " · ") + n + " en attente" : "");
+}
+
 // ---------- Référentiel ----------
 const NIVEAUX = ["CI", "CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2nde", "1re", "Terminale", "Préscolaire", "Daara"];
+/** Disciplines telles que PLANETE les organise : domaines de l'élémentaire (CEB), puis disciplines et matières du moyen-secondaire. */
+const DISCIPLINES = ["Langue et communication (LC)", "Mathématiques", "ESVS (Éducation à la science et à la vie sociale)", "EPSA (Éducation physique, sportive et artistique)",
+  "Arabe", "Anglais", "Coran", "Éducation religieuse", "Français — récitation", "Français — rédaction", "Français — orthographe", "Français — texte suivi de questions",
+  "Arabe — dissertation", "Arabe — texte suivi de questions", "Arabe — rédaction", "Histoire-géographie", "SVT", "Sciences physiques (PC)", "Éducation civique",
+  "Espagnol", "Portugais", "Allemand", "Philosophie", "EPS"];
 const UNIVERS = ["Francophone", "Franco-arabe public", "Franco-arabe privé", "Arabe classique", "Daara"];
 const LANGUES = [["fr", "Français"], ["ar", "العربية"], ["wo", "Wolof"], ["en", "English"]];
 const PARTIES = ["Fiche de préparation — التحضير", "Contenu de la leçon — الدرس", "Application — التطبيق", "Consolidation — التثبيت", "Évaluation — التقويم", "Correction — التصحيح", "Résumé — الخلاصة", "Devoir — الواجب"];
 const QUOTAS = { pilote: { fiche: 30, correction: 100 }, decouverte: { fiche: 3, correction: 10 }, pro: { fiche: 20, correction: 50 }, ecole: { fiche: 20, correction: 50 }, examens: { fiche: 0, correction: 0 } };
 const ROLES = { enseignant: "Enseignant(e)", directeur: "Directeur", inspecteur: "Inspecteur", formateur: "Formateur", eleve: "Élève", parent: "Parent" };
+/** Rôles que chacun peut choisir ; Directeur, Inspecteur et Formateur sont attribués par l'administrateur. */
+const rolesChoisis = () => Object.entries(ROLES).filter(([k]) => ["enseignant", "eleve", "parent"].includes(k) || k === profil?.role);
 const options = (sel, liste, val) => { liste.forEach((o) => { const [v, t] = Array.isArray(o) ? o : [o, o]; sel.append(el("option", { value: v, text: t })); }); if (val) sel.value = val; return sel; };
 
 // ---------- État ----------
@@ -205,7 +308,8 @@ let session = null, profil = null, ficheCourante = null, lot = [];
 const estEleve = () => profil && (profil.role === "eleve" || profil.role === "parent");
 function planActif() { if (PILOTE) return "pilote"; if (!profil || profil.plan === "decouverte") return "decouverte"; return profil.plan_expire && new Date(profil.plan_expire) > new Date() ? profil.plan : "decouverte"; }
 async function chargerProfil() {
-  const { data } = await sb.from("profiles").select("*").eq("id", session.user.id).single();
+  let data = null;
+  try { ({ data } = await lire("profil", () => sb.from("profiles").select("*").eq("id", session.user.id).single())); } catch { /* sans réseau ni copie */ }
   profil = data || { role: "enseignant", plan: "decouverte", nom: "" };
 }
 
@@ -216,7 +320,9 @@ function menu() {
   const m = $("menu"); m.textContent = "";
   const liens = estEleve()
     ? [["#/accueil", "Accueil", "accueil"], ["#/eleve/reviser", "Réviser", "livre"], ["#/eleve/quiz", "Quiz", "quiz"], ["#/profil", "Profil", "profil"]]
-    : [["#/accueil", "Accueil", "accueil"], ["#/classes", "Classes", "classe"], ["#/fiches", "Fiches", "livre"], ["#/corriger", "Corriger", "photo"], ["#/profil", "Profil", "profil"]];
+    : estDirecteur()
+      ? [["#/accueil", "Accueil", "accueil"], ["#/ecole", "École", "ecole"], ["#/classes", "Classes", "classe"], ["#/fiches", "Fiches", "livre"], ["#/profil", "Profil", "profil"]]
+      : [["#/accueil", "Accueil", "accueil"], ["#/classes", "Classes", "classe"], ["#/fiches", "Fiches", "livre"], ["#/corriger", "Corriger", "photo"], ["#/profil", "Profil", "profil"]];
   m.style.setProperty("--n", liens.length);
   const cur = location.hash.split("?")[0];
   liens.forEach(([h, t, i]) => m.append(el("a", { href: h, "aria-current": cur.startsWith(h) ? "page" : null }, icone(i), t)));
@@ -308,7 +414,7 @@ ROUTES.bienvenue = () => {
   const nom = el("input", { id: "nom", value: profil.nom || "", autocomplete: "given-name" });
   let role = profil.role || "enseignant";
   const choix = el("div", { class: "choix" });
-  Object.entries(ROLES).forEach(([k, t]) => {
+  rolesChoisis().forEach(([k, t]) => {
     const b = el("button", { type: "button", "aria-pressed": String(k === role), text: t, onclick: () => { role = k; [...choix.children].forEach((x) => x.setAttribute("aria-pressed", String(x === b))); } });
     choix.append(b);
   });
@@ -334,22 +440,125 @@ ROUTES.accueil = async () => {
     app.append(el("a", { class: "btn clair large", href: "#/offres", style: "margin-top:6px" }, "Pack examens"));
     return;
   }
-  app.append(el("a", { class: "gros", href: "#/corriger" }, el("span", { class: "ic" }, icone("photo")), el("span", {}, el("b", { text: "Corriger une copie" }), el("small", { text: "Une photo, la correction et la note" }))));
-  const titre = el("input", { id: "titre", dir: "auto", placeholder: "Ex. : Les fractions, سورة الفيل" });
-  const niveau = options(el("select", { id: "niv" }), NIVEAUX, "CE2");
-  const univers = options(el("select", { id: "univ" }), UNIVERS, "Franco-arabe public");
-  const discipline = el("input", { id: "disc", dir: "auto", placeholder: "Ex. : Mathématiques, Coran" });
-  const langue = options(el("select", { id: "lg" }), LANGUES, profil.langue || "fr");
-  const duree = options(el("select", { id: "duree" }), [["30", "30 mn"], ["45", "45 mn"], ["60", "1 h"]], "30");
-  app.append(el("form", { class: "panel", onsubmit: (e) => { e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; } preparer({ titre: titre.value.trim(), niveau: niveau.value, univers: univers.value, discipline: discipline.value.trim(), langue: langue.value, duree: duree.value }); } },
-    el("h2", { text: "Préparer une leçon" }),
-    el("label", { for: "titre", text: "Titre de la leçon" }), titre,
-    el("div", { class: "grille" }, el("div", {}, el("label", { for: "niv", text: "Classe" }), niveau), el("div", {}, el("label", { for: "univ", text: "Univers" }), univers), el("div", {}, el("label", { for: "disc", text: "Discipline" }), discipline), el("div", {}, el("label", { for: "lg", text: "Langue" }), langue), el("div", {}, el("label", { for: "duree", text: "Durée" }), duree)),
-    el("button", { class: "large", style: "margin-top:14px" }, "Préparer ma fiche avec l’IA")));
+  if (estDirecteur()) app.append(el("a", { class: "gros ecole", href: "#/ecole", style: "margin-bottom:10px" }, el("span", { class: "ic" }, icone("ecole")),
+    el("span", {}, el("b", { text: "Tableau de mon école" }), el("small", { text: "Appels, cahiers journaux à viser, évaluations" }))));
+  // Tableau de bord : les actions du jour à une ou deux touches.
+  const q = el("input", { id: "qa", type: "search", dir: "auto", placeholder: "Chercher une fiche, une leçon…", "aria-label": "Chercher une fiche" });
+  app.append(el("form", { class: "panel recherche", role: "search", onsubmit: (e) => { e.preventDefault(); aller("#/fiches?q=" + encodeURIComponent(q.value.trim())); } },
+    q, el("button", { class: "mini", "aria-label": "Chercher" }, "Chercher")));
+  app.append(el("div", { class: "actions" },
+    el("a", { class: "gros", href: "#/creer" }, el("span", { class: "ic" }, icone("crayon")), el("span", {}, el("b", { text: "Préparer une leçon" }), el("small", { text: "Fiche CEB ou مذكرة, avec l’IA" }))),
+    el("a", { class: "gros bleu", href: "#/corriger" }, el("span", { class: "ic" }, icone("photo")), el("span", {}, el("b", { text: "Corriger une copie" }), el("small", { text: "Une photo, la correction et la note" })))));
   app.append(el("div", { class: "tuiles" },
     el("a", { class: "tuile", href: "#/classes", style: "--c:#1a5fd6" }, icone("classe"), "Appel et notes"),
     el("a", { class: "tuile", href: "#/fiches", style: "--c:#16834b" }, icone("livre"), "Mes fiches"),
+    el("a", { class: "tuile", href: "#/assistant", style: "--c:#0b7285" }, icone("bulle"), "Assistant"),
+    el("a", { class: "tuile", href: "#/documents", style: "--c:#8a2b8f" }, icone("dossier"), "Documents"),
     el("a", { class: "tuile", href: "#/offres", style: "--c:#b85c12" }, icone("etoile"), PILOTE ? "Mon compteur" : "Mon offre")));
+  // Aujourd'hui : faire l'appel de chaque classe ; reprendre les dernières fiches.
+  const jour = el("div", { class: "panel" }, el("h2", { text: "Aujourd’hui" }), el("p", { class: "petit", text: "Chargement…" }));
+  const recentes = el("div", { class: "panel" }, el("h2", { text: "Dernières fiches" }), el("p", { class: "petit", text: "Chargement…" }));
+  app.append(jour, recentes);
+  try {
+    const { data: classes } = await lire("classes", () => sb.from("classes").select("id,nom,niveau,eleves").order("nom"));
+    jour.lastChild.remove();
+    if (!classes?.length) jour.append(el("p", { class: "petit" }, "Aucune classe. ", el("a", { href: "#/classes", text: "Créer ma première classe" })));
+    else classes.forEach((c) => jour.append(el("a", { class: "ligne", href: "#/classe/" + c.id, style: "color:inherit" }, el("b", { text: c.nom }), el("span", { class: "petit", text: "Faire l’appel ›" }))));
+  } catch (e) { jour.lastChild.textContent = msgErreur(e); }
+  try {
+    const { data: fiches } = await lire("fiches-recentes", () => sb.from("fiches").select("id,titre,niveau,discipline").eq("auteur", session.user.id).order("updated_at", { ascending: false }).limit(3));
+    recentes.lastChild.remove();
+    if (!fiches?.length) recentes.append(el("p", { class: "petit" }, "Aucune fiche enregistrée. ", el("a", { href: "#/creer", text: "Préparer ma première leçon" })));
+    else fiches.forEach((f) => recentes.append(el("a", { class: "ligne", href: "#/fiche/" + f.id, style: "color:inherit" }, el("b", { dir: "auto", text: f.titre }), el("span", { class: "petit", text: [f.niveau, f.discipline].filter(Boolean).join(" · ") }))));
+  } catch (e) { recentes.lastChild.textContent = msgErreur(e); }
+};
+
+// ---------- Programme (référentiel) : choisir sa leçon dans la progression ----------
+const NOMS_MOIS = { 1: "janvier", 2: "février", 3: "mars", 4: "avril", 5: "mai", 6: "juin", 7: "juillet", 8: "août", 9: "septembre", 10: "octobre", 11: "novembre", 12: "décembre" };
+const moisActuel = () => +aujourdhui().slice(5, 7);
+const lireProgramme = (niveau) => lire("referentiel:" + niveau, () => sb.from("referentiel").select("id,cycle,univers,niveau,discipline,mois,ordre,axe,contenu,objectif,statut").eq("niveau", niveau).order("discipline").order("ordre"), []);
+/** Texte transmis à l'IA pour que la fiche suive la progression. */
+const texteProgramme = (x) => [x.niveau + " — " + x.discipline + " — " + NOMS_MOIS[x.mois], x.axe && "المحور: " + x.axe, x.contenu, x.objectif && "الهدف: " + x.objectif].filter(Boolean).join("\n");
+/**
+ * Bloc « Programme » : liste des leçons d'un niveau, par discipline, mois en cours en évidence.
+ * choisir(x) est appelé quand l'enseignant touche une leçon.
+ */
+function blocProgramme(niveauDe, choisir) {
+  const zone = el("div", { class: "panel" }), disc = el("select", { id: "pdisc", "aria-label": "Discipline du programme" }), liste = el("div", { class: "programme" });
+  let lignes = [];
+  async function charger() {
+    zone.textContent = "";
+    zone.append(el("div", { class: "rangee", style: "justify-content:space-between" }, el("h2", { text: "Choisir dans le programme" }), el("span", { class: "tag", text: "À valider" })));
+    let data = [];
+    try { ({ data } = await lireProgramme(niveauDe())); } catch (e) { zone.append(el("p", { class: "petit", text: msgErreur(e) })); return; }
+    lignes = data || [];
+    if (!lignes.length) { zone.append(el("p", { class: "petit", text: "Pas encore de programme pour " + niveauDe() + " dans SUNU ÉDUC." })); return; }
+    const discs = [...new Set(lignes.map((x) => x.discipline))];
+    disc.textContent = ""; discs.forEach((d) => disc.append(el("option", { value: d, text: d })));
+    zone.append(el("p", { class: "petit", text: "Progression transcrite des documents des enseignants, en attente de validation par un inspecteur." }), disc, liste);
+    dessiner();
+  }
+  function dessiner() {
+    liste.textContent = "";
+    const m = moisActuel();
+    lignes.filter((x) => x.discipline === disc.value).forEach((x) => {
+      const b = el("button", { type: "button", class: "lecon" + (x.mois === m ? " maintenant" : ""), dir: "auto", onclick: () => { liste.querySelectorAll(".choisie").forEach((y) => y.classList.remove("choisie")); b.classList.add("choisie"); choisir(x); } },
+        el("small", { text: NOMS_MOIS[x.mois] + (x.mois === m ? " · ce mois-ci" : "") + (x.axe ? " · " + x.axe : "") }), el("span", { text: x.contenu.split("\n").slice(0, 3).join(" · ") }));
+      liste.append(b);
+    });
+    liste.querySelector(".maintenant")?.scrollIntoView?.({ block: "nearest" });
+  }
+  disc.addEventListener("change", dessiner);
+  charger();
+  return { zone, recharger: charger };
+}
+
+ROUTES.programme = async (_, params) => {
+  if (estEleve()) return aller("#/accueil");
+  const niveau = options(el("select", { id: "prn" }), NIVEAUX, params?.get("niveau") || profil.niveau || "CE2");
+  app.append(el("a", { href: "#/creer", class: "noprint", text: "← Préparer une leçon" }), el("h1", { style: "margin-top:6px", text: "Programme" }),
+    el("div", { class: "panel" }, el("label", { for: "prn", text: "Classe" }), niveau));
+  const bloc = blocProgramme(() => niveau.value, (x) => aller("#/creer?ref=" + x.id + "&niveau=" + encodeURIComponent(x.niveau)));
+  niveau.addEventListener("change", bloc.recharger);
+  app.append(bloc.zone);
+};
+
+// ---------- Créer : préparer une leçon ----------
+ROUTES.creer = (_, params) => {
+  if (estEleve()) return aller("#/accueil");
+  let programme = ""; // extrait du programme choisi, transmis à l'IA
+  const docChoisi = params?.get("doc") || "", ressourceChoisie = params?.get("ressource") || "";
+  const avecDocs = el("input", { type: "checkbox", id: "avd", checked: true });
+  const titre = el("input", { id: "titre", dir: "auto", placeholder: "Ex. : Les fractions, سورة الفيل" });
+  const niveau = options(el("select", { id: "niv" }), NIVEAUX, params?.get("niveau") || profil.niveau || "CE2");
+  const univers = options(el("select", { id: "univ" }), UNIVERS, profil.univers || "Franco-arabe public");
+  const discipline = el("input", { id: "disc", dir: "auto", list: "disciplines", placeholder: "Ex. : Mathématiques, Coran" });
+  const langue = options(el("select", { id: "lg" }), LANGUES, profil.langue || "fr");
+  const duree = options(el("select", { id: "duree" }), [["30", "30 mn"], ["45", "45 mn"], ["60", "1 h"]], "30");
+  app.append(el("a", { href: "#/accueil", class: "noprint", text: "← Accueil" }), el("form", { class: "panel", style: "margin-top:8px", onsubmit: (e) => { e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; }
+    if (!navigator.onLine) { toast("Il faut du réseau pour préparer une fiche avec l’IA."); return; }
+    preparer({ titre: titre.value.trim(), niveau: niveau.value, univers: univers.value, discipline: discipline.value.trim(), langue: langue.value, duree: duree.value, avec_documents: avecDocs.checked, documents: docChoisi ? [docChoisi] : [], ressources: ressourceChoisie ? [ressourceChoisie] : [], programme }); } },
+    el("h1", { text: "Préparer une leçon" }),
+    el("label", { for: "titre", text: "Titre de la leçon" }), titre,
+    el("div", { class: "grille" }, el("div", {}, el("label", { for: "niv", text: "Classe" }), niveau), el("div", {}, el("label", { for: "univ", text: "Univers" }), univers), el("div", {}, el("label", { for: "disc", text: "Discipline" }), discipline), el("div", {}, el("label", { for: "lg", text: "Langue" }), langue), el("div", {}, el("label", { for: "duree", text: "Durée" }), duree)),
+    el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400;margin-top:14px" }, avecDocs, ressourceChoisie ? "S’appuyer sur la ressource de la bibliothèque" : docChoisi ? "S’appuyer sur le document choisi" : "S’appuyer sur mes documents, ceux de mes collègues et la bibliothèque"),
+    el("button", { class: "large", style: "margin-top:14px" }, "Préparer ma fiche avec l’IA")));
+  // Choisir la leçon dans le programme : le titre, la discipline et l'extrait du programme sont repris.
+  const choix = el("p", { class: "petit", style: "margin-top:8px", hidden: true });
+  app.querySelector("form").append(choix);
+  const prendre = (x) => {
+    titre.value = x.contenu.split("\n")[0].replace(/^(القراءة|التعبير|القواعد)\s*:\s*/, "").slice(0, 140);
+    discipline.value = x.discipline; programme = texteProgramme(x);
+    if (x.univers === "franco-arabe" && !/arabe/i.test(univers.value)) univers.value = "Franco-arabe public";
+    if (/[\u0600-\u06FF]/.test(x.contenu)) langue.value = "ar";
+    choix.hidden = false; choix.textContent = "Leçon du programme : " + x.niveau + " · " + x.discipline + " · " + NOMS_MOIS[x.mois];
+    titre.scrollIntoView({ block: "center" }); toast("Leçon choisie dans le programme.");
+  };
+  const bloc = blocProgramme(() => niveau.value, prendre);
+  niveau.addEventListener("change", () => { programme = ""; choix.hidden = true; bloc.recharger(); });
+  app.append(bloc.zone, el("a", { class: "petit", href: "#/programme?niveau=" + encodeURIComponent(niveau.value), text: "Voir tout le programme de la classe ›" }));
+  if (params?.get("ref")) lireProgramme(niveau.value).then(({ data }) => { const x = (data || []).find((y) => String(y.id) === params.get("ref")); if (x) prendre(x); }).catch(() => {});
+  else titre.focus();
 };
 
 
@@ -413,10 +622,12 @@ async function preparer(base) {
   app.append(el("div", { class: "panel" }, el("h2", { text: base.titre }), el("p", { role: "status", text: "L’IA prépare votre fiche… (jusqu’à une minute)" })));
   try {
     const r = await serveur("ia", { action: "fiche", ...base });
-    ficheCourante = { id: null, ...base, discipline: base.discipline || r.discipline, sections: r.sections, statut: "BROUILLON_IA", partagee: false };
-    toast("Brouillon prêt. Relisez-le avant la classe. Il vous reste " + r.reste + " fiche(s) ce mois-ci.");
+    const { avec_documents, documents, ressources, programme, ...champs } = base;
+    ficheCourante = { id: null, ...champs, discipline: base.discipline || r.discipline, sections: r.sections, statut: "BROUILLON_IA", partagee: false };
+    const n = (r.sources || []).length;
+    toast("Brouillon prêt" + (n ? ", appuyé sur " + n + " document(s) : " + r.sources.map((s) => s.titre).join(", ") : "") + ". Relisez-le avant la classe. Il vous reste " + r.reste + " fiche(s) ce mois-ci.");
     aller("#/fiche");
-  } catch (e) { app.textContent = ""; app.append(el("div", { class: "panel" }, el("p", { text: msgErreur(e) }), el("a", { class: "btn", href: "#/accueil" }, "Réessayer"))); }
+  } catch (e) { app.textContent = ""; app.append(el("div", { class: "panel" }, el("p", { text: msgErreur(e) }), el("a", { class: "btn", href: "#/creer" }, "Réessayer"))); }
 }
 
 /** Fiche de préparation au format officiel du CEB : en-tête, cadre, objectif spécifique, démarche. */
@@ -480,15 +691,17 @@ function ficheTexte(m) {
 }
 
 ROUTES.fiche = async ([id]) => {
-  if (id) { const { data } = await sb.from("fiches").select("*").eq("id", id).single(); if (data) ficheCourante = data; }
+  if (id) { const { data } = await lire("fiche:" + id, () => sb.from("fiches").select("*").eq("id", id).single()); if (data) ficheCourante = data; }
   const f = ficheCourante;
   if (!f) return aller("#/fiches");
+  if (!Array.isArray(f.sections)) f.sections = [];
   const mien = !f.id || f.auteur === session.user.id;
   app.append(el("div", { class: "rangee noprint", style: "justify-content:space-between;margin-bottom:8px" },
     el("span", { class: "tag", text: f.statut === "BROUILLON_IA" ? "Brouillon IA : à relire" : f.statut === "VALIDE" ? "Validée" : "Relue" }),
     el("div", { class: "rangee" }, el("button", { class: "vert mini", onclick: () => envoyerFiche(f) }, "Envoyer"),
       el("button", { class: "clair mini", onclick: () => versWord(f.titre, ficheComplete(f).outerHTML) }, "Télécharger Word"),
       el("button", { class: "clair mini", onclick: () => print() }, "PDF / Imprimer"),
+      el("button", { class: "clair mini", onclick: () => aller("#/journal?fiche=1") }, "Cahier journal"),
       el("button", { class: "vert mini", onclick: () => { lot = []; aller("#/corriger"); } }, "Corriger les copies"))));
   const doc = el("article", { class: "panel" }, el("h1", { dir: "auto", text: f.titre }), el("p", { class: "petit", text: [f.univers, f.niveau, f.discipline].filter(Boolean).join(" · ") }));
   const modele = f.sections[8] && typeof f.sections[8] === "object" ? f.sections[8] : null;
@@ -526,8 +739,8 @@ ROUTES.fiche = async ([id]) => {
     } }, "Enregistrer")));
 };
 
-ROUTES.fiches = async () => {
-  const q = el("input", { id: "q", type: "search", dir: "auto", placeholder: "Chercher une leçon…" });
+ROUTES.fiches = async (_, params) => {
+  const q = el("input", { id: "q", type: "search", dir: "auto", placeholder: "Chercher une leçon…", value: params?.get("q") || "" });
   const liste = el("div");
   const tout = el("button", { class: "clair mini", onclick: async () => {
     tout.disabled = true; toast("Préparation du document…");
@@ -539,8 +752,11 @@ ROUTES.fiches = async () => {
   app.append(el("div", { class: "rangee", style: "justify-content:space-between" }, el("h1", { text: "Fiches" }), tout), el("div", { class: "panel" }, el("label", { for: "q", text: "Rechercher" }), q), liste);
   async function charger() {
     let req = sb.from("fiches").select("id,titre,niveau,discipline,auteur,statut,partagee").order("updated_at", { ascending: false }).limit(60);
-    if (q.value.trim()) req = req.ilike("titre", "%" + q.value.trim().replace(/[%_]/g, "") + "%");
-    const { data } = await req;
+    const cherche = q.value.trim().replace(/[%_]/g, "");
+    if (cherche) req = req.ilike("titre", "%" + cherche + "%");
+    let data = null;
+    try { ({ data } = await lire("fiches:" + cherche.toLowerCase(), () => req)); }
+    catch (e) { liste.textContent = ""; liste.append(el("p", { class: "petit", text: msgErreur(e) })); return; }
     liste.textContent = "";
     if (!data?.length) { liste.append(el("p", { class: "petit", text: "Aucune fiche pour le moment. Préparez-en une depuis l’accueil." })); return; }
     data.forEach((d) => liste.append(el("a", { class: "panel", href: "#/fiche/" + d.id, style: "display:block;color:inherit" },
@@ -627,8 +843,9 @@ ROUTES.corriger = async () => {
       el("div", { class: "rangee", style: "margin-top:8px" }, sc, se, el("button", { class: "mini", onclick: async (e) => {
         e.target.disabled = true; sessionStorage.setItem("cls", sc.value);
         const titre = (act.options[act.selectedIndex].text + " — " + (f?.titre || aujourdhui())).slice(0, 60);
-        let { data: dv } = await sb.from("devoirs").select("id,sur").eq("classe_id", sc.value).eq("titre", titre).maybeSingle();
-        if (!dv) ({ data: dv } = await sb.from("devoirs").insert({ classe_id: sc.value, titre, sur: r.sur || 10 }).select().single());
+        let { data: dv, error: er1 } = await sb.from("devoirs").select("id,sur").eq("classe_id", sc.value).eq("titre", titre).maybeSingle();
+        if (!dv && !er1) ({ data: dv, error: er1 } = await sb.from("devoirs").insert({ classe_id: sc.value, titre, sur: r.sur || 10 }).select().single());
+        if (!dv) { toast("Enregistrement impossible."); e.target.disabled = false; return; }
         const v = Math.min(dv.sur, r.sur && r.sur !== dv.sur ? (r.note / r.sur) * dv.sur : r.note);
         const { error } = await sb.from("notes").upsert({ devoir_id: dv.id, eleve: se.value, valeur: Math.round(v * 100) / 100 });
         toast(error ? "Enregistrement impossible." : "Note ajoutée pour " + se.value + "."); e.target.disabled = false;
@@ -651,66 +868,845 @@ ROUTES.corriger = async () => {
 };
 
 // ---------- Classes : appel et notes ----------
+// ---------- Adaptations PLANETE 3.0 : import de listes, trimestres ----------
+// PLANETE (ministère) reste la référence administrative ; SUNU ÉDUC n'en reprend que le strict nécessaire :
+// prénom et initiale du nom des élèves. Jamais l'IEN, la date ou le lieu de naissance, l'e-mail ou l'état civil.
+
+/** Lit un fichier .xlsx (zip) sans bibliothèque : renvoie une fonction qui donne le texte d'un fichier interne. */
+async function ouvrirZip(buf) {
+  const dv = new DataView(buf); let fin = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { fin = i; break; }
+  if (fin < 0) throw new Error("zip");
+  const n = dv.getUint16(fin + 10, true); let p = dv.getUint32(fin + 16, true); const entrees = {};
+  for (let k = 0; k < n; k++) {
+    const ln = dv.getUint16(p + 28, true), lx = dv.getUint16(p + 30, true), lc = dv.getUint16(p + 32, true);
+    entrees[new TextDecoder().decode(new Uint8Array(buf, p + 46, ln))] = { methode: dv.getUint16(p + 10, true), taille: dv.getUint32(p + 20, true), off: dv.getUint32(p + 42, true) };
+    p += 46 + ln + lx + lc;
+  }
+  const lire = async (nom) => {
+    const e = entrees[nom]; if (!e) return null;
+    const data = new Uint8Array(buf, e.off + 30 + dv.getUint16(e.off + 26, true) + dv.getUint16(e.off + 28, true), e.taille);
+    if (e.methode === 0) return new TextDecoder().decode(data);
+    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text();
+  };
+  return { noms: Object.keys(entrees), lire };
+}
+/** Première feuille d'un classeur Excel, en tableau de lignes. */
+async function lireXlsx(buf) {
+  const z = await ouvrirZip(buf), xml = (t) => new DOMParser().parseFromString(t, "application/xml");
+  const partages = [];
+  const ss = await z.lire("xl/sharedStrings.xml");
+  if (ss) for (const si of xml(ss).getElementsByTagName("si")) partages.push([...si.getElementsByTagName("t")].map((t) => t.textContent).join(""));
+  const feuille = z.noms.filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/\d+/)) - parseInt(b.match(/\d+/)))[0];
+  if (!feuille) throw new Error("feuille");
+  const lignes = [];
+  for (const row of xml(await z.lire(feuille)).getElementsByTagName("row")) {
+    const l = [];
+    for (const c of row.getElementsByTagName("c")) {
+      const col = (c.getAttribute("r") || "").replace(/\d+/g, "").split("").reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0) - 1;
+      const t = c.getAttribute("t"), v = c.getElementsByTagName("v")[0]?.textContent ?? "";
+      l[col >= 0 ? col : l.length] = t === "s" ? partages[+v] ?? "" : t === "inlineStr" ? [...c.getElementsByTagName("t")].map((x) => x.textContent).join("") : v;
+    }
+    lignes.push(Array.from(l, (x) => x ?? ""));
+  }
+  return lignes;
+}
+/** Fichier CSV (Excel enregistre souvent avec « ; » et en Windows-1252). */
+function lireCsv(buf) {
+  let t = new TextDecoder("utf-8").decode(buf);
+  if (t.includes("�")) t = new TextDecoder("windows-1252").decode(buf);
+  t = t.replace(/^﻿/, "");
+  const sep = (t.split("\n")[0].match(/;/g) || []).length >= (t.split("\n")[0].match(/,/g) || []).length ? ";" : ",";
+  const lignes = []; let l = [], champ = "", guill = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (guill) { if (ch === '"' && t[i + 1] === '"') { champ += '"'; i++; } else if (ch === '"') guill = false; else champ += ch; }
+    else if (ch === '"') guill = true; else if (ch === sep) { l.push(champ); champ = ""; }
+    else if (ch === "\n") { l.push(champ.replace(/\r$/, "")); lignes.push(l); l = []; champ = ""; } else champ += ch;
+  }
+  if (champ || l.length) { l.push(champ); lignes.push(l); }
+  return lignes;
+}
+const sansAccents = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+const majuscules = (m) => m.length > 1 && m === m.toUpperCase() && m !== m.toLowerCase();
+const capitaliser = (m) => m.toLowerCase().replace(/(^|[\s'-])(\p{L})/gu, (x, a, b) => a + b.toUpperCase());
+/**
+ * Trouve les élèves dans un tableau exporté (PLANETE ou autre) : colonnes « Prénom » et « Nom »,
+ * ou une colonne « Élève » / « Identification élève » au format « Prénom NOM ».
+ * format : "initiale" (Abou B.) ou "complet" (Abou Ba).
+ */
+function elevesDepuisTableau(lignes, format) {
+  let h = -1, cp = -1, cn = -1, cc = -1;
+  for (let i = 0; i < Math.min(lignes.length, 20) && h < 0; i++) {
+    const r = lignes[i].map(sansAccents);
+    cp = r.findIndex((x) => /^prenoms?\b/.test(x) && !/nom/.test(x.replace(/^prenoms?/, "")));
+    cn = r.findIndex((x) => /^(noms?|nom de famille)$/.test(x));
+    cc = r.findIndex((x) => /^(eleves?|identification eleve|nom complet|prenoms? et noms?|noms? et prenoms?|prenom nom|nom prenom|nom & prenom|prenom & nom)$/.test(x));
+    if (cp >= 0 || cc >= 0) h = i;
+  }
+  if (h < 0) return [];
+  const sortie = [];
+  for (const l of lignes.slice(h + 1)) {
+    let prenom = "", nom = "";
+    if (cp >= 0) { prenom = String(l[cp] ?? "").trim(); nom = cn >= 0 ? String(l[cn] ?? "").trim() : ""; }
+    else {
+      const brut = String(l[cc] ?? "").split("\n")[0].trim(); // PLANETE met l'IEN et l'e-mail sous le nom : on ne garde que la 1re ligne
+      if (!brut || /@|\d{3,}/.test(brut)) continue;
+      const mots = brut.split(/\s+/), famille = mots.filter(majuscules);
+      if (famille.length && famille.length < mots.length) { nom = famille.join(" "); prenom = mots.filter((m) => !majuscules(m)).join(" "); }
+      else { prenom = mots.slice(0, -1).join(" ") || mots[0]; nom = mots.length > 1 ? mots[mots.length - 1] : ""; }
+    }
+    if (!prenom || /@/.test(prenom)) continue;
+    sortie.push({ prenom: capitaliser(prenom), nom: capitaliser(nom) });
+  }
+  const court = (e) => format === "complet" || !e.nom ? (e.prenom + " " + e.nom).trim() : e.prenom + " " + e.nom[0].toUpperCase() + ".";
+  const noms = sortie.map(court);
+  // Deux élèves avec le même prénom et la même initiale : on écrit leur nom en entier.
+  return sortie.map((e, i) => noms.filter((x) => x === noms[i]).length > 1 ? (e.prenom + " " + e.nom).trim() : noms[i]);
+}
+
+/**
+ * Périodes de l'année, comme dans PLANETE : trois trimestres à l'élémentaire, deux semestres au moyen-secondaire.
+ * Dans PLANETE, le directeur active la période suivante à sa date : ici, l'onglet choisi fait foi ;
+ * le calendrier ci-dessous sert seulement à proposer la période en cours.
+ */
+const SECONDAIRE = ["6e", "5e", "4e", "3e", "2nde", "1re", "Terminale"];
+const enSemestres = (niveau) => SECONDAIRE.includes(String(niveau || "").split("-")[0]);
+const trimestreDe = (jour, semestres = false) => { const m = +String(jour || aujourdhui()).slice(5, 7); return semestres ? (m >= 2 && m <= 7 ? 2 : 1) : m >= 1 && m <= 3 ? 2 : m >= 4 && m <= 7 ? 3 : 1; };
+function bornesTrimestre(t, jour = aujourdhui(), semestres = false) {
+  const a = +jour.slice(0, 4), m = +jour.slice(5, 7), debut = m >= 8 ? a : a - 1, fin = debut + 1;
+  if (semestres) return t === 1 ? [debut + "-08-01", fin + "-01-31"] : [fin + "-02-01", fin + "-07-31"];
+  return t === 1 ? [debut + "-08-01", debut + "-12-31"] : t === 2 ? [fin + "-01-01", fin + "-03-31"] : [fin + "-04-01", fin + "-07-31"];
+}
+const nomPeriode = (t, semestres, court = false) => (t === 1 ? "1er" : t + "e") + " " + (semestres ? (court ? "sem." : "semestre") : (court ? "trim." : "trimestre"));
+const anneeScolaire = (jour = aujourdhui()) => { const a = +jour.slice(0, 4), m = +jour.slice(5, 7), d = m >= 8 ? a : a - 1; return d + "-" + (d + 1); };
+
 ROUTES.classes = async () => {
-  const { data } = await sb.from("classes").select("id,nom,niveau,eleves").order("nom");
+  const { data } = await lire("classes", () => sb.from("classes").select("id,nom,niveau,eleves").order("nom"));
   app.append(el("h1", { text: "Mes classes" }));
   (data || []).forEach((c) => app.append(el("a", { class: "panel", href: "#/classe/" + c.id, style: "display:block;color:inherit" }, el("b", { text: c.nom }), el("p", { class: "petit", text: [c.niveau, (c.eleves || []).length + " élèves"].join(" · ") }))));
-  const nom = el("input", { id: "cn", placeholder: "Ex. : CE2 A" }), niv = options(el("select", { id: "cnv" }), NIVEAUX, "CE2");
-  app.append(el("form", { class: "panel", onsubmit: async (e) => { e.preventDefault(); if (!nom.value.trim()) return;
-    const { data: c, error } = await sb.from("classes").insert({ nom: nom.value.trim().slice(0, 60), niveau: niv.value }).select().single();
-    if (error) toast("Création impossible."); else aller("#/classe/" + c.id); } },
-    el("h2", { text: "Ajouter une classe" }), el("div", { class: "grille" }, el("div", {}, el("label", { for: "cn", text: "Nom" }), nom), el("div", {}, el("label", { for: "cnv", text: "Niveau" }), niv)),
+  // Les trois types de classes de PLANETE à l'élémentaire : normale, multigrade (CI-CP), double flux (CE1A et CE1B).
+  const type = options(el("select", { id: "cty" }), [["normale", "Classe normale"], ["multigrade", "Classe multigrade"], ["double", "Classe à double flux"]], "normale");
+  const nom = el("input", { id: "cn", placeholder: "Ex. : CE2A (comme dans PLANETE)" }), nom2 = el("input", { id: "cn2", placeholder: "Ex. : CE1B" });
+  const niv = options(el("select", { id: "cnv" }), NIVEAUX, "CE2"), niv2 = options(el("select", { id: "cnv2" }), NIVEAUX, "CP");
+  const blocNiv2 = el("div", { hidden: true }, el("label", { for: "cnv2", text: "Deuxième niveau" }), niv2), blocNom2 = el("div", { hidden: true }, el("label", { for: "cn2", text: "Nom du groupe 2" }), nom2);
+  const lNom = el("label", { for: "cn", text: "Nom" });
+  type.addEventListener("change", () => { blocNiv2.hidden = type.value !== "multigrade"; blocNom2.hidden = type.value !== "double";
+    lNom.textContent = type.value === "double" ? "Nom du groupe 1" : "Nom";
+    nom.placeholder = type.value === "multigrade" ? "Ex. : CI-CP" : type.value === "double" ? "Ex. : CE1A" : "Ex. : CE2A (comme dans PLANETE)"; });
+  app.append(el("form", { class: "panel", onsubmit: async (e) => { e.preventDefault(); if (!nom.value.trim() || (type.value === "double" && !nom2.value.trim())) { toast("Donnez un nom à la classe."); return; }
+    const niveau = type.value === "multigrade" ? [niv.value, niv2.value].sort((x, y) => NIVEAUX.indexOf(x) - NIVEAUX.indexOf(y)).join("-") : niv.value;
+    const lignes = type.value === "double" ? [nom.value, nom2.value] : [nom.value];
+    const { data, error } = await sb.from("classes").insert(lignes.map((n) => ({ nom: n.trim().slice(0, 60), niveau }))).select();
+    if (error) toast(erreurReseau(error) ? "Il faut du réseau pour créer une classe." : "Création impossible."); else aller(data.length > 1 ? "#/classes" : "#/classe/" + data[0].id); } },
+    el("h2", { text: "Ajouter une classe" }),
+    el("label", { for: "cty", text: "Type de classe" }), type,
+    el("div", { class: "grille" }, el("div", {}, lNom, nom), blocNom2, el("div", {}, el("label", { for: "cnv", text: "Niveau" }), niv), blocNiv2),
     el("button", { style: "margin-top:12px" }, "Ajouter")));
 };
 
-ROUTES.classe = async ([id]) => {
-  const { data: c } = await sb.from("classes").select("*").eq("id", id).single();
+ROUTES.classe = async ([id], params) => {
+  const { data: c } = await lire("classe:" + id, () => sb.from("classes").select("*").eq("id", id).single());
   if (!c) return aller("#/classes");
-  app.append(el("a", { href: "#/classes", class: "noprint", text: "← Mes classes" }), el("h1", { text: c.nom }));
-  // Élèves
-  const liste = el("textarea", { id: "el", dir: "auto", value: (c.eleves || []).join("\n"), placeholder: "Un élève par ligne (prénom ou numéro)" });
+  app.append(el("a", { href: "#/classes", class: "noprint", text: "← Mes classes" }),
+    el("div", { class: "rangee", style: "justify-content:space-between;margin-top:6px" }, el("h1", { text: c.nom }),
+      el("a", { class: "btn clair mini noprint", href: "#/journal/" + id }, "Cahier journal")),
+    el("p", { class: "petit", style: "margin-bottom:10px", text: [c.niveau, "Année " + anneeScolaire()].filter(Boolean).join(" · ") }));
+  // ---------- Élèves (liste privée ; import depuis PLANETE) ----------
+  const liste = el("textarea", { id: "el", dir: "auto", value: (c.eleves || []).join("\n"), placeholder: "Un élève par ligne (prénom et initiale, ou numéro)" });
+  const formatNoms = options(el("select", { id: "fmt" }), [["initiale", "Prénom + initiale du nom (recommandé)"], ["complet", "Prénom et nom"]], "initiale");
+  const fichierListe = entreeFichier("imp", ".xlsx,.csv", false, false);
+  fichierListe.addEventListener("change", async () => {
+    const f = fichierListe.files[0]; fichierListe.value = ""; if (!f) return;
+    try {
+      const buf = await f.arrayBuffer();
+      const lignes = /\.csv$/i.test(f.name) ? lireCsv(buf) : await lireXlsx(buf);
+      const noms = elevesDepuisTableau(lignes, formatNoms.value);
+      if (!noms.length) { toast("Aucune colonne « Prénom » et « Nom » (ou « Élève ») trouvée dans ce fichier."); return; }
+      const avant = liste.value.split("\n").map((x) => x.trim()).filter(Boolean);
+      const tous = [...new Set([...avant, ...noms])].slice(0, 200);
+      liste.value = tous.join("\n");
+      toast(noms.length + " élève(s) trouvé(s). Vérifiez la liste, puis touchez « Enregistrer la liste ».");
+    } catch (e) { console.error(e); toast("Fichier illisible. Enregistrez-le en Excel (.xlsx) ou en CSV, puis réessayez."); }
+  });
   app.append(el("details", { class: "panel", open: !c.eleves?.length || null }, el("summary", { style: "font-weight:700;cursor:pointer", text: "Élèves (" + (c.eleves || []).length + ")" }),
-    el("p", { class: "petit", text: "Liste privée : vous seul la voyez. Prénom ou numéro seulement." }), liste,
+    el("p", { class: "petit", text: "Liste privée : vous seul la voyez. Prénom et initiale, ou numéro : pas de date de naissance ni d’identifiant." }),
+    el("div", { class: "panel", style: "background:#f4f8ff;margin:10px 0" },
+      el("b", { text: "Importer la liste depuis PLANETE" }),
+      el("p", { class: "petit", text: "Dans PLANETE : Élèves › votre classe › bouton d’export Excel. Importez ce fichier ici : seuls le prénom et le nom sont lus, rien d’autre." }),
+      el("label", { for: "fmt", text: "Garder" }), formatNoms,
+      el("label", { class: "btn clair", for: "imp", style: "position:relative;margin-top:8px" }, "Choisir le fichier (Excel ou CSV)", fichierListe)),
+    liste,
     el("button", { class: "mini", style: "margin-top:8px", onclick: async () => {
       const el2 = [...new Set(liste.value.split("\n").map((x) => x.trim()).filter(Boolean))].slice(0, 200);
-      const { error } = await sb.from("classes").update({ eleves: el2, effectif: el2.length }).eq("id", id);
-      toast(error ? "Enregistrement impossible." : "Liste enregistrée."); if (!error) rendre(); } }, "Enregistrer la liste")));
+      const { error, attente } = await ecrire({ table: "classes", type: "update", valeurs: { eleves: el2, effectif: el2.length }, filtre: { id }, cle: "eleves:" + id });
+      if (error) { toast("Enregistrement impossible."); return; }
+      majCopie("classe:" + id, (x) => x && { ...x, eleves: el2, effectif: el2.length });
+      majCopie("classes", (l) => (l || []).map((x) => x.id === id ? { ...x, eleves: el2 } : x));
+      toast(attente ? "Liste gardée sur l’appareil : elle sera envoyée au retour du réseau." : "Liste enregistrée."); rendre(); } }, "Enregistrer la liste")));
   if (!c.eleves?.length) return;
-  // Appel du jour
-  const { data: ap } = await sb.from("appel").select("absents").eq("classe_id", id).eq("jour", aujourdhui()).maybeSingle();
-  let absents = ap?.absents || [];
+  // ---------- Appel du jour : présent, absent, en retard ----------
+  const jour = aujourdhui();
+  const { data: ap } = await lire("appel:" + id + ":" + jour, () => sb.from("appel").select("*").eq("classe_id", id).eq("jour", jour).maybeSingle(), null);
+  let absents = ap?.absents || [], retards = ap?.retards || [];
+  const avecRetards = !!ap && "retards" in ap; // la base connaît déjà les retards
   const resume = el("p", { class: "petit", role: "status" });
-  const maj = () => { resume.textContent = "Présents : " + (c.eleves.length - absents.length) + " / " + c.eleves.length + (absents.length ? " · Absents : " + absents.join(", ") : ""); };
-  const grille = el("div", { class: "absents" }, c.eleves.map((n) => { const b = el("button", { type: "button", dir: "auto", "aria-pressed": String(absents.includes(n)), text: n, onclick: async () => {
-    absents = absents.includes(n) ? absents.filter((x) => x !== n) : [...absents, n]; b.setAttribute("aria-pressed", String(absents.includes(n))); maj();
-    await sb.from("appel").upsert({ classe_id: id, jour: aujourdhui(), absents }); } }); return b; }));
+  const maj = () => { resume.textContent = "Présents : " + (c.eleves.length - absents.length) + " / " + c.eleves.length + (absents.length ? " · Absents : " + absents.join(", ") : "") + (retards.length ? " · Retards : " + retards.join(", ") : ""); };
+  const etat = (n) => absents.includes(n) ? "absent" : retards.includes(n) ? "retard" : "present";
+  const peindre = (b, n) => { const e = etat(n); b.dataset.etat = e; b.setAttribute("aria-pressed", e === "absent" ? "true" : e === "retard" ? "mixed" : "false"); b.title = e === "absent" ? "Absent" : e === "retard" ? "En retard" : "Présent"; };
+  const grille = el("div", { class: "absents" }, c.eleves.map((n) => { const b = el("button", { type: "button", dir: "auto", text: n, onclick: async () => {
+    const e = etat(n);
+    absents = absents.filter((x) => x !== n); retards = retards.filter((x) => x !== n);
+    if (e === "present") absents.push(n); else if (e === "absent") retards.push(n);
+    peindre(b, n); maj();
+    const valeurs = { classe_id: id, jour, absents: [...absents], ...(avecRetards || retards.length ? { retards: [...retards] } : {}) };
+    ecrireLocal(cleCopie("appel:" + id + ":" + jour), { absents: valeurs.absents, retards: [...retards] });
+    const { error } = await ecrire({ table: "appel", type: "upsert", valeurs, cle: "appel:" + id + ":" + jour });
+    if (error) toast("L’appel n’a pas pu être enregistré. Réessayez."); } }); peindre(b, n); return b; }));
   maj();
-  app.append(el("div", { class: "panel" }, el("h2", { text: "Appel du jour" }), el("p", { class: "petit", text: "Tout le monde est présent : touchez seulement les absents." }), grille, resume));
-  // Notes
-  const { data: devoirs } = await sb.from("devoirs").select("id,titre,sur").eq("classe_id", id).order("jour");
-  const ids = (devoirs || []).map((d) => d.id);
-  const { data: notes } = ids.length ? await sb.from("notes").select("*").in("devoir_id", ids) : { data: [] };
+  app.append(el("div", { class: "panel" }, el("h2", { text: "Appel du jour" }), el("p", { class: "petit", text: "Tout le monde est présent. Touchez une fois : absent ; deux fois : en retard ; trois fois : présent." }), grille, resume));
+  // ---------- Notes du trimestre (comme les trimestres et compositions de PLANETE) ----------
+  const sem = enSemestres(c.niveau), periodes = sem ? [1, 2] : [1, 2, 3];
+  const t = periodes.includes(+params?.get("t")) ? +params.get("t") : trimestreDe(jour, sem);
+  const [debut, fin] = bornesTrimestre(t, jour, sem);
+  const periodeDu = (d) => d.trimestre && periodes.includes(d.trimestre) ? d.trimestre : trimestreDe(d.jour, sem);
+  const { data: tousDevoirs } = await lire("devoirs:" + id, () => sb.from("devoirs").select("*").eq("classe_id", id).order("jour"), []);
+  const devoirs = (tousDevoirs || []).filter((d) => periodeDu(d) === t);
+  const ids = (tousDevoirs || []).map((d) => d.id);
+  const { data: notes } = ids.length ? await lire("notes:" + id, () => sb.from("notes").select("*").in("devoir_id", ids), []) : { data: [] };
+  let appels = [];
+  try { ({ data: appels } = await lire("appels:" + id + ":" + t, () => sb.from("appel").select("*").eq("classe_id", id).gte("jour", debut).lte("jour", fin), [])); } catch { /* sans réseau ni copie */ }
+  appels = appels || [];
+  const nbAbs = (n) => appels.filter((a) => (a.absents || []).includes(n)).length, nbRet = (n) => appels.filter((a) => (a.retards || []).includes(n)).length;
   const val = (d, n) => notes.find((x) => x.devoir_id === d && x.eleve === n)?.valeur;
-  const table = el("table", {}, el("thead", {}, el("tr", {}, el("th", { text: "Élève" }), (devoirs || []).map((d) => el("th", { text: d.titre + " /" + d.sur })), el("th", { text: "Moy. /20" }))),
+  const moyenne = (n) => { const vs = devoirs.map((d) => [d, val(d.id, n)]).filter(([, v]) => v != null).map(([d, v]) => (v / d.sur) * 20); return vs.length ? vs.reduce((a, b) => a + b, 0) / vs.length : null; };
+  const table = el("table", {}, el("thead", {}, el("tr", {}, el("th", { text: "Élève" }), devoirs.map((d) => el("th", { text: d.titre + " /" + d.sur + (d.type === "composition" ? " (compo.)" : "") })), el("th", { text: "Moy. /20" }), el("th", { text: "Abs." }), el("th", { text: "Ret." }))),
     el("tbody", {}, c.eleves.map((n) => {
-      const vs = (devoirs || []).map((d) => [d, val(d.id, n)]).filter(([, v]) => v != null).map(([d, v]) => (v / d.sur) * 20);
-      return el("tr", {}, el("td", { dir: "auto", text: n }), (devoirs || []).map((d) => el("td", {}, el("input", { type: "number", min: "0", max: String(d.sur), step: "0.25", "aria-label": d.titre + " — " + n, value: val(d.id, n) ?? "", onchange: async (e) => {
-        const v = e.target.value; const r = v === "" ? await sb.from("notes").delete().eq("devoir_id", d.id).eq("eleve", n) : await sb.from("notes").upsert({ devoir_id: d.id, eleve: n, valeur: Math.max(0, Math.min(d.sur, +v)) });
-        if (r.error) toast("Enregistrement impossible."); } }))), el("td", { text: vs.length ? fmt(vs.reduce((a, b) => a + b, 0) / vs.length) : "—" }));
+      const m = moyenne(n);
+      return el("tr", {}, el("td", { dir: "auto", text: n }), devoirs.map((d) => el("td", {}, el("input", { type: "number", min: "0", max: String(d.sur), step: "0.25", "aria-label": d.titre + " — " + n, value: val(d.id, n) ?? "", onchange: async (e) => {
+        const v = e.target.value, valeur = Math.max(0, Math.min(d.sur, +v)), cle = "note:" + d.id + ":" + n;
+        const r = v === "" ? await ecrire({ table: "notes", type: "delete", filtre: { devoir_id: d.id, eleve: n }, cle })
+          : await ecrire({ table: "notes", type: "upsert", valeurs: { devoir_id: d.id, eleve: n, valeur }, cle });
+        if (r.error) { toast("Enregistrement impossible."); return; }
+        majCopie("notes:" + id, (l) => [...(l || []).filter((x) => !(x.devoir_id === d.id && x.eleve === n)), ...(v === "" ? [] : [{ devoir_id: d.id, eleve: n, valeur }])]);
+        if (r.attente) toast("Note gardée sur l’appareil : elle sera envoyée au retour du réseau."); } }))),
+        el("td", { text: m == null ? "—" : fmt(m) }), el("td", { text: String(nbAbs(n) || "") }), el("td", { text: String(nbRet(n) || "") }));
     })));
-  const titre = el("input", { id: "dt", placeholder: "Nom du devoir (ex. : Dictée 1)" }), sur = el("input", { id: "ds", type: "number", value: "10", min: "1", max: "100", style: "width:90px" });
-  app.append(el("div", { class: "panel" }, el("h2", { text: "Notes" }), el("div", { class: "tableau" }, table),
-    el("form", { class: "rangee", style: "margin-top:10px;flex-wrap:nowrap", onsubmit: async (e) => { e.preventDefault(); if (!titre.value.trim()) return;
-      const { error } = await sb.from("devoirs").insert({ classe_id: id, titre: titre.value.trim().slice(0, 60), sur: Math.max(1, +sur.value || 10) }); if (error) toast("Ajout impossible."); else rendre(); } },
-      titre, sur, el("button", { class: "mini" }, "+ Devoir")),
+  const titre = el("input", { id: "dt", placeholder: "Nom (ex. : Dictée 1)" }), sur = el("input", { id: "ds", type: "number", value: "10", min: "1", max: "100", style: "width:80px" });
+  const genre = options(el("select", { id: "dty", style: "width:auto" }), [["devoir", "Devoir"], ["composition", "Composition"]], "devoir");
+  const onglets = el("div", { class: "rangee noprint", role: "tablist", style: "margin-bottom:8px" }, periodes.map((k) => el("a", { class: "btn mini " + (k === t ? "" : "clair"), role: "tab", "aria-selected": String(k === t), href: "#/classe/" + id + "?t=" + k }, nomPeriode(k, sem, true))));
+  async function ajouterDevoir(e) {
+    e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; }
+    const base = { classe_id: id, titre: titre.value.trim().slice(0, 60), sur: Math.max(1, +sur.value || 10) };
+    let { error } = await sb.from("devoirs").insert({ ...base, trimestre: t, type: genre.value });
+    if (error && !erreurReseau(error) && /column|colonne|schema/i.test(error.message || "")) ({ error } = await sb.from("devoirs").insert(base)); // base pas encore mise à jour
+    if (error) toast(erreurReseau(error) ? "Il faut du réseau pour créer un devoir." : "Ajout impossible."); else rendre();
+  }
+  function remediation() {
+    const ms = c.eleves.map(moyenne).filter((m) => m != null);
+    if (!ms.length) { toast("Saisissez d’abord des notes pour cette période."); return; }
+    const faibles = ms.filter((m) => m < 10).length;
+    const parDevoir = devoirs.map((d) => { const vs = c.eleves.map((n) => val(d.id, n)).filter((v) => v != null); return { d, m: vs.length ? (vs.reduce((a, b) => a + b, 0) / vs.length / d.sur) * 20 : null }; }).filter((x) => x.m != null).sort((a, b) => a.m - b.m);
+    const q = `Classe de ${c.niveau || c.nom}, ${nomPeriode(t, sem)}. ${faibles} élève(s) sur ${ms.length} ont moins de 10/20 de moyenne.` +
+      (parDevoir[0] ? ` Le devoir le plus réussi est « ${parDevoir[parDevoir.length - 1].d.titre} » (${fmt(parDevoir[parDevoir.length - 1].m)}/20 de moyenne de classe), le plus faible « ${parDevoir[0].d.titre} » (${fmt(parDevoir[0].m)}/20).` : "") +
+      " Propose des groupes de besoin et une remédiation sur deux semaines : activités, exercices progressifs et une petite évaluation de fin.";
+    aller("#/assistant?q=" + encodeURIComponent(q));
+  }
+  app.append(el("div", { class: "panel" }, el("h2", { text: "Notes et absences" }), onglets,
+    el("p", { class: "petit", style: "margin-bottom:6px", text: "Moyenne indicative ; les moyennes et bulletins officiels restent ceux de PLANETE. Si le directeur a activé la période suivante dans PLANETE, choisissez-la ici." }),
+    devoirs.length ? el("div", { class: "tableau" }, table) : el("p", { class: "petit", text: "Aucun devoir ce " + (sem ? "semestre." : "trimestre.") }),
+    el("form", { class: "rangee", style: "margin-top:10px;flex-wrap:nowrap", onsubmit: ajouterDevoir }, titre, sur, genre, el("button", { class: "mini" }, "+")),
     el("div", { class: "rangee noprint", style: "margin-top:10px" },
-      el("button", { class: "clair mini", onclick: () => print() }, "PDF / Imprimer le relevé"),
+      el("button", { class: "clair mini", onclick: () => print() }, "PDF / Imprimer"),
       el("button", { class: "clair mini", onclick: () => {
-        const ds = devoirs || [];
-        telecharger(nomFichier("Releve " + c.nom) + ".csv", csv([["Élève", ...ds.map((d) => d.titre + " /" + d.sur), "Moyenne /20"],
-          ...c.eleves.map((n) => { const vs = ds.map((d) => val(d.id, n)); const m = ds.map((d, k) => vs[k] != null ? (vs[k] / d.sur) * 20 : null).filter((x) => x != null);
-            return [n, ...vs.map((v) => v == null ? "" : fmt(v)), m.length ? fmt(m.reduce((a, b) => a + b, 0) / m.length) : ""]; })]), "text/csv;charset=utf-8");
-      } }, "Télécharger le relevé (Excel)"))));
+        telecharger(nomFichier("Notes " + (sem ? "S" : "T") + t + " " + anneeScolaire() + " " + c.nom) + ".csv", csv([["Élève", ...devoirs.map((d) => d.titre + " /" + d.sur + (d.type === "composition" ? " (composition)" : "")), "Moyenne /20", "Absences", "Retards"],
+          ...c.eleves.map((n) => { const m = moyenne(n); return [n, ...devoirs.map((d) => { const v = val(d.id, n); return v == null ? "" : fmt(v); }), m == null ? "" : fmt(m), String(nbAbs(n)), String(nbRet(n))]; })]), "text/csv;charset=utf-8");
+      } }, "Exporter (Excel) pour PLANETE"),
+      el("button", { class: "clair mini", onclick: remediation }, "Préparer une remédiation"))));
+};
+
+// ---------- Cahier journal de la classe (à recopier dans le cahier journal de PLANETE) ----------
+ROUTES.journal = async ([id], params) => {
+  if (estEleve()) return aller("#/accueil");
+  const depuisFiche = params?.get("fiche") === "1" && ficheCourante;
+  if (!id) {
+    const { data: classes } = await lire("classes", () => sb.from("classes").select("id,nom,niveau,eleves").order("nom"));
+    if (classes?.length === 1) return aller("#/journal/" + classes[0].id + (depuisFiche ? "?fiche=1" : ""));
+    app.append(el("h1", { text: "Cahier journal" }), el("p", { class: "petit", style: "margin-bottom:10px", text: "Choisissez la classe." }));
+    if (!classes?.length) app.append(el("p", { class: "petit" }, "Aucune classe. ", el("a", { href: "#/classes", text: "Créer une classe" })));
+    (classes || []).forEach((c) => app.append(el("a", { class: "panel", href: "#/journal/" + c.id + (depuisFiche ? "?fiche=1" : ""), style: "display:block;color:inherit" }, el("b", { text: c.nom }))));
+    return;
+  }
+  const { data: c } = await lire("classe:" + id, () => sb.from("classes").select("*").eq("id", id).single());
+  if (!c) return aller("#/classes");
+  app.append(el("a", { href: "#/classe/" + id, class: "noprint", text: "← " + c.nom }), el("h1", { style: "margin-top:6px", text: "Cahier journal — " + c.nom }));
+  const r = await lire("journal:" + id, () => sb.from("cahier_journal").select("*").eq("classe_id", id).order("jour", { ascending: false }).order("heure").limit(60), []);
+  if (r.error) { app.append(el("div", { class: "panel" }, el("p", { text: "Le cahier journal n’est pas encore disponible : la base de données doit être mise à jour (migration 20261205_planete.sql)." }))); return; }
+  const entrees = r.data || [];
+  // Formulaire (prérempli depuis une fiche)
+  const modele = depuisFiche && ficheCourante.sections?.[8] && typeof ficheCourante.sections[8] === "object" ? ficheCourante.sections[8] : null;
+  const jourI = el("input", { id: "jj", type: "date", value: aujourdhui() });
+  const heure = el("input", { id: "jh", placeholder: "Ex. : 8 h – 8 h 30", maxlength: "20" });
+  const disc = el("input", { id: "jd", dir: "auto", list: "disciplines", maxlength: "80", value: depuisFiche ? ficheCourante.discipline || "" : "", placeholder: "Ex. : Mathématiques" });
+  const titre = el("input", { id: "jt", dir: "auto", maxlength: "140", value: depuisFiche ? ficheCourante.titre || "" : "", placeholder: "Leçon ou activité" });
+  const contenu = el("textarea", { id: "jc", dir: "auto", maxlength: "4000", style: "min-height:80px", value: modele ? [modele.objectif_specifique, modele.contenu ? "Contenu : " + modele.contenu : ""].filter(Boolean).join("\n") : "", placeholder: "Objectif, contenu, observations" });
+  app.append(el("form", { class: "panel", onsubmit: async (e) => { e.preventDefault(); if (!titre.value.trim()) { titre.focus(); return; }
+      const { error } = await sb.from("cahier_journal").insert({ classe_id: id, jour: jourI.value || aujourdhui(), heure: heure.value.trim(), discipline: disc.value.trim(), titre: titre.value.trim(), contenu: contenu.value.trim(), fiche_id: depuisFiche && ficheCourante.id ? ficheCourante.id : null });
+      if (error) { toast(erreurReseau(error) ? "Il faut du réseau pour ajouter au cahier journal." : "Ajout impossible."); return; }
+      toast("Ajouté au cahier journal."); aller("#/journal/" + id); } },
+    el("h2", { text: depuisFiche ? "Ajouter la fiche au cahier journal" : "Nouvelle séance" }),
+    el("div", { class: "grille" }, el("div", {}, el("label", { for: "jj", text: "Date" }), jourI), el("div", {}, el("label", { for: "jh", text: "Horaire" }), heure), el("div", {}, el("label", { for: "jd", text: "Discipline" }), disc)),
+    el("label", { for: "jt", text: "Leçon" }), titre, el("label", { for: "jc", text: "Contenu" }), contenu,
+    el("button", { style: "margin-top:10px" }, "Ajouter")));
+  // Séances, jour par jour
+  const texteJour = (j) => entrees.filter((x) => x.jour === j).map((x) => [x.heure, x.discipline, x.titre].filter(Boolean).join(" — ") + (x.contenu ? "\n" + x.contenu : "")).join("\n\n");
+  const jours = [...new Set(entrees.map((x) => x.jour))];
+  if (!jours.length) app.append(el("p", { class: "petit", text: "Aucune séance pour le moment." }));
+  jours.forEach((j) => {
+    const bloc = el("div", { class: "panel" }, el("div", { class: "rangee", style: "justify-content:space-between" }, el("h2", { text: new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) }),
+      el("button", { class: "clair mini noprint", onclick: async () => { try { await navigator.clipboard.writeText(texteJour(j)); toast("Journée copiée : collez-la dans le cahier journal de PLANETE."); } catch { toast("Copie impossible."); } } }, "Copier pour PLANETE")));
+    entrees.filter((x) => x.jour === j).forEach((x) => {
+      const fait = el("input", { type: "checkbox", checked: x.fait, "aria-label": "Séance faite : " + x.titre, onchange: async () => {
+        const { error } = await sb.from("cahier_journal").update({ fait: fait.checked }).eq("id", x.id);
+        if (error) { toast("Enregistrement impossible."); fait.checked = !fait.checked; return; }
+        majCopie("journal:" + id, (l) => (l || []).map((y) => y.id === x.id ? { ...y, fait: fait.checked } : y)); } });
+      bloc.append(el("div", { class: "ligne", style: "align-items:flex-start;gap:10px" }, fait,
+        el("div", { style: "flex:1" }, el("b", { dir: "auto", text: [x.heure, x.discipline, x.titre].filter(Boolean).join(" · ") }),
+          x.contenu ? el("p", { class: "petit", dir: "auto", style: "white-space:pre-wrap", text: x.contenu }) : null,
+          x.fiche_id ? el("a", { href: "#/fiche/" + x.fiche_id, class: "petit", text: "Voir la fiche" }) : null,
+          x.vise_le ? el("p", { class: "petit observation", dir: "auto", text: "Visé par le directeur le " + dateCourte(x.vise_le.slice(0, 10)) + (x.observation ? " : " + x.observation : "") }) : null),
+        el("button", { class: "clair mini noprint", "aria-label": "Supprimer " + x.titre, onclick: async () => {
+          const { error } = await sb.from("cahier_journal").delete().eq("id", x.id);
+          if (error) { toast("Suppression impossible."); return; }
+          majCopie("journal:" + id, (l) => (l || []).filter((y) => y.id !== x.id)); rendre(); } }, "×")));
+    });
+    app.append(bloc);
+  });
+  if (jours.length) app.append(el("button", { class: "clair noprint", onclick: () => print() }, "PDF / Imprimer le cahier journal"));
+};
+
+// ---------- Vue Directeur : tableau de l'école (chiffres agrégés, jamais les noms des élèves) ----------
+const estDirecteur = () => profil?.role === "directeur";
+/** Appelle une fonction SQL ; lève { erreur } avec le message renvoyé par la base (reserve_directeur, code_inconnu…). */
+async function rpc(nom, args) {
+  const { data, error } = await sb.rpc(nom, args);
+  if (error) throw erreurReseau(error) ? error : { erreur: String(error.message || "").trim(), detail: error };
+  return data;
+}
+const lundiDe = (j) => { const d = new Date(j + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+/** Jours de classe (lundi au vendredi) entre deux dates, sans dépasser aujourd'hui. */
+function joursDeClasse(debut, fin) {
+  const f = fin < aujourdhui() ? fin : aujourdhui(), rentree = anneeScolaire(debut).slice(0, 4) + "-10-01"; let n = 0; // rentrée scolaire début octobre
+  for (let d = new Date((debut > rentree ? debut : rentree) + "T12:00:00"); d.toISOString().slice(0, 10) <= f; d.setDate(d.getDate() + 1)) if (d.getDay() >= 1 && d.getDay() <= 5) n++;
+  return n;
+}
+const PERIODES_ECOLE = { semaine: "Cette semaine", mois: "Ce mois", trimestre: "Ce trimestre", annee: "L’année" };
+function bornesPeriode(k) {
+  const j = aujourdhui();
+  if (k === "semaine") { const l = lundiDe(j), d = new Date(l + "T12:00:00"); d.setDate(d.getDate() + 6); return [l, d.toISOString().slice(0, 10)]; }
+  if (k === "mois") return [j.slice(0, 8) + "01", j];
+  if (k === "annee") { const a = anneeScolaire(j).split("-"); return [a[0] + "-08-01", a[1] + "-07-31"]; }
+  return bornesTrimestre(trimestreDe(j), j);
+}
+const dateCourte = (j) => j ? new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : "—";
+const pct = (a, b) => b > 0 ? Math.round((100 * a) / b) + " %" : "—";
+/** Indicateurs d'une classe et signal « à relancer ». */
+function indicateurs(c, jours) {
+  const presences = c.appels * (c.effectif || 0);
+  const ecart = c.derniere_seance ? Math.round((new Date(aujourdhui()) - new Date(c.derniere_seance)) / 864e5) : null;
+  const alertes = [];
+  if (jours >= 3 && c.appels < jours / 2) alertes.push("appel peu tenu");
+  if (jours >= 5 && (ecart === null || ecart > 7)) alertes.push("cahier journal en retard");
+  return { tauxAppel: pct(c.appels, jours), absences: pct(c.absences, presences), retards: pct(c.retards, presences), ecart, alertes };
+}
+function csvEcole(t, jours) {
+  const lignes = [["Enseignant", "Classe", "Niveau", "Effectif", "Appels", "Jours de classe", "Taux d'absence", "Taux de retard", "Séances au cahier journal", "Séances faites", "Séances visées", "Dernière séance", "Disciplines", "Devoirs", "Compositions", "Moyenne /20"]];
+  t.enseignants.forEach((e) => e.classes.forEach((c) => { const i = indicateurs(c, jours);
+    lignes.push([e.nom, c.nom, c.niveau, c.effectif, c.appels, jours, i.absences, i.retards, c.seances, c.seances_faites, c.seances_visees, c.derniere_seance || "", (c.disciplines || []).join(", "), c.devoirs, c.compositions, c.moyenne == null ? "" : fmt(c.moyenne)]); }));
+  const texte = "﻿" + lignes.map((l) => l.map((x) => /[;"\n]/.test(String(x)) ? '"' + String(x).replace(/"/g, '""') + '"' : x).join(";")).join("\r\n");
+  const a = el("a", { href: URL.createObjectURL(new Blob([texte], { type: "text/csv" })), download: "SUNU_EDUC_ecole_" + t.debut + "_" + t.fin + ".csv" });
+  document.body.append(a); a.click(); a.remove();
+}
+
+ROUTES.ecole = async ([sous, id], params) => {
+  if (!estDirecteur()) return aller("#/profil");
+  if (sous === "cahier" && id) return cahierEcole(id, params);
+  const k = PERIODES_ECOLE[params?.get("p")] ? params.get("p") : "semaine";
+  const [debut, fin] = bornesPeriode(k);
+  let r;
+  try { r = await lire("ecole:" + k, () => sb.rpc("tableau_ecole", { p_debut: debut, p_fin: fin })); }
+  catch (e) { app.append(el("div", { class: "panel" }, el("p", { text: msgErreur(e) }))); return; }
+  if (r.error && !/reserve_directeur/.test(r.error.message || "")) { app.append(el("div", { class: "panel" }, el("p", { text: "La Vue Directeur n’est pas encore disponible : la base de données doit être mise à jour (migration 20261206_directeur.sql)." }))); return; }
+  const t = r.data;
+  if (!t?.ecole) return formulaireEcole(); // pas encore d'école
+  const jours = joursDeClasse(debut, fin);
+  const classes = t.enseignants.flatMap((e) => e.classes);
+  const aViser = classes.reduce((s, c) => s + c.seances - c.seances_visees, 0);
+  const appelsTotal = classes.reduce((s, c) => s + c.appels, 0);
+  app.append(el("h1", { text: t.ecole.nom }), el("p", { class: "petit", style: "margin-bottom:10px", text: [t.ecole.ief, "Tableau du directeur"].filter(Boolean).join(" · ") }));
+  // Code à transmettre aux enseignants
+  const message = "Rejoignez « " + t.ecole.nom + " » sur SUNU ÉDUC : Profil › Mon école › code " + t.ecole.code;
+  app.append(el("div", { class: "panel code-ecole" },
+    el("div", {}, el("small", { text: "Code de l’école à donner aux enseignants" }), el("b", { class: "code", text: t.ecole.code })),
+    el("div", { class: "rangee" },
+      el("button", { class: "mini", onclick: async () => { try { if (navigator.share) await navigator.share({ text: message }); else { await navigator.clipboard.writeText(message); toast("Message copié : collez-le dans WhatsApp."); } } catch { /* partage annulé */ } } }, "Partager"),
+      el("button", { class: "clair mini", onclick: async (ev) => {
+        const b = ev.currentTarget; if (!b.dataset.ok) { b.dataset.ok = "1"; b.textContent = "Confirmer : l’ancien code ne marchera plus"; return; }
+        try { await rpc("nouveau_code_ecole"); toast("Nouveau code créé."); rendre(); } catch (e) { toast(msgErreur(e)); } } }, "Nouveau code"))));
+  // Période
+  app.append(el("div", { class: "rangee noprint", role: "tablist", style: "margin:4px 0 10px" }, Object.entries(PERIODES_ECOLE).map(([p, n]) =>
+    el("a", { class: "btn mini " + (p === k ? "" : "clair"), role: "tab", "aria-selected": String(p === k), href: "#/ecole?p=" + p }, n))));
+  app.append(el("div", { class: "chiffres" },
+    el("div", {}, el("b", { text: String(t.enseignants.length) }), el("small", { text: "enseignant(s) inscrit(s)" })),
+    el("div", {}, el("b", { text: String(classes.length) }), el("small", { text: "classe(s)" })),
+    el("div", {}, el("b", { text: pct(appelsTotal, jours * classes.length) }), el("small", { text: "appels tenus (" + jours + " j de classe)" })),
+    el("div", {}, el("b", { text: String(aViser) }), el("small", { text: "séance(s) à viser" }))));
+  if (!t.enseignants.length) app.append(el("div", { class: "panel" }, el("h2", { text: "Aucun enseignant pour le moment" }),
+    el("p", { class: "petit", text: "Donnez le code ci-dessus à vos collègues. Chacun l’entre dans Profil › Mon école. Ils voient alors ce que vous verrez." })));
+  t.enseignants.forEach((e) => {
+    const bloc = el("div", { class: "panel" }, el("div", { class: "rangee", style: "justify-content:space-between" }, el("h2", { text: e.nom }),
+      el("button", { class: "clair mini noprint", "aria-label": "Retirer " + e.nom + " de l’école", onclick: async (ev) => {
+        const b = ev.currentTarget; if (!b.dataset.ok) { b.dataset.ok = "1"; b.textContent = "Toucher encore pour retirer"; return; }
+        try { await rpc("retirer_enseignant", { p_id: e.id }); toast(e.nom + " ne fait plus partie de l’école."); rendre(); } catch (er) { toast(msgErreur(er)); } } }, "Retirer")));
+    if (!e.classes.length) bloc.append(el("p", { class: "petit", text: "Aucune classe créée dans SUNU ÉDUC." }));
+    e.classes.forEach((c) => {
+      const i = indicateurs(c, jours);
+      bloc.append(el("div", { class: "classe-ecole" },
+        el("div", { class: "rangee", style: "justify-content:space-between" }, el("b", { text: [c.nom, c.niveau, c.effectif + " élèves"].filter(Boolean).join(" · ") }),
+          ...i.alertes.map((a) => el("span", { class: "tag", text: a }))),
+        el("dl", {},
+          el("dt", { text: "Appel" }), el("dd", { text: c.appels + " / " + jours + " jours · absences " + i.absences + " · retards " + i.retards }),
+          el("dt", { text: "Cahier journal" }), el("dd", { text: c.seances + " séance(s), " + c.seances_faites + " faite(s), " + c.seances_visees + " visée(s) · dernière : " + dateCourte(c.derniere_seance) }),
+          c.disciplines?.length ? el("dt", { text: "Disciplines" }) : null, c.disciplines?.length ? el("dd", { dir: "auto", text: c.disciplines.join(", ") }) : null,
+          el("dt", { text: "Évaluations" }), el("dd", { text: c.devoirs + " devoir(s) · " + c.compositions + " composition(s) · moyenne " + (c.moyenne == null ? "—" : fmt(c.moyenne) + "/20") })),
+        el("a", { class: "btn clair mini noprint", href: "#/ecole/cahier/" + c.id + "?p=" + k + "&n=" + encodeURIComponent(c.nom + " — " + e.nom) }, c.seances > c.seances_visees ? "Lire et viser le cahier journal" : "Lire le cahier journal")));
+    });
+    app.append(bloc);
+  });
+  app.append(el("p", { class: "petit", style: "margin:4px 2px 10px", text: "Vous voyez des chiffres par classe. Les noms des élèves, des absents et les notes de chacun restent chez l’enseignant." }),
+    el("div", { class: "rangee noprint" }, el("button", { class: "clair", onclick: () => csvEcole(t, jours) }, "Exporter (Excel)"), el("button", { class: "clair", onclick: () => print() }, "PDF / Imprimer")),
+    el("details", { class: "panel noprint", style: "margin-top:12px" }, el("summary", { text: "Modifier le nom de l’école" }), formulaireEcole(t.ecole, true)));
+};
+function formulaireEcole(e, dedans) {
+  const nom = el("input", { id: "en", maxlength: "120", value: e?.nom || profil.ecole || "", placeholder: "Ex. : École franco-arabe de Pikine" });
+  const ief = el("input", { id: "ei", maxlength: "80", value: e?.ief || "", placeholder: "Ex. : IEF de Pikine" });
+  const f = el("form", { class: dedans ? "" : "panel", onsubmit: async (ev) => { ev.preventDefault();
+      if (nom.value.trim().length < 2) { nom.focus(); return; }
+      try { await rpc("creer_ecole", { p_nom: nom.value.trim(), p_ief: ief.value.trim() }); toast(e ? "École renommée." : "École créée. Donnez le code à vos enseignants."); aller("#/ecole"); }
+      catch (er) { toast(msgErreur(er)); } } },
+    dedans ? null : el("h1", { text: "Créer mon école" }),
+    dedans ? null : el("p", { class: "petit", text: "Vous obtiendrez un code à six caractères. Chaque enseignant qui l’entre dans son profil apparaît dans votre tableau." }),
+    el("label", { for: "en", text: "Nom de l’école" }), nom, el("label", { for: "ei", text: "IEF (facultatif)" }), ief,
+    el("button", { class: "vert", style: "margin-top:12px" }, e ? "Enregistrer" : "Créer l’école"));
+  if (!dedans) app.append(f);
+  return f;
+}
+async function cahierEcole(id, params) {
+  const k = PERIODES_ECOLE[params?.get("p")] ? params.get("p") : "semaine";
+  const [debut, fin] = bornesPeriode(k);
+  app.append(el("a", { href: "#/ecole?p=" + k, class: "noprint", text: "← Tableau de l’école" }), el("h1", { style: "margin-top:6px", dir: "auto", text: "Cahier journal — " + (params?.get("n") || "") }),
+    el("p", { class: "petit", style: "margin-bottom:10px", text: PERIODES_ECOLE[k] + " · du " + dateCourte(debut) + " au " + dateCourte(fin) }));
+  let entrees;
+  try { ({ data: entrees } = await lire("ecole-cahier:" + id + ":" + k, () => sb.rpc("cahier_ecole", { p_classe: id, p_debut: debut, p_fin: fin }))); }
+  catch (e) { app.append(el("div", { class: "panel" }, el("p", { text: msgErreur(e) }))); return; }
+  if (!Array.isArray(entrees)) { app.append(el("div", { class: "panel" }, el("p", { text: "Cette classe ne fait pas partie de votre école." }))); return; }
+  if (!entrees.length) { app.append(el("p", { class: "petit", text: "Aucune séance sur cette période." })); return; }
+  const choisis = new Set();
+  const compte = el("span", { class: "petit" });
+  const majCompte = () => { compte.textContent = choisis.size ? choisis.size + " séance(s) choisie(s)" : "Cochez les séances à viser"; };
+  [...new Set(entrees.map((x) => x.jour))].forEach((j) => {
+    const bloc = el("div", { class: "panel" }, el("h2", { text: new Date(j + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) }));
+    entrees.filter((x) => x.jour === j).forEach((x) => {
+      const c = x.vise_le ? null : el("input", { type: "checkbox", "aria-label": "Viser : " + x.titre, onchange: (ev) => { ev.target.checked ? choisis.add(x.id) : choisis.delete(x.id); majCompte(); } });
+      if (c) { c.checked = true; choisis.add(x.id); }
+      bloc.append(el("div", { class: "ligne", style: "align-items:flex-start;gap:10px" }, c || el("span", { class: "vise", title: "Visé", text: "✓" }),
+        el("div", { style: "flex:1" }, el("b", { dir: "auto", text: [x.heure, x.discipline, x.titre].filter(Boolean).join(" · ") }),
+          x.contenu ? el("p", { class: "petit", dir: "auto", style: "white-space:pre-wrap", text: x.contenu }) : null,
+          el("p", { class: "petit", text: (x.fait ? "Faite" : "Prévue") + (x.vise_le ? " · visée le " + dateCourte(x.vise_le.slice(0, 10)) : "") }),
+          x.observation ? el("p", { class: "petit observation", dir: "auto", text: "Observation : " + x.observation }) : null)));
+    });
+    app.append(bloc);
+  });
+  majCompte();
+  if (!choisis.size) return;
+  const obs = el("textarea", { id: "vo", dir: "auto", maxlength: "500", style: "min-height:70px", placeholder: "Facultatif. Ex. : Bonne progression. Pensez à l’évaluation de fin de semaine." });
+  app.append(el("div", { class: "panel noprint" }, el("h2", { text: "Viser" }), compte,
+    el("label", { for: "vo", text: "Observation pour l’enseignant" }), obs,
+    el("button", { class: "vert", style: "margin-top:10px", onclick: async () => {
+      if (!choisis.size) { toast("Cochez au moins une séance."); return; }
+      try { const n = await rpc("viser_cahier", { p_ids: [...choisis], p_observation: obs.value.trim() }); toast(n + " séance(s) visée(s)."); rendre(); }
+      catch (e) { toast(erreurReseau(e) ? "Il faut du réseau pour viser." : msgErreur(e)); } } }, "Viser la sélection")));
+}
+
+/** Panneau « Mon école » du profil de l'enseignant : rejoindre avec le code, savoir ce que voit le directeur, quitter. */
+function panneauMonEcole() {
+  const zone = el("div", { class: "panel" }, el("h2", { text: "Mon école" }));
+  const voit = el("p", { class: "petit", style: "margin:6px 0 10px", text: "Votre directeur verra, pour chacune de vos classes : le nombre d’appels faits et les taux d’absence, les séances de votre cahier journal (qu’il peut viser), le nombre de devoirs et compositions et la moyenne de la classe. Il ne verra ni les noms de vos élèves, ni les absents, ni les notes de chacun, ni vos fiches et documents." });
+  if (profil.ecole_id) {
+    const nom = el("b", { text: profil.ecole || "Mon école" });
+    zone.append(el("p", {}, "Vous êtes inscrit(e) à ", nom, "."), voit,
+      el("button", { class: "clair", onclick: async (ev) => {
+        const b = ev.currentTarget; if (!b.dataset.ok) { b.dataset.ok = "1"; b.textContent = "Toucher encore pour quitter l’école"; return; }
+        try { await rpc("quitter_ecole"); await chargerProfil(); toast("Vous avez quitté l’école."); rendre(); } catch (e) { toast(msgErreur(e)); } } }, "Quitter l’école"));
+    return zone;
+  }
+  const code = el("input", { id: "ec", maxlength: "8", autocomplete: "off", autocapitalize: "characters", placeholder: "Ex. : K7PX3M", style: "text-transform:uppercase;letter-spacing:3px" });
+  zone.append(el("p", { class: "petit", text: "Votre directeur utilise SUNU ÉDUC ? Entrez le code de l’école qu’il vous a donné." }), voit,
+    el("label", { for: "ec", text: "Code de l’école" }), code,
+    el("button", { style: "margin-top:10px", onclick: async () => {
+      if (code.value.replace(/\s/g, "").length !== 6) { toast("Le code a six caractères."); code.focus(); return; }
+      try { const e = await rpc("rejoindre_ecole", { p_code: code.value }); await chargerProfil(); toast("Bienvenue à « " + e.nom + " »."); rendre(); }
+      catch (e) { toast(erreurReseau(e) ? "Il faut du réseau pour rejoindre une école." : msgErreur(e)); } } }, "Rejoindre l’école"));
+  return zone;
+}
+
+// ---------- Documents (SUNU BIBLIO) : photos de pages et fichiers électroniques ----------
+const CATEGORIES = [["programme", "Programme officiel"], ["guide", "Guide pédagogique"], ["manuel", "Manuel"], ["fiche", "Fiche"], ["sujet", "Sujet d’examen"], ["corrige", "Corrigé"], ["exercice", "Exercices"], ["autre", "Autre"]];
+const NOM_CATEGORIE = Object.fromEntries(CATEGORIES);
+const STATUTS_DOC = { COMMUNAUTAIRE: "Communautaire", EN_REVISION: "En révision", VALIDE: "Validé", OFFICIEL: "Officiel vérifié" };
+const TYPES_DOC = { pdf: "application/pdf", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", odt: "application/vnd.oasis.opendocument.text",
+  ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", xls: "application/vnd.ms-excel",
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };
+const EXTENSIONS_DOC = Object.fromEntries(Object.entries(TYPES_DOC).map(([e, t]) => [t, e]));
+const MAX_FICHIER = 10 * 1024 * 1024, MAX_PAGES = 20;
+const lisibleParIA = (t) => t === "application/pdf" || /^image\/(jpeg|png|webp)$/.test(t);
+const tailleLisible = (n) => n < 1048576 ? Math.max(1, Math.round(n / 1024)) + " Ko" : fmt(n / 1048576) + " Mo";
+const sansExtension = (n) => String(n || "").replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim();
+let brouillonDoc = null; // { source, pages: [{ blob, type, nom, taille, apercu }] }
+
+function typeDuFichier(f) {
+  if (TYPES_DOC[(f.name.split(".").pop() || "").toLowerCase()] && !Object.values(TYPES_DOC).includes(f.type)) return TYPES_DOC[f.name.split(".").pop().toLowerCase()];
+  return Object.values(TYPES_DOC).includes(f.type) ? f.type : null;
+}
+/** Ajoute des photos (réduites) ou des fichiers au document en préparation. */
+async function ajouterAuBrouillon(source, liste) {
+  if (!brouillonDoc || brouillonDoc.source !== source) brouillonDoc = { source, pages: [] };
+  let refus = 0;
+  for (const f of [...liste]) {
+    if (brouillonDoc.pages.length >= MAX_PAGES) { toast("Au plus " + MAX_PAGES + " pages ou fichiers par document."); break; }
+    if (source === "photo" || /^image\//.test(f.type)) {
+      try { const r = await reduire(f); const blob = await (await fetch(r.apercu)).blob(); brouillonDoc.pages.push({ blob, type: "image/jpeg", nom: f.name || "page.jpg", taille: blob.size, apercu: r.apercu }); }
+      catch { refus++; }
+      continue;
+    }
+    const type = typeDuFichier(f);
+    if (!type || f.size > MAX_FICHIER) { refus++; continue; }
+    brouillonDoc.pages.push({ blob: f, type, nom: f.name, taille: f.size, apercu: null });
+  }
+  if (refus) toast(refus + " fichier(s) refusé(s) : PDF, Word, PowerPoint, Excel ou photo, 10 Mo au plus.");
+}
+function entreeFichier(id, accept, photo, multiple) {
+  return el("input", { type: "file", id, accept, capture: photo ? "environment" : null, multiple: multiple || null, style: "position:absolute;width:1px;height:1px;opacity:0" });
+}
+
+ROUTES.documents = async (_, params) => {
+  if (estEleve()) return aller("#/accueil");
+  const camera = entreeFichier("dcam", "image/*", true), fichiers = entreeFichier("dfic", ".pdf,.doc,.docx,.odt,.ppt,.pptx,.xls,.xlsx,image/*", false, true);
+  camera.addEventListener("change", async () => { const l = [...camera.files]; camera.value = ""; brouillonDoc = null; await ajouterAuBrouillon("photo", l); if (brouillonDoc?.pages.length) aller("#/ajout"); });
+  fichiers.addEventListener("change", async () => { const l = [...fichiers.files]; fichiers.value = ""; brouillonDoc = null; await ajouterAuBrouillon("fichier", l); if (brouillonDoc?.pages.length) aller("#/ajout"); });
+  const q = el("input", { id: "dq", type: "search", dir: "auto", placeholder: "Titre, discipline, mot du texte…", value: params?.get("q") || "" });
+  const liste = el("div");
+  app.append(el("h1", { text: "Documents" }), el("p", { class: "petit", style: "margin-bottom:12px", text: "Vos programmes, guides, manuels et sujets, rangés dans SUNU ÉDUC." }),
+    el("label", { class: "gros", for: "dcam", style: "cursor:pointer;position:relative" }, el("span", { class: "ic" }, icone("photo")), el("span", {}, el("b", { text: "Photographier un document" }), el("small", { text: "Page par page : manuel, guide, sujet…" })), camera),
+    el("label", { class: "btn clair large", for: "dfic", style: "position:relative;margin:0 0 12px" }, "Importer un fichier (PDF, Word, PowerPoint…)", fichiers),
+    el("a", { class: "panel", href: "#/bibliotheque", style: "display:block;color:inherit;background:#f4f8ff" }, el("b", { text: "Bibliothèque SUNU ÉDUC ›" }), el("p", { class: "petit", text: "Manuels, fiches modèles et sujets communs à tous les enseignants." })),
+    el("div", { class: "panel" }, el("label", { for: "dq", text: "Rechercher dans mes documents" }), q), liste);
+  async function charger() {
+    const cherche = q.value.trim().replace(/[%_,()]/g, " ").trim();
+    let req = sb.from("documents").select("id,titre,categorie,niveau,discipline,owner,partage,statut,source,fichiers").order("created_at", { ascending: false }).limit(60);
+    if (cherche) req = req.or(["titre", "discipline", "texte"].map((c) => c + ".ilike.%" + cherche + "%").join(","));
+    let data = null;
+    try { ({ data } = await lire("documents:" + cherche.toLowerCase(), () => req, [])); }
+    catch (e) { liste.textContent = ""; liste.append(el("p", { class: "petit", text: msgErreur(e) })); return; }
+    liste.textContent = "";
+    if (!data?.length) { liste.append(el("p", { class: "petit", text: cherche ? "Aucun document trouvé." : "Aucun document pour le moment. Photographiez une page ou importez un fichier." })); return; }
+    data.forEach((d) => liste.append(el("a", { class: "panel", href: "#/document/" + d.id, style: "display:block;color:inherit" },
+      el("b", { dir: "auto", text: d.titre }),
+      el("p", { class: "petit", text: [NOM_CATEGORIE[d.categorie], d.niveau, d.discipline, (d.fichiers || []).length + (d.source === "photo" ? " page(s)" : " fichier(s)"), d.owner === session.user.id ? (d.partage ? "partagé par vous" : "privé") : "partagé par un collègue", STATUTS_DOC[d.statut]].filter(Boolean).join(" · ") }))));
+  }
+  let t = 0; q.addEventListener("input", () => { clearTimeout(t); t = setTimeout(charger, 300); });
+  await charger();
+};
+
+ROUTES.ajout = () => {
+  if (estEleve() || !brouillonDoc?.pages.length) return aller("#/documents");
+  const b = brouillonDoc, photo = b.source === "photo";
+  const encore = entreeFichier("dplus", photo ? "image/*" : ".pdf,.doc,.docx,.odt,.ppt,.pptx,.xls,.xlsx,image/*", photo, !photo);
+  encore.addEventListener("change", async () => { const l = [...encore.files]; encore.value = ""; await ajouterAuBrouillon(b.source, l); rendre(); });
+  const titre = el("input", { id: "dt", dir: "auto", maxlength: "140", value: b.titre ?? (photo ? "" : sansExtension(b.pages[0].nom)), placeholder: "Ex. : Guide pédagogique CE1 — Mathématiques" });
+  const cat = options(el("select", { id: "dc" }), CATEGORIES, b.categorie || (photo ? "manuel" : "autre"));
+  const niveau = options(el("select", { id: "dn" }), [["", "—"], ...NIVEAUX], b.niveau ?? "");
+  const disc = el("input", { id: "dd", dir: "auto", list: "disciplines", value: b.discipline || "", placeholder: "Ex. : Mathématiques, Coran" });
+  const lg = options(el("select", { id: "dl" }), LANGUES, b.langue || profil.langue || "fr");
+  const lisible = b.pages.some((p) => lisibleParIA(p.type));
+  const lireIA = el("input", { type: "checkbox", id: "dia", checked: lisible && navigator.onLine });
+  const partage = el("input", { type: "checkbox", id: "dp" }), droits = el("input", { type: "checkbox", id: "dr" });
+  const blocDroits = el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400", hidden: true }, droits, "Je confirme avoir le droit de partager ce document (document officiel public, ou dont je suis l’auteur).");
+  partage.addEventListener("change", () => { blocDroits.hidden = !partage.checked; });
+  const garder = () => Object.assign(b, { titre: titre.value, categorie: cat.value, niveau: niveau.value, discipline: disc.value, langue: lg.value });
+  const pages = el("div", { class: "miniatures" }, b.pages.map((p, i) => el("div", { style: "position:relative" },
+    p.apercu ? el("img", { src: p.apercu, alt: "Page " + (i + 1) }) : el("div", { class: "fichier" }, el("b", { text: (EXTENSIONS_DOC[p.type] || "").toUpperCase() }), el("small", { dir: "auto", text: p.nom })),
+    el("button", { type: "button", class: "retirer", "aria-label": "Retirer la page " + (i + 1), onclick: () => { garder(); b.pages.splice(i, 1); b.pages.length ? rendre() : aller("#/documents"); } }, "×"))));
+  const etat = el("p", { class: "petit", role: "status" });
+  const bouton = el("button", { class: "vert large", style: "margin-top:12px" }, "Enregistrer le document");
+  app.append(el("a", { href: "#/documents", class: "noprint", text: "← Documents" }),
+    el("h1", { style: "margin-top:8px", text: photo ? "Nouveau document photographié" : "Nouveau document" }),
+    el("div", { class: "panel" }, el("b", { text: b.pages.length + (photo ? " page(s)" : " fichier(s)") + " · " + tailleLisible(b.pages.reduce((a, p) => a + p.taille, 0)) }), pages,
+      el("label", { class: "btn clair", for: "dplus", style: "position:relative;margin:0;font-size:15px" }, photo ? "+ Photographier la page suivante" : "+ Ajouter un fichier", encore),
+      photo ? el("p", { class: "petit", style: "margin-top:8px", text: "Posez la page à plat, à la lumière du jour, sans ombre." }) : null),
+    el("form", { class: "panel", onsubmit: (e) => { e.preventDefault(); enregistrer(); } },
+      el("label", { for: "dt", text: "Titre" }), titre,
+      el("div", { class: "grille" }, el("div", {}, el("label", { for: "dc", text: "Catégorie" }), cat), el("div", {}, el("label", { for: "dn", text: "Classe" }), niveau),
+        el("div", {}, el("label", { for: "dd", text: "Discipline" }), disc), el("div", {}, el("label", { for: "dl", text: "Langue" }), lg)),
+      lisible ? el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400;margin-top:14px" }, lireIA, "Lire le texte avec l’IA pour le retrouver par la recherche (compte dans votre quota)") : null,
+      el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400" }, partage, "Partager avec mes collègues"), blocDroits,
+      el("p", { class: "petit", text: "Pas de copies d’élèves ni de données personnelles ici : utilisez « Corriger » pour les copies." }),
+      bouton, etat));
+  async function enregistrer() {
+    garder();
+    if (!titre.value.trim()) { titre.focus(); toast("Donnez un titre au document."); return; }
+    if (partage.checked && !droits.checked) { toast("Confirmez que vous avez le droit de partager ce document."); return; }
+    if (!navigator.onLine) { toast("Il faut du réseau pour enregistrer le document. Gardez cette page ouverte et réessayez."); return; }
+    bouton.disabled = true; const envoyes = [];
+    try {
+      for (const [i, p] of b.pages.entries()) {
+        etat.textContent = "Envoi " + (i + 1) + " / " + b.pages.length + "…";
+        const chemin = session.user.id + "/" + crypto.randomUUID() + "." + (EXTENSIONS_DOC[p.type] || "bin");
+        const { error } = await sb.storage.from("documents").upload(chemin, p.blob, { contentType: p.type, upsert: false });
+        if (error) throw error;
+        envoyes.push(chemin);
+      }
+      etat.textContent = "Enregistrement…";
+      const { data: d, error } = await sb.from("documents").insert({ titre: titre.value.trim().slice(0, 140), categorie: cat.value, niveau: niveau.value, discipline: disc.value.trim().slice(0, 80), langue: lg.value,
+        source: b.source, fichiers: envoyes, types: b.pages.map((p) => p.type), taille: b.pages.reduce((a, p) => a + p.taille, 0), partage: partage.checked, droits_confirmes: partage.checked && droits.checked }).select().single();
+      if (error) throw error;
+      brouillonDoc = null;
+      if (lireIA.checked && lisible) {
+        etat.textContent = "L’IA lit le document… (jusqu’à une minute)";
+        try { await serveur("ia", { action: "document", id: d.id }); toast("Document enregistré et lu par l’IA."); }
+        catch (e) { toast("Document enregistré. Lecture par l’IA impossible : " + msgErreur(e)); }
+      } else toast("Document enregistré.");
+      aller("#/document/" + d.id);
+    } catch (e) {
+      console.error(e);
+      if (envoyes.length) await sb.storage.from("documents").remove(envoyes);
+      etat.textContent = erreurReseau(e) ? "Le réseau a coupé. Réessayez." : "Enregistrement impossible. Réessayez.";
+      bouton.disabled = false;
+    }
+  }
+};
+
+ROUTES.document = async ([id]) => {
+  if (estEleve()) return aller("#/accueil");
+  const { data: d } = await lire("document:" + id, () => sb.from("documents").select("*").eq("id", id).single());
+  if (!d) return aller("#/documents");
+  const mien = d.owner === session.user.id;
+  const photo = d.source === "photo";
+  app.append(el("a", { href: "#/documents", class: "noprint", text: "← Documents" }),
+    el("div", { class: "rangee", style: "justify-content:space-between;margin-top:8px" }, el("h1", { dir: "auto", text: d.titre }), el("span", { class: "tag", text: STATUTS_DOC[d.statut] || d.statut })),
+    el("p", { class: "petit", style: "margin-bottom:10px", text: [NOM_CATEGORIE[d.categorie], d.niveau, d.discipline, tailleLisible(d.taille || 0), mien ? (d.partage ? "partagé avec les collègues" : "privé") : "partagé par un collègue"].filter(Boolean).join(" · ") }));
+  // Pages et fichiers : liens temporaires (1 h), jamais publics.
+  const zone = el("div", { class: "panel" }, el("h2", { text: photo ? "Pages" : "Fichiers" }));
+  app.append(zone);
+  let liens = [];
+  if (navigator.onLine) {
+    const { data: s } = await sb.storage.from("documents").createSignedUrls(d.fichiers, 3600);
+    liens = (s || []).map((x) => x.signedUrl);
+  }
+  if (!liens.length) zone.append(el("p", { class: "petit", text: "Il faut du réseau pour ouvrir les pages et les fichiers." }));
+  d.fichiers.forEach((f, i) => {
+    const type = d.types?.[i] || "", url = liens[i];
+    if (!url) return;
+    if (/^image\//.test(type)) zone.append(el("a", { href: url, target: "_blank", rel: "noopener" }, el("img", { src: url, alt: "Page " + (i + 1), loading: "lazy", style: "width:100%;border:1px solid var(--line);border-radius:10px;margin:6px 0" })));
+    else zone.append(el("div", { class: "ligne" }, el("span", { text: (EXTENSIONS_DOC[type] || "fichier").toUpperCase() + " " + (i + 1) }), el("a", { class: "btn clair mini", href: url, target: "_blank", rel: "noopener" }, "Ouvrir")));
+  });
+  app.append(el("div", { class: "rangee noprint", style: "margin-bottom:12px" },
+    el("a", { class: "btn", href: "#/assistant?doc=" + id }, "Demander à l’assistant"),
+    el("a", { class: "btn vert", href: "#/creer?doc=" + id }, "Préparer une fiche avec ce document")));
+  // Texte lu par l'IA
+  const texte = el("div", { class: "panel" }, el("h2", { text: "Texte du document" }));
+  app.append(texte);
+  if (d.texte) {
+    texte.append(el("div", { class: "sortie", dir: "auto", text: d.texte }),
+      el("button", { class: "clair mini", style: "margin-top:8px", onclick: async () => { try { await navigator.clipboard.writeText(d.texte); toast("Texte copié."); } catch { toast("Copie impossible."); } } }, "Copier le texte"));
+  } else if (mien && (d.types || []).some(lisibleParIA)) {
+    const b = el("button", { class: "clair", onclick: async () => {
+      b.disabled = true; b.textContent = "L’IA lit le document…";
+      try { await serveur("ia", { action: "document", id }); toast("Texte lu. Relisez-le : l’IA peut se tromper."); rendre(); }
+      catch (e) { toast(msgErreur(e)); b.disabled = false; b.textContent = "Lire le texte avec l’IA"; }
+    } }, "Lire le texte avec l’IA");
+    texte.append(el("p", { class: "petit", text: "Le texte n’a pas encore été lu. Une fois lu, le document se retrouve par la recherche." }), b);
+  } else texte.append(el("p", { class: "petit", text: (d.types || []).some(lisibleParIA) ? "Le texte n’a pas été lu." : "Le texte des fichiers Word, PowerPoint et Excel n’est pas encore lu : le document se retrouve par son titre et sa discipline." }));
+  if (!mien) return;
+  // Partage et suppression (auteur seulement)
+  const partage = el("input", { type: "checkbox", id: "dp2", checked: d.partage }), droits = el("input", { type: "checkbox", id: "dr2", checked: d.droits_confirmes });
+  let confirmer = false;
+  const suppr = el("button", { class: "clair", style: "color:var(--red)", onclick: async () => {
+    if (!confirmer) { confirmer = true; suppr.textContent = "Toucher encore pour supprimer définitivement"; setTimeout(() => { confirmer = false; suppr.textContent = "Supprimer le document"; }, 5000); return; }
+    suppr.disabled = true;
+    const { error } = await sb.from("documents").delete().eq("id", id);
+    if (error) { toast(erreurReseau(error) ? "Il faut du réseau pour supprimer." : "Suppression impossible."); suppr.disabled = false; return; }
+    await sb.storage.from("documents").remove(d.fichiers);
+    majCopie("document:" + id, () => null); toast("Document supprimé."); aller("#/documents");
+  } }, "Supprimer le document");
+  app.append(el("div", { class: "panel noprint" }, el("h2", { text: "Partage" }),
+    el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400" }, partage, "Partager avec mes collègues"),
+    el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400" }, droits, "Je confirme avoir le droit de partager ce document."),
+    el("div", { class: "rangee", style: "margin-top:10px" },
+      el("button", { onclick: async () => {
+        if (partage.checked && !droits.checked) { toast("Confirmez d’abord que vous avez le droit de le partager."); return; }
+        const { error } = await sb.from("documents").update({ partage: partage.checked, droits_confirmes: droits.checked }).eq("id", id);
+        if (error) { toast(erreurReseau(error) ? "Il faut du réseau." : "Enregistrement impossible."); return; }
+        majCopie("document:" + id, (x) => x && { ...x, partage: partage.checked, droits_confirmes: droits.checked });
+        toast(partage.checked ? "Document partagé avec vos collègues." : "Document privé.");
+      } }, "Enregistrer"), suppr)));
+};
+
+// ---------- Bibliothèque commune SUNU ÉDUC : manuels, fiches modèles, évaluations (lecture seule) ----------
+const TYPES_RESSOURCE = { manuel: "Manuel", fiche: "Fiches modèles", evaluation: "Évaluation", guide: "Guide" };
+const sansHarakat = (t) => String(t || "").replace(/[ً-ْٰـ]/g, "");
+
+ROUTES.bibliotheque = async (_, params) => {
+  if (estEleve()) return aller("#/accueil");
+  const q = el("input", { id: "bq", type: "search", dir: "auto", placeholder: "Titre, discipline, mot du texte…", value: params?.get("q") || "" });
+  const niveau = options(el("select", { id: "bn" }), [["", "Toutes les classes"], ...NIVEAUX, ["CI-CP", "CI-CP"]], params?.get("niveau") || "");
+  const liste = el("div");
+  app.append(el("a", { href: "#/documents", class: "noprint", text: "← Mes documents" }), el("h1", { style: "margin-top:6px", text: "Bibliothèque SUNU ÉDUC" }),
+    el("p", { class: "petit", style: "margin-bottom:10px", text: "Manuels, fiches modèles et sujets communs à tous les enseignants. L’assistant s’y appuie et cite la page." }),
+    el("div", { class: "panel grille" }, el("div", {}, el("label", { for: "bq", text: "Rechercher" }), q), el("div", {}, el("label", { for: "bn", text: "Classe" }), niveau)), liste);
+  let tout = [];
+  try { ({ data: tout } = await lire("ressources", () => sb.from("ressources").select("id,titre,type,cycle,niveau,discipline,origine,methode,pages,statut").order("cycle").order("niveau"), [])); }
+  catch (e) { liste.append(el("p", { class: "petit", text: msgErreur(e) })); return; }
+  tout = tout || [];
+  async function charger() {
+    const cherche = sansHarakat(q.value.trim().replace(/[%_,()]/g, " ").trim());
+    let ids = null;
+    if (cherche.length >= 3 && navigator.onLine) { // recherche dans le texte des pages
+      const { data } = await sb.from("ressources_pages").select("ressource_id,page").ilike("texte_recherche", "%" + cherche + "%").limit(200);
+      ids = new Map(); (data || []).forEach((x) => { if (!ids.has(x.ressource_id)) ids.set(x.ressource_id, x.page); });
+    }
+    const t = cherche.toLowerCase();
+    const res = tout.filter((r) => (!niveau.value || r.niveau === niveau.value) && (!t || sansHarakat(r.titre + " " + r.discipline).toLowerCase().includes(t) || ids?.has(r.id)));
+    liste.textContent = "";
+    if (!tout.length) { liste.append(el("p", { class: "petit", text: "La bibliothèque est vide : le contenu n’a pas encore été chargé dans la base." })); return; }
+    if (!res.length) { liste.append(el("p", { class: "petit", text: "Aucune ressource trouvée." })); return; }
+    res.forEach((r) => liste.append(el("a", { class: "panel", href: "#/ressource/" + r.id + (ids?.get(r.id) ? "?page=" + ids.get(r.id) : ""), style: "display:block;color:inherit" },
+      el("b", { dir: "auto", text: r.titre }),
+      el("p", { class: "petit", text: [TYPES_RESSOURCE[r.type], r.niveau, r.discipline, r.pages + " p.", r.methode !== "texte" ? "texte reconnu sur image" : "", ids?.get(r.id) ? "trouvé p. " + ids.get(r.id) : "", r.statut === "VALIDE" ? "Validé" : "À valider"].filter(Boolean).join(" · ") }))));
+  }
+  let tm = 0; q.addEventListener("input", () => { clearTimeout(tm); tm = setTimeout(charger, 350); }); niveau.addEventListener("change", charger);
+  await charger();
+};
+
+ROUTES.ressource = async ([id], params) => {
+  if (estEleve()) return aller("#/accueil");
+  const { data: r } = await lire("ressource:" + id, () => sb.from("ressources").select("*").eq("id", id).single());
+  if (!r) return aller("#/bibliotheque");
+  const page = Math.min(Math.max(1, +params?.get("page") || 1), r.pages || 1);
+  app.append(el("a", { href: "#/bibliotheque", class: "noprint", text: "← Bibliothèque" }),
+    el("div", { class: "rangee", style: "justify-content:space-between;margin-top:6px" }, el("h1", { dir: "auto", text: r.titre }), el("span", { class: "tag", text: r.statut === "VALIDE" ? "Validé" : "À valider" })),
+    el("p", { class: "petit", style: "margin-bottom:8px", text: [TYPES_RESSOURCE[r.type], r.niveau, r.discipline, r.origine].filter(Boolean).join(" · ") }),
+    r.methode !== "texte" ? el("p", { class: "petit", style: "color:#7a5200;margin-bottom:8px", text: "Texte reconnu à partir d’images : il peut contenir des erreurs. Vérifiez avant de l’utiliser en classe." }) : null,
+    el("div", { class: "rangee noprint", style: "margin-bottom:12px" },
+      el("a", { class: "btn", href: "#/assistant?ressource=" + id }, "Demander à l’assistant"),
+      el("a", { class: "btn vert", href: "#/creer?ressource=" + id + (r.niveau && NIVEAUX.some(([k]) => k === r.niveau) ? "&niveau=" + encodeURIComponent(r.niveau) : "") }, "Préparer une fiche avec")));
+  const nav = () => el("div", { class: "rangee noprint", style: "justify-content:space-between;margin:8px 0" },
+    el("a", { class: "btn clair mini", href: page > 1 ? "#/ressource/" + id + "?page=" + (page - 1) : null, "aria-disabled": String(page <= 1) }, "‹ Page précédente"),
+    el("span", { class: "petit", text: "Page " + page + " / " + r.pages }),
+    el("a", { class: "btn clair mini", href: page < r.pages ? "#/ressource/" + id + "?page=" + (page + 1) : null, "aria-disabled": String(page >= r.pages) }, "Page suivante ›"));
+  let texte = "";
+  try { const { data } = await lire("ressource:" + id + ":" + page, () => sb.from("ressources_pages").select("texte").eq("ressource_id", id).eq("page", page).maybeSingle(), null); texte = data?.texte || ""; }
+  catch (e) { app.append(el("p", { class: "petit", text: msgErreur(e) })); return; }
+  app.append(nav(), el("div", { class: "panel" }, el("div", { class: "sortie", dir: "auto", text: texte || "(page sans texte)" }),
+    el("button", { class: "clair mini noprint", style: "margin-top:8px", onclick: async () => { try { await navigator.clipboard.writeText(texte); toast("Page copiée."); } catch { toast("Copie impossible."); } } }, "Copier la page")), nav());
+};
+
+// ---------- SUNU ASSISTANT : l'IA s'appuie sur les documents du serveur ----------
+let conversation = []; // [{ role: "enseignant" | "assistant", texte, sources }]
+const DEMANDES_RAPIDES = [
+  ["Préparer une séance", "Prépare le déroulement d’une séance de 45 mn sur : "],
+  ["Exercices", "Propose 5 exercices progressifs, avec le corrigé, sur : "],
+  ["Évaluation", "Prépare une évaluation avec barème sur 10 sur : "],
+  ["Résumer", "Résume l’essentiel de ce document pour mes élèves, en 10 lignes."],
+  ["Remédiation", "Mes élèves se trompent souvent sur ceci. Propose une remédiation : "],
+  ["Expliquer", "Explique simplement, avec un exemple du Sénégal, la notion de : "],
+  ["Progression", "Propose une progression sur 4 semaines pour : "],
+];
+
+ROUTES.assistant = async (_, params) => {
+  if (estEleve()) return aller("#/accueil");
+  let choisis = params?.get("doc") ? [params.get("doc")] : [];
+  const ressource = params?.get("ressource") || "";
+  const fil = el("div", { "aria-live": "polite" });
+  const question = el("textarea", { id: "aq", dir: "auto", value: params?.get("q") || "", placeholder: "Votre demande : une séance, des exercices, une explication, un résumé de document…", style: "min-height:96px" });
+  const niveau = options(el("select", { id: "an" }), [["", "—"], ...NIVEAUX], profil.niveau || "");
+  const lg = options(el("select", { id: "al" }), LANGUES, profil.langue || "fr");
+  const etat = el("p", { class: "petit", role: "status" });
+  const envoyer = el("button", { class: "large", style: "margin-top:10px" }, "Envoyer");
+  const zoneDocs = el("div", { class: "panel" });
+  const puces = el("div", { class: "puces" }, DEMANDES_RAPIDES.map(([t, d]) => el("button", { type: "button", class: "clair mini", onclick: () => { question.value = d; question.focus(); question.setSelectionRange(d.length, d.length); } }, t)));
+
+  async function dessinerDocs() {
+    zoneDocs.textContent = "";
+    let docs = [];
+    try { ({ data: docs } = await lire("documents:", () => sb.from("documents").select("id,titre,categorie,niveau,discipline,owner,partage,statut,source,fichiers").order("created_at", { ascending: false }).limit(60), [])); } catch { /* sans réseau */ }
+    docs = docs || [];
+    const noms = choisis.map((id) => docs.find((d) => d.id === id)?.titre || "Document choisi");
+    zoneDocs.append(el("div", { class: "rangee", style: "justify-content:space-between" },
+      el("b", { text: ressource ? "Sur une ressource de la bibliothèque" : choisis.length ? "Sur " + choisis.length + " document(s) choisi(s)" : "Sur tous vos documents" }),
+      el("button", { type: "button", class: "clair mini", "aria-expanded": "false", onclick: (e) => { const l = zoneDocs.querySelector(".liste-docs"); l.hidden = !l.hidden; e.target.setAttribute("aria-expanded", String(!l.hidden)); } }, "Choisir")),
+      el("p", { class: "petit", dir: "auto", text: choisis.length ? noms.join(" · ") : "L’assistant cherche lui-même dans vos documents et ceux partagés par vos collègues." }));
+    const liste = el("div", { class: "liste-docs", hidden: true });
+    if (!docs.length) liste.append(el("p", { class: "petit" }, "Aucun document. ", el("a", { href: "#/documents", text: "Ajouter des documents" })));
+    docs.forEach((d) => {
+      const c = el("input", { type: "checkbox", checked: choisis.includes(d.id), onchange: () => {
+        if (c.checked && choisis.length >= 5) { c.checked = false; toast("Au plus 5 documents."); return; }
+        choisis = c.checked ? [...choisis, d.id] : choisis.filter((x) => x !== d.id); dessinerDocs(); } });
+      liste.append(el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400;margin:6px 0", dir: "auto" }, c, d.titre));
+    });
+    zoneDocs.append(liste);
+  }
+
+  function bulle(m) {
+    const b = el("div", { class: "msg " + (m.role === "assistant" ? "ia" : "moi"), dir: "auto" }, el("div", { text: m.texte }));
+    if (m.role === "assistant") {
+      if (m.sources?.length) b.append(el("div", { class: "sources" }, el("b", { text: "Sources" }),
+        m.sources.map((s) => el("a", { href: s.lien || "#/document/" + s.id, dir: "auto" }, "[" + s.n + "] " + s.titre + (s.statut ? " · " + (STATUTS_DOC[s.statut] || s.statut) : "")))));
+      else b.append(el("p", { class: "petit", style: "margin-top:6px", text: "Aucun de vos documents ne traitait ce sujet : réponse sans source, à vérifier." }));
+      b.append(el("div", { class: "rangee noprint", style: "margin-top:8px" },
+        el("button", { class: "clair mini", onclick: async () => { try { await navigator.clipboard.writeText(m.texte); toast("Réponse copiée."); } catch { toast("Copie impossible."); } } }, "Copier"),
+        el("button", { class: "clair mini", onclick: () => versWord("Assistant SUNU EDUC " + aujourdhui(), el("div", {}, el("h1", { text: "SUNU ÉDUC — Assistant" }), el("p", { dir: "auto", style: "white-space:pre-wrap", text: m.texte }),
+          m.sources?.length ? el("p", {}, el("b", { text: "Sources : " }), m.sources.map((s) => "[" + s.n + "] " + s.titre).join(" ; ")) : null).outerHTML) }, "Word")));
+    }
+    return b;
+  }
+  const dessinerFil = () => { fil.textContent = ""; conversation.forEach((m) => fil.append(bulle(m))); };
+
+  async function demander() {
+    const q = question.value.trim();
+    if (!q) { question.focus(); return; }
+    if (!navigator.onLine) { toast("Il faut du réseau pour interroger l’assistant."); return; }
+    const historique = conversation.slice(-6).map((m) => ({ role: m.role, texte: m.texte.slice(0, 1500) }));
+    conversation.push({ role: "enseignant", texte: q }); dessinerFil(); question.value = "";
+    envoyer.disabled = true; etat.textContent = "L’assistant cherche dans vos documents et rédige… (jusqu’à une minute)";
+    try {
+      const r = await serveur("ia", { action: "assistant", question: q, documents: choisis, ressources: ressource ? [ressource] : [], historique, niveau: niveau.value, langue: lg.value, univers: profil.univers || "" });
+      conversation.push({ role: "assistant", texte: r.texte, sources: r.sources || [] }); etat.textContent = "";
+    } catch (e) { conversation.pop(); question.value = q; etat.textContent = msgErreur(e); }
+    finally { envoyer.disabled = false; dessinerFil(); fil.lastChild?.scrollIntoView({ block: "start" }); }
+  }
+  envoyer.addEventListener("click", (e) => { e.preventDefault(); demander(); });
+
+  app.append(el("div", { class: "rangee", style: "justify-content:space-between" }, el("h1", { text: "Assistant" }),
+      el("button", { class: "clair mini", onclick: () => { conversation = []; dessinerFil(); } }, "Nouvelle conversation")),
+    el("p", { class: "petit", style: "margin-bottom:10px", text: "Il s’appuie sur vos documents et ceux de vos collègues, et cite ses sources. Relisez toujours : l’IA peut se tromper." }),
+    zoneDocs, fil,
+    el("form", { class: "panel", onsubmit: (e) => { e.preventDefault(); demander(); } }, puces,
+      el("label", { for: "aq", text: "Votre demande" }), question,
+      el("div", { class: "grille" }, el("div", {}, el("label", { for: "an", text: "Classe" }), niveau), el("div", {}, el("label", { for: "al", text: "Langue" }), lg)),
+      envoyer, etat));
+  dessinerFil();
+  await dessinerDocs();
 };
 
 // ---------- Espace élève et parent ----------
@@ -774,21 +1770,23 @@ ROUTES.offres = async (_, params) => {
     el("button", { class: (conseil ? "vert" : "") + " large", style: "margin-top:10px", onclick: (e) => acheter(code, e.target) }, "Payer"));
   app.append(el("div", { class: "grille" },
     estEleve() ? carte("examens", "Pack examens", "2 000 F", "2 mois : révisions, quiz notés, exercices corrigés.", true)
-      : [carte("pro_mois", "Enseignant Pro — 1 mois", "3 000 F", "20 fiches et 50 corrections par mois.", true), carte("pro_an", "Enseignant Pro — 1 an", "25 000 F", "Même offre, 2 mois offerts."), carte("examens", "Pack examens", "2 000 F", "Pour vos élèves ou vos enfants : 2 mois.")]),
+      : [carte("pro_mois", "Enseignant Pro — 1 mois", "2 000 F", "20 fiches et 50 corrections par mois.", true), carte("pro_an", "Enseignant Pro — 1 an", "20 000 F", "Même offre, 2 mois offerts."), carte("examens", "Pack examens", "2 000 F", "Pour vos élèves ou vos enfants : 2 mois.")]),
     el("p", { class: "petit", style: "margin-top:10px", text: "Paiement par Wave, Orange Money, Free Money ou carte, sur la page sécurisée de PayDunya. Pas de prélèvement automatique." }),
     estEleve() ? null : el("p", { class: "petit", text: "Licence pour toute une école : contactez-nous." }));
 };
 
 // ---------- Profil ----------
 ROUTES.profil = () => {
-  const nom = el("input", { id: "pn", value: profil.nom || "" }), ecole = el("input", { id: "pe", value: profil.ecole || "" });
-  const role = options(el("select", { id: "pr" }), Object.entries(ROLES), profil.role), lg = options(el("select", { id: "pl" }), LANGUES, profil.langue || "fr");
+  const nom = el("input", { id: "pn", value: profil.nom || "" }), ecole = el("input", { id: "pe", value: profil.ecole || "", readonly: profil.ecole_id ? "" : null, title: profil.ecole_id ? "Nom donné par votre directeur" : null });
+  const role = options(el("select", { id: "pr" }), rolesChoisis(), profil.role), lg = options(el("select", { id: "pl" }), LANGUES, profil.langue || "fr");
   app.append(el("h1", { text: "Mon profil" }), el("div", { class: "panel" },
     el("div", { class: "grille" }, el("div", {}, el("label", { for: "pn", text: "Prénom" }), nom), el("div", {}, el("label", { for: "pe", text: "École" }), ecole), el("div", {}, el("label", { for: "pr", text: "Je suis" }), role), el("div", {}, el("label", { for: "pl", text: "Langue préférée" }), lg)),
     el("button", { style: "margin-top:12px", onclick: async () => {
       const { error } = await sb.from("profiles").update({ nom: nom.value.trim().slice(0, 60), ecole: ecole.value.trim().slice(0, 80), role: role.value, langue: lg.value }).eq("id", session.user.id);
       if (error) { toast("Enregistrement impossible."); return; } await chargerProfil(); toast("Profil enregistré."); aller("#/accueil");
     } }, "Enregistrer")),
+    profil.role === "enseignant" ? panneauMonEcole() : null,
+    estDirecteur() ? el("a", { class: "panel", href: "#/ecole", style: "display:block;color:inherit" }, el("b", { text: "Mon école ›" }), el("p", { class: "petit", text: "Code de l’école, tableau des classes, visa des cahiers journaux." })) : null,
     (() => { const m1 = el("input", { id: "nm", type: "password", autocomplete: "new-password", placeholder: "6 caractères au moins" });
       return el("div", { class: "panel" }, el("h2", { text: "Mon mot de passe" }), el("label", { for: "nm", text: "Nouveau mot de passe" }), m1,
         el("button", { class: "clair", style: "margin-top:10px", onclick: async () => {
@@ -802,12 +1800,19 @@ ROUTES.profil = () => {
       el("div", { class: "rangee" }, el("a", { class: "btn clair", href: "#/offres" }, "Mon offre"),
         el("a", { class: "btn clair", href: "#/fiches" }, "Télécharger mes fiches"),
         el("button", { class: "clair", onclick: exporter }, "Sauvegarde complète"),
-        el("button", { class: "clair", onclick: async () => { await sb.auth.signOut(); } }, "Se déconnecter")),
+        el("button", { class: "clair", onclick: async () => {
+          if (enAttente()) { toast("Des modifications attendent le réseau. Reconnectez-vous à Internet avant de vous déconnecter."); return; }
+          const uid = session.user.id;
+          await sb.auth.signOut();
+          // Sur un téléphone partagé, on efface les copies locales (listes d'élèves, notes, fiches).
+          try { Object.keys(localStorage).filter((k) => k.startsWith(CLE_COPIE + uid + ":")).forEach((k) => localStorage.removeItem(k)); } catch { /* rien */ }
+        } }, "Se déconnecter")),
       el("p", { class: "petit", style: "margin-top:10px", text: "Pour supprimer votre compte et toutes vos données, écrivez-nous depuis la page Contact." })));
 };
 async function exporter() {
-  const [c, f, d] = await Promise.all([sb.from("classes").select("*"), sb.from("fiches").select("*").eq("auteur", session.user.id), sb.from("devoirs").select("*, notes(*)")]);
-  const blob = new Blob([JSON.stringify({ exporte_le: new Date().toISOString(), profil, classes: c.data, fiches: f.data, devoirs: d.data }, null, 2)], { type: "application/json" });
+  const [c, f, d, docs] = await Promise.all([sb.from("classes").select("*"), sb.from("fiches").select("*").eq("auteur", session.user.id), sb.from("devoirs").select("*, notes(*)"), sb.from("documents").select("titre,categorie,niveau,discipline,source,fichiers,partage,texte,created_at").eq("owner", session.user.id)]);
+  if (c.error || f.error || d.error) { toast(navigator.onLine ? "Sauvegarde impossible. Réessayez." : "Pas de connexion Internet."); return; }
+  const blob = new Blob([JSON.stringify({ exporte_le: new Date().toISOString(), profil, classes: c.data, fiches: f.data, devoirs: d.data, documents: docs.data }, null, 2)], { type: "application/json" });
   const a = el("a", { href: URL.createObjectURL(blob), download: "SUNU_EDUC_mes_donnees.json" }); document.body.append(a); a.click(); a.remove();
 }
 
@@ -815,8 +1820,9 @@ async function exporter() {
 let invite = null;
 addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invite = e; $("btnInstaller").hidden = false; });
 $("btnInstaller").addEventListener("click", async () => { if (!invite) return; invite.prompt(); await invite.userChoice; invite = null; $("btnInstaller").hidden = true; });
-const reseau = () => { $("hors").hidden = navigator.onLine; };
-addEventListener("online", reseau); addEventListener("offline", reseau); reseau();
+$("disciplines").append(...DISCIPLINES.map((d) => el("option", { value: d })));
+addEventListener("online", () => { indiquerReseau(); synchroniser(); }); addEventListener("offline", indiquerReseau); indiquerReseau();
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") synchroniser(); });
 
 // ---------- Démarrage ----------
 // Le premier évènement (INITIAL_SESSION) dit si l'utilisateur est déjà connecté.
@@ -826,9 +1832,9 @@ sb.auth.onAuthStateChange((_evt, s) => {
     const avant = session?.user?.id;
     session = s;
     if (s && s.user.id !== avant) {
-      await chargerProfil();
+      await chargerProfil(); indiquerReseau(); synchroniser();
       if (!location.hash || location.hash.startsWith("#/connexion")) location.hash = "#/accueil"; else rendre();
-    } else if (!s) { profil = null; ficheCourante = null; lot = []; aller("#/connexion"); }
+    } else if (!s) { profil = null; ficheCourante = null; lot = []; conversation = []; brouillonDoc = null; aller("#/connexion"); }
   }, 0);
 });
 
