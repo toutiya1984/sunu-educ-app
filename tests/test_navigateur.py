@@ -176,6 +176,43 @@ with sync_playwright() as p:
     pg.wait_for_selector("text=Supprimer le document"); pg.click("text=Supprimer le document"); pg.click("text=Toucher encore pour supprimer définitivement")
     pg.wait_for_selector("h1:has-text('Documents')")
     check(pg.evaluate("__DB.documents.length") == 1 and len(pg.evaluate("Object.keys(__STORE)")) == 2, "Suppression du document et de son fichier")
+    # ---------- Import de plusieurs documents, lecture du texte Word / PowerPoint / Excel / OpenOffice ----------
+    FX = ICI / "fichiers"
+    MIME = {".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document", ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", ".odt": "application/vnd.oasis.opendocument.text", ".doc": "application/msword"}
+    n0 = pg.evaluate("__DB.documents.length")
+    pg.evaluate("location.hash='#/documents'"); pg.click("text=Importer plusieurs documents d’un coup"); pg.wait_for_selector("h1:has-text('Importer plusieurs documents')")
+    pg.set_input_files("#ific", files=[{"name": f.name, "mimeType": MIME[f.suffix], "buffer": f.read_bytes()} for f in sorted(FX.iterdir())])
+    pg.wait_for_selector("text=5 fichier(s)")
+    check(pg.input_value("select[aria-label='Classe du fichier 4']") == "CE1" and pg.input_value("select[aria-label='Catégorie du fichier 4']") == "guide", "Import : classe et catégorie devinées (Guide CE1)")
+    check(pg.input_value("select[aria-label='Catégorie du fichier 2']") == "sujet" and pg.input_value("select[aria-label='Classe du fichier 2']") == "3e", "Import : épreuve BFEM 3e reconnue")
+    pg.screenshot(path="/tmp/import.png", full_page=True)
+    pg.click("button:has-text('Importer les 5 documents')"); pg.wait_for_function("location.hash === '#/documents'", timeout=60000)
+    docs = pg.evaluate("__DB.documents.slice(%d)" % n0)
+    par = {d["titre"]: d for d in docs}
+    check(len(docs) == 5 and len(pg.evaluate("Object.keys(__STORE)")) == 2 + 5, "Import : 5 documents et 5 fichiers envoyés")
+    g = par.get("Guide CE1 Mathematiques", {}).get("texte") or ""
+    check("soustraction avec retenue" in g and "الطرح بالاستلاف" in g and "bûchettes" in g, "Word (.docx) : texte, arabe et tableau lus")
+    pp = par.get("Fiche CM2 Arabe", {}).get("texte") or ""
+    check("Diapositive 2" in pp and "القراءة" in pp, "PowerPoint (.pptx) lu diapositive par diapositive")
+    check("Exercice 1 : équations | 4" in (par.get("Epreuve BFEM 3e", {}).get("texte") or ""), "Excel (.xlsx) lu")
+    check("Progression annuelle de français" in (par.get("Programme francais CM1", {}).get("texte") or ""), "OpenOffice (.odt) lu")
+    check("soustraction avec retenue" in (par.get("Ancienne fiche CE2", {}).get("texte") or ""), "Ancien Word (.doc) lu (approximatif)")
+    check(par.get("Fiche CM2 Arabe", {}).get("langue") == "ar" and par.get("Guide CE1 Mathematiques", {}).get("discipline") == "Mathématiques", "Langue et discipline devinées")
+    check(not [b for b in pg.evaluate("__ia || []") if b.get("action") == "document" and b.get("id") in [d["id"] for d in docs]], "Aucun appel à l’IA pour les fichiers bureautiques")
+    pg.fill("#dq", "bûchettes"); pg.wait_for_timeout(600)
+    check(pg.locator("a.panel >> text=Guide CE1 Mathematiques").count() == 1, "Recherche dans le texte d’un fichier Word")
+    # Document Word enregistré avant cette version : lecture à la demande
+    gid = par["Guide CE1 Mathematiques"]["id"]
+    pg.evaluate("id => { __DB.documents.find(d => d.id === id).texte = null; }", gid)
+    pg.route("https://sunu.test/icon-192.png?f=*", lambda r: r.fulfill(body=(FX / "Guide_CE1_Mathematiques.docx").read_bytes(), content_type=MIME[".docx"]))
+    pg.evaluate("id => location.hash = '#/document/' + id", gid); pg.click("text=Lire le texte du fichier (gratuit)"); pg.wait_for_selector(".sortie")
+    check("soustraction" in pg.inner_text(".sortie"), "Ancien document Word : texte lu à la demande")
+    pg.evaluate("location.hash='#/documents'"); pg.wait_for_selector("h1:has-text('Documents')")
+    # Le formulaire « un document » lit aussi le Word
+    pg.set_input_files("#dfic", files=[{"name": "Seance.docx", "mimeType": MIME[".docx"], "buffer": (FX / "Guide_CE1_Mathematiques.docx").read_bytes()}])
+    pg.wait_for_selector("text=Nouveau document"); pg.click("button:has-text('Enregistrer le document')"); pg.wait_for_selector("h1:has-text('Seance')")
+    check("soustraction" in (pg.evaluate("__DB.documents.at(-1).texte") or ""), "Un seul fichier Word : texte lu à l’enregistrement")
     # ---------- Vue Directeur : côté enseignant ----------
     pg.evaluate("__DB.ecoles.push({ id: 'e1', nom: 'École FA Pikine', ief: 'IEF Pikine', code: 'K7PX3M', directeur: 'd1' })")
     pg.evaluate("location.hash='#/profil'"); pg.wait_for_selector("h2:has-text('Mon école')")

@@ -72,6 +72,7 @@ button:disabled{opacity:.55;cursor:default}
 .chiffres b{display:block;font-size:24px;color:var(--navy)}.chiffres small{color:var(--soft);font-size:13px}
 .classe-ecole{border-top:1px solid #e3e9ef;padding:10px 0}.classe-ecole dl{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:6px 0 8px;font-size:14px}
 .classe-ecole dt{color:var(--soft)}.classe-ecole dd{margin:0}.vise{color:var(--green);font-weight:700;width:22px;text-align:center}.observation{background:#fff6d6;border-radius:8px;padding:4px 8px;margin-top:4px;color:#5a4300}
+.lot{border-top:1px solid #e3e9ef;padding:8px 0;display:flex;flex-direction:column;gap:6px}.lot input,.lot select{margin:0}.lot .grille{grid-template-columns:1fr 1fr;gap:6px}
 .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:20px;padding:2px 9px;background:#fbeadd;color:#7a3d0a}
 .choix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .choix button{background:#fff;color:var(--ink);border:1px solid var(--line);font-size:14px;min-height:46px;padding:0 6px}
@@ -1408,7 +1409,8 @@ ROUTES.documents = async (_, params) => {
   const liste = el("div");
   app.append(el("h1", { text: "Documents" }), el("p", { class: "petit", style: "margin-bottom:12px", text: "Vos programmes, guides, manuels et sujets, rangés dans SUNU ÉDUC." }),
     el("label", { class: "gros", for: "dcam", style: "cursor:pointer;position:relative" }, el("span", { class: "ic" }, icone("photo")), el("span", {}, el("b", { text: "Photographier un document" }), el("small", { text: "Page par page : manuel, guide, sujet…" })), camera),
-    el("label", { class: "btn clair large", for: "dfic", style: "position:relative;margin:0 0 12px" }, "Importer un fichier (PDF, Word, PowerPoint…)", fichiers),
+    el("div", { class: "rangee", style: "margin:0 0 12px" }, el("label", { class: "btn clair", for: "dfic", style: "position:relative;margin:0;flex:1" }, "Importer un fichier (PDF, Word, PowerPoint…)", fichiers),
+      el("a", { class: "btn clair", href: "#/import", style: "flex:1" }, "Importer plusieurs documents d’un coup")),
     el("a", { class: "panel", href: "#/bibliotheque", style: "display:block;color:inherit;background:#f4f8ff" }, el("b", { text: "Bibliothèque SUNU ÉDUC ›" }), el("p", { class: "petit", text: "Manuels, fiches modèles et sujets communs à tous les enseignants." })),
     el("div", { class: "panel" }, el("label", { for: "dq", text: "Rechercher dans mes documents" }), q), liste);
   async function charger() {
@@ -1426,6 +1428,137 @@ ROUTES.documents = async (_, params) => {
   }
   let t = 0; q.addEventListener("input", () => { clearTimeout(t); t = setTimeout(charger, 300); });
   await charger();
+};
+
+// ---------- Lecture du texte des fichiers bureautiques, dans le téléphone (gratuit, sans IA) ----------
+const MAX_TEXTE = 60000;
+const BUREAUTIQUE = [TYPES_DOC.docx, TYPES_DOC.odt, TYPES_DOC.pptx, TYPES_DOC.xlsx, TYPES_DOC.doc];
+const lisibleSurPlace = (t) => BUREAUTIQUE.includes(t);
+/** Texte des paragraphes d'un XML bureautique : balise de paragraphe, balise de texte. */
+function paragraphesXml(xml, para, morceau) {
+  const doc = new DOMParser().parseFromString(xml, "application/xml");
+  return [...doc.getElementsByTagName(para)].map((p) => [...p.getElementsByTagName(morceau)].map((t) => t.textContent).join("")).filter((x) => x.trim()).join("\n");
+}
+/** Ancien format Word (.doc) : on garde les longues suites de lettres. Lecture approximative. */
+function texteDocAncien(buf) {
+  const variee = (x) => { const c = {}; for (const ch of x) c[ch] = (c[ch] || 0) + 1; return Object.keys(c).length >= 8 && Math.max(...Object.values(c)) < x.length * 0.35; };
+  const bonnes = (s) => (s.match(/[\p{L}\p{N}][\p{L}\p{N}\p{P}\p{Zs}]{25,}/gu) || []).filter((x) => (x.match(/\p{L}/gu) || []).length > x.length * 0.6 && variee(x));
+  const u16 = bonnes(new TextDecoder("utf-16le").decode(buf)), l1 = bonnes(new TextDecoder("windows-1252").decode(buf));
+  const somme = (l) => l.reduce((a, x) => a + x.length, 0);
+  return (somme(u16) > somme(l1) ? u16 : l1).join("\n");
+}
+/** Lit le texte d'un fichier Word, OpenOffice, PowerPoint ou Excel. Renvoie "" si rien n'est lisible. */
+async function extraireTexte(blob, type) {
+  const buf = await blob.arrayBuffer();
+  try {
+    if (type === TYPES_DOC.doc) return texteDocAncien(buf).slice(0, MAX_TEXTE);
+    const z = await ouvrirZip(buf);
+    if (type === TYPES_DOC.docx) return paragraphesXml(await z.lire("word/document.xml") || "", "w:p", "w:t").slice(0, MAX_TEXTE);
+    if (type === TYPES_DOC.odt) return paragraphesOdt(await z.lire("content.xml") || "<x/>").slice(0, MAX_TEXTE);
+    if (type === TYPES_DOC.pptx) {
+      const diapos = z.noms.filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => parseInt(a.match(/\d+/)) - parseInt(b.match(/\d+/)));
+      const l = [];
+      for (const [i, n] of diapos.entries()) { const t = paragraphesXml(await z.lire(n), "a:p", "a:t"); if (t) l.push("— Diapositive " + (i + 1) + " —\n" + t); }
+      return l.join("\n\n").slice(0, MAX_TEXTE);
+    }
+    if (type === TYPES_DOC.xlsx) return (await lireXlsx(buf)).map((r) => r.filter((c) => String(c ?? "").trim()).join(" | ")).filter(Boolean).join("\n").slice(0, MAX_TEXTE);
+  } catch (e) { console.warn("lecture du fichier", e); }
+  return "";
+}
+function paragraphesOdt(xml) {
+  const doc = new DOMParser().parseFromString(xml, "application/xml"), l = [];
+  const parcourir = (n) => { for (const c of n.children) { if (c.tagName === "text:p" || c.tagName === "text:h") { const t = c.textContent.trim(); if (t) l.push(t); } else parcourir(c); } };
+  parcourir(doc.documentElement);
+  return l.join("\n");
+}
+/** Texte de toutes les pièces bureautiques d'un document, fichier par fichier. */
+async function texteDesFichiers(pages) {
+  const l = [];
+  for (const p of pages) if (lisibleSurPlace(p.type)) { const t = await extraireTexte(p.blob, p.type); if (t.trim()) l.push((pages.length > 1 ? "[" + p.nom + "]\n" : "") + t.trim()); }
+  return l.join("\n\n").slice(0, MAX_TEXTE);
+}
+
+// ---------- Import de plusieurs documents d'un coup : un document par fichier ----------
+/** Devine la classe, la catégorie et la discipline d'après le nom du fichier. */
+function deviner(nom) {
+  const n = " " + nom.normalize("NFC").replace(/[_.\-]+/g, " ") + " ";
+  const niv = [["CI", /\bCI\b/i], ["CP", /\bCP\b/i], ["CE1", /\bCE ?1\b/i], ["CE2", /\bCE ?2\b/i], ["CM1", /\bCM ?1\b/i], ["CM2", /\bCM ?2\b/i],
+    ["6e", /\b6 ?(e|è|ème|eme)\b/i], ["5e", /\b5 ?(e|è|ème|eme)\b/i], ["4e", /\b4 ?(e|è|ème|eme)\b/i], ["3e", /\b3 ?(e|è|ème|eme)\b/i],
+    ["2nde", /\b(2nde|seconde)\b/i], ["1re", /\b(1re|1ère|premi[eè]re)\b/i], ["Terminale", /\b(terminale|tle)\b/i]].find(([, r]) => r.test(n));
+  const cat = [["corrige", /corrig/i], ["sujet", /(sujet|[ée]preuve|examen|cfee|bfem|\bbac\b|composition|امتحان)/i], ["guide", /guide|دليل/i], ["programme", /(programme|curriculum|progression|r[ée]partition|منهج|توزيع)/i],
+    ["fiche", /(fiche|pr[ée]paration|s[ée]quence|mod[eè]le|مذكر)/i], ["exercice", /(exercice|\btp\b|تمارين)/i], ["manuel", /(manuel|livre|كتاب)/i]].find(([, r]) => r.test(n));
+  const disc = [["Mathématiques", /math|رياضيات/i], ["Langue et communication (LC)", /(fran[cç]ais|lecture|dict[ée]e|grammaire|conjugaison|orthographe|vocabulaire|\bLC\b)/i],
+    ["Arabe", /(arabe|عربي|العربية)/i], ["Coran", /(coran|قرآن|القرآن)/i], ["Éducation religieuse", /(religi|fiqh|فقه|توحيد|سيرة)/i], ["Anglais", /(anglais|english)/i],
+    ["SVT", /\bsvt\b/i], ["Sciences physiques (PC)", /(physique|chimie|\bpc\b)/i], ["Histoire-géographie", /(histoire|g[ée]ographie|tarikh)/i], ["ESVS (Éducation à la science et à la vie sociale)", /esvs/i], ["EPSA (Éducation physique, sportive et artistique)", /epsa|\beps\b/i]].find(([, r]) => r.test(n));
+  return { niveau: niv?.[0] || "", categorie: cat?.[0] || "autre", discipline: disc?.[0] || "" };
+}
+let lotImport = []; // [{ fichier, type, titre, niveau, categorie, discipline, etat }]
+const MAX_LOT = 50;
+
+ROUTES.import = () => {
+  if (estEleve()) return aller("#/accueil");
+  const entree = entreeFichier("ific", ".pdf,.doc,.docx,.odt,.ppt,.pptx,.xls,.xlsx,image/*", false, true);
+  entree.addEventListener("change", () => {
+    let refus = 0;
+    for (const f of [...entree.files]) {
+      const type = typeDuFichier(f);
+      if (!type || f.size > MAX_FICHIER || lotImport.length >= MAX_LOT) { refus++; continue; }
+      if (lotImport.some((x) => x.fichier.name === f.name && x.fichier.size === f.size)) continue; // déjà dans la liste
+      lotImport.push({ fichier: f, type, titre: sansExtension(f.name).slice(0, 140), ...deviner(f.name), etat: "" });
+    }
+    entree.value = "";
+    if (refus) toast(refus + " fichier(s) écarté(s) : format non pris en charge, plus de 10 Mo, ou plus de " + MAX_LOT + " fichiers.");
+    rendre();
+  });
+  app.append(el("a", { href: "#/documents", class: "noprint", text: "← Documents" }), el("h1", { style: "margin-top:6px", text: "Importer plusieurs documents" }),
+    el("p", { class: "petit", style: "margin-bottom:10px", text: "Choisissez jusqu’à " + MAX_LOT + " fichiers : chacun devient un document. Le texte des fichiers Word, PowerPoint, Excel et OpenOffice est lu tout de suite, gratuitement. L’IA s’en sert ensuite pour vos fiches et l’assistant." }),
+    el("label", { class: "btn large", for: "ific", style: "position:relative;margin:0 0 12px" }, lotImport.length ? "+ Ajouter d’autres fichiers" : "Choisir les fichiers", entree));
+  if (!lotImport.length) return;
+  const liste = el("div", { class: "panel" }, el("h2", { text: lotImport.length + " fichier(s) · " + tailleLisible(lotImport.reduce((a, x) => a + x.fichier.size, 0)) }),
+    el("p", { class: "petit", text: "Vérifiez la classe et la catégorie devinées d’après le nom du fichier." }));
+  lotImport.forEach((x, i) => {
+    const titre = el("input", { dir: "auto", maxlength: "140", value: x.titre, "aria-label": "Titre du fichier " + (i + 1), oninput: (e) => { x.titre = e.target.value; } });
+    const niv = options(el("select", { "aria-label": "Classe du fichier " + (i + 1), onchange: (e) => { x.niveau = e.target.value; } }), [["", "Classe —"], ...NIVEAUX], x.niveau);
+    const cat = options(el("select", { "aria-label": "Catégorie du fichier " + (i + 1), onchange: (e) => { x.categorie = e.target.value; } }), CATEGORIES, x.categorie);
+    liste.append(el("div", { class: "lot" },
+      el("div", { class: "rangee", style: "justify-content:space-between;flex-wrap:nowrap" }, el("span", { class: "tag", text: (EXTENSIONS_DOC[x.type] || "").toUpperCase() }), titre,
+        el("button", { type: "button", class: "retirer", style: "position:static", "aria-label": "Retirer " + x.titre, onclick: () => { lotImport.splice(i, 1); rendre(); } }, "×")),
+      el("div", { class: "grille" }, niv, cat), x.etat ? el("p", { class: "petit", text: x.etat }) : null));
+  });
+  app.append(liste);
+  const pdfs = lotImport.filter((x) => lisibleParIA(x.type)).length;
+  const lireIA = el("input", { type: "checkbox", id: "iia" });
+  const partage = el("input", { type: "checkbox", id: "ip" }), droits = el("input", { type: "checkbox", id: "ir" });
+  const blocDroits = el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400", hidden: true }, droits, "Je confirme avoir le droit de partager ces documents (documents officiels publics, ou dont je suis l’auteur).");
+  partage.addEventListener("change", () => { blocDroits.hidden = !partage.checked; });
+  const etat = el("p", { class: "petit", role: "status" }), bouton = el("button", { class: "vert large", style: "margin-top:10px" }, "Importer les " + lotImport.length + " documents");
+  app.append(el("div", { class: "panel" },
+    pdfs ? el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400" }, lireIA, "Faire lire aussi les " + pdfs + " PDF et photos par l’IA (compte dans votre quota ; possible plus tard, document par document)") : null,
+    el("label", { style: "display:flex;gap:10px;align-items:center;font-weight:400" }, partage, "Partager avec mes collègues"), blocDroits,
+    el("p", { class: "petit", text: "Pas de copies d’élèves ni de données personnelles ici." }), bouton, etat));
+  bouton.addEventListener("click", async () => {
+    if (partage.checked && !droits.checked) { toast("Confirmez que vous avez le droit de partager ces documents."); return; }
+    if (!navigator.onLine) { toast("Il faut du réseau pour importer. Gardez cette page ouverte et réessayez."); return; }
+    bouton.disabled = true; let ok = 0, lus = 0, iaEchec = 0;
+    for (const [i, x] of [...lotImport].entries()) {
+      etat.textContent = "Document " + (i + 1) + " / " + lotImport.length + " : " + x.titre + "…";
+      const chemin = session.user.id + "/" + crypto.randomUUID() + "." + (EXTENSIONS_DOC[x.type] || "bin");
+      try {
+        const texte = lisibleSurPlace(x.type) ? (await extraireTexte(x.fichier, x.type)).trim() : "";
+        const { error: e1 } = await sb.storage.from("documents").upload(chemin, x.fichier, { contentType: x.type, upsert: false });
+        if (e1) throw e1;
+        const { data: d, error: e2 } = await sb.from("documents").insert({ titre: (x.titre.trim() || "Document").slice(0, 140), categorie: x.categorie, niveau: x.niveau, discipline: x.discipline, langue: /[؀-ۿ]/.test(x.titre + texte.slice(0, 400)) ? "ar" : "fr",
+          source: "fichier", fichiers: [chemin], types: [x.type], taille: x.fichier.size, partage: partage.checked, droits_confirmes: partage.checked && droits.checked, texte: texte || null }).select().single();
+        if (e2) { await sb.storage.from("documents").remove([chemin]); throw e2; }
+        ok++; if (texte) lus++;
+        if (lireIA.checked && lisibleParIA(x.type)) { try { await serveur("ia", { action: "document", id: d.id }); lus++; } catch { iaEchec++; } }
+        x.fait = true;
+      } catch (e) { console.error(e); x.etat = erreurReseau(e) ? "Échec : le réseau a coupé." : "Échec de l’envoi."; }
+    }
+    lotImport = lotImport.filter((x) => !x.fait);
+    toast(ok + " document(s) importé(s), dont " + lus + " avec leur texte lu." + (iaEchec ? " " + iaEchec + " lecture(s) par l’IA impossible(s) (quota ?)." : "") + (lotImport.length ? " " + lotImport.length + " en échec : réessayez." : ""));
+    if (lotImport.length) rendre(); else aller("#/documents");
+  });
 };
 
 ROUTES.ajout = () => {
@@ -1476,16 +1609,18 @@ ROUTES.ajout = () => {
         if (error) throw error;
         envoyes.push(chemin);
       }
+      etat.textContent = "Lecture du texte des fichiers…";
+      const texteLu = await texteDesFichiers(b.pages);
       etat.textContent = "Enregistrement…";
-      const { data: d, error } = await sb.from("documents").insert({ titre: titre.value.trim().slice(0, 140), categorie: cat.value, niveau: niveau.value, discipline: disc.value.trim().slice(0, 80), langue: lg.value,
+      const { data: d, error } = await sb.from("documents").insert({ texte: texteLu || null, titre: titre.value.trim().slice(0, 140), categorie: cat.value, niveau: niveau.value, discipline: disc.value.trim().slice(0, 80), langue: lg.value,
         source: b.source, fichiers: envoyes, types: b.pages.map((p) => p.type), taille: b.pages.reduce((a, p) => a + p.taille, 0), partage: partage.checked, droits_confirmes: partage.checked && droits.checked }).select().single();
       if (error) throw error;
       brouillonDoc = null;
-      if (lireIA.checked && lisible) {
+      if (lireIA.checked && lisible && !texteLu) {
         etat.textContent = "L’IA lit le document… (jusqu’à une minute)";
         try { await serveur("ia", { action: "document", id: d.id }); toast("Document enregistré et lu par l’IA."); }
         catch (e) { toast("Document enregistré. Lecture par l’IA impossible : " + msgErreur(e)); }
-      } else toast("Document enregistré.");
+      } else toast(texteLu ? "Document enregistré, texte lu (" + texteLu.split(/\s+/).length + " mots)." : "Document enregistré.");
       aller("#/document/" + d.id);
     } catch (e) {
       console.error(e);
@@ -1536,7 +1671,20 @@ ROUTES.document = async ([id]) => {
       catch (e) { toast(msgErreur(e)); b.disabled = false; b.textContent = "Lire le texte avec l’IA"; }
     } }, "Lire le texte avec l’IA");
     texte.append(el("p", { class: "petit", text: "Le texte n’a pas encore été lu. Une fois lu, le document se retrouve par la recherche." }), b);
-  } else texte.append(el("p", { class: "petit", text: (d.types || []).some(lisibleParIA) ? "Le texte n’a pas été lu." : "Le texte des fichiers Word, PowerPoint et Excel n’est pas encore lu : le document se retrouve par son titre et sa discipline." }));
+  } else if (mien && (d.types || []).some(lisibleSurPlace) && liens.length) {
+    const b = el("button", { class: "clair", onclick: async () => {
+      b.disabled = true; b.textContent = "Lecture du fichier…";
+      try {
+        const pages = await Promise.all(d.fichiers.map(async (f, i) => ({ nom: "Fichier " + (i + 1), type: d.types[i], blob: lisibleSurPlace(d.types[i]) ? await (await fetch(liens[i])).blob() : null })));
+        const t = await texteDesFichiers(pages.filter((p) => p.blob));
+        if (!t) { toast("Aucun texte trouvé dans ce fichier (image scannée ?). Enregistrez-le en PDF pour le faire lire par l’IA."); b.textContent = "Lire le texte du fichier"; b.disabled = false; return; }
+        const { error } = await sb.from("documents").update({ texte: t }).eq("id", id);
+        if (error) throw error;
+        toast("Texte lu : " + t.split(/\s+/).length + " mots."); rendre();
+      } catch (e) { toast(erreurReseau(e) ? "Il faut du réseau." : "Lecture impossible."); b.disabled = false; b.textContent = "Lire le texte du fichier"; }
+    } }, "Lire le texte du fichier (gratuit)");
+    texte.append(el("p", { class: "petit", text: "Une fois lu, le document se retrouve par la recherche et sert à l’assistant et aux fiches." }), b);
+  } else texte.append(el("p", { class: "petit", text: (d.types || []).some(lisibleParIA) ? "Le texte n’a pas été lu." : "Ce fichier n’a pas de texte lisible (ancien PowerPoint ou Excel) : enregistrez-le en PDF ou au format récent (.pptx, .xlsx)." }));
   if (!mien) return;
   // Partage et suppression (auteur seulement)
   const partage = el("input", { type: "checkbox", id: "dp2", checked: d.partage }), droits = el("input", { type: "checkbox", id: "dr2", checked: d.droits_confirmes });
