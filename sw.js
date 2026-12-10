@@ -1,5 +1,5 @@
 // Service worker : garde l'application sur le téléphone pour qu'elle s'ouvre même sans réseau.
-const VERSION = "sunu-educ-v3";
+const VERSION = "sunu-educ-v6";
 const COQUILLE = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", (e) => {
