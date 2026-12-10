@@ -115,6 +115,23 @@ table.demarche td:last-child{width:30%}
 .fenetre .panel{width:100%;max-width:480px;margin:0}
 .choixenvoi{display:flex;flex-direction:column;align-items:flex-start;text-align:start;margin-top:8px;padding:12px 14px;height:auto}
 .choixenvoi small{font-weight:400;color:var(--soft)}
+.cc{font-family:"Noto Naskh Arabic","Noto Sans",sans-serif;font-size:17px;line-height:1.8}
+.cc summary{font-weight:700;font-size:18px;color:var(--navy);cursor:pointer}
+.cc ol,.cc ul{padding-inline-start:24px;margin:8px 0}.cc td,.cc th{vertical-align:top;text-align:start}
+.cc input[type=checkbox]{width:22px;height:22px;flex:none;padding:0}
+.mz3-titre{text-align:center;background:#e8f0f8;border:1px solid #c9d4de;border-radius:12px;padding:10px}.mz3-titre h2{color:#123b63;margin:0;font-size:24px}
+.mz3-infos{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;border:1px solid #c9d4de;border-radius:12px;padding:10px 14px;margin:10px 0;font-size:16px}
+.mz3-sous{text-align:center;color:#123b63;margin:14px 0 8px}
+.mz3-table{width:100%;border-collapse:collapse;border:1px solid #9aa9b8}.mz3-table th{background:#1d3f63;color:#fff;padding:8px}
+.mz3-table td{border:1px solid #9aa9b8;padding:8px;vertical-align:top;text-align:start;height:56px}.mz3-table td.mz-etape{background:#f3f6fa;color:#123b63;width:20%}
+.mz3-note{border:1px solid #c9d4de;border-radius:12px;padding:8px 12px;margin:10px 0;background:#f6f9fc}
+.edt{border-collapse:collapse;width:100%;font-size:14px}.edt th,.edt td{border:1px solid #9aa9b8;padding:4px;text-align:center}.edt thead th{background:#e8eef4}
+.edt input{min-width:84px;padding:6px;font-size:14px;text-align:center}.recap{max-width:360px}
+.ev{font-size:16px;line-height:1.7}.ev-entete{display:flex;justify-content:space-between;gap:10px;font-size:13px;border-bottom:2px solid #13263a;padding-bottom:6px}
+.ev-titre{text-align:center;margin:10px 0}.ev-nom{font-size:14px}.ev-texte{border:1px solid #c9d4de;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:18px}
+.ev-partie h3{background:#eef2f5;padding:4px 8px;border-radius:6px;margin:12px 0 6px}.ev-item p{margin:6px 0}.ev-pts{color:#435565;font-size:14px}
+.ev-ligne{border-bottom:1px dotted #8a99a8;height:26px}.ev-choix{list-style:none;padding-inline-start:12px;margin:4px 0}.ev-corrige{color:#11683b;background:#e1f0e7;border-radius:8px;padding:4px 8px}
+@media(max-width:560px){.mz3-infos{grid-template-columns:1fr}}
 @media print{.top,.menu,.drapeau,.noprint{display:none!important}body{padding:0;background:#fff}.panel{border:0}}
 
 </style>
@@ -350,6 +367,9 @@ ROUTES.accueil = async () => {
     el("a", { class: "tuile", href: "#/classes", style: "--c:#1a5fd6" }, icone("classe"), "Appel et notes"),
     el("a", { class: "tuile", href: "#/fiches", style: "--c:#16834b" }, icone("livre"), "Mes fiches"),
     el("a", { class: "tuile", href: "#/offres", style: "--c:#b85c12" }, icone("etoile"), PILOTE ? "Mon compteur" : "Mon offre")));
+  app.append(el("a", { class: "gros", href: "#/concours", style: "background:#123b63" }, el("span", { class: "ic" }, icone("livre")), el("span", {}, el("b", { text: "Préparer un concours" }), el("small", { text: "CREM, FASTEF, inspecteurs, CFJ : méthodes, quiz, plan" }))));
+  app.append(el("a", { class: "gros", href: "#/evaluation", style: "background:#8a2b8f" }, el("span", { class: "ic" }, icone("quiz")), el("span", {}, el("b", { text: "Préparer une évaluation" }), el("small", { text: "Sujet au format officiel, barème et corrigé" }))));
+  app.append(blocEmploi());
 };
 
 
@@ -444,7 +464,9 @@ function ficheCEB(m, modifiable, changer) {
   return el("div", { class: "fiche-ceb" }, entete, cadre, os, el("h3", { class: "centre souligne", text: "DÉMARCHE" }), demarche);
 }
 /** مذكرة الدرس (fiches en arabe) : en-tête, هدف, دور المعلم / دور المتعلم, سير الدرس, خلاصة, تقويم. */
-function ficheArabe(m, modifiable, changer) {
+function ficheArabe(m, modifiable, changer) { return ficheArabeOfficielle(m, modifiable, changer); }
+/** Ancien modèle de مذكرة (gardé pour référence, plus utilisé). */
+function ficheArabeAncienne(m, modifiable, changer) {
   m.objectif_specifique = String(m.objectif_specifique ?? "").replace(/^\s*الهدف التعليمي\s*[:：]\s*/, "");
   const cellule = (cle, objet = m, tag = "span") => {
     const n = el(tag, { dir: "rtl", class: "editable", contenteditable: modifiable ? "true" : null, text: String(objet[cle] ?? "") });
@@ -536,7 +558,7 @@ ROUTES.fiches = async () => {
     if (!data?.length) { toast("Aucune fiche à télécharger."); return; }
     versWord("SUNU EDUC - mes fiches", data.map((f) => ficheComplete(f).outerHTML).join("<br style='page-break-before:always'>"));
   } }, "Télécharger toutes mes fiches (Word)");
-  app.append(el("div", { class: "rangee", style: "justify-content:space-between" }, el("h1", { text: "Fiches" }), tout), el("div", { class: "panel" }, el("label", { for: "q", text: "Rechercher" }), q), liste);
+  app.append(el("div", { class: "rangee", style: "justify-content:space-between" }, el("h1", { text: "Fiches" }), el("div", { class: "rangee" }, tout, el("button", { class: "clair mini", onclick: () => versWord("مذكرة فارغة", ficheArabeVierge().outerHTML) }, "Fiche arabe vierge (Word)"))), el("div", { class: "panel" }, el("label", { for: "q", text: "Rechercher" }), q), liste);
   async function charger() {
     let req = sb.from("fiches").select("id,titre,niveau,discipline,auteur,statut,partagee").order("updated_at", { ascending: false }).limit(60);
     if (q.value.trim()) req = req.ilike("titre", "%" + q.value.trim().replace(/[%_]/g, "") + "%");
@@ -744,6 +766,345 @@ function quiz(q) {
     el("button", {}, "Corriger"), res);
   return f;
 }
+
+/** مذكرة تربوية au modèle officiel : en-tête (المادة، المستوى، المدة، الطريقة، الوسائل، الهدف) puis المراحل / أنشطة المعلم / أنشطة التلاميذ. */
+const NOTE_MZ = "تكيّف الأسئلة والأنشطة حسب موضوع الدرس ومستوى المتعلمين مع مراعاة الفروق الفردية وإتاحة الفرصة للجميع للمشاركة.";
+const ETAPES_MZ = ["التمهيد", "الملاحظة", "التعبير", "التحليل والتصحيح", "التركيب", "التقويم"];
+function ficheArabeOfficielle(m, modifiable, changer) {
+  m.objectif_specifique = String(m.objectif_specifique ?? "").replace(/^\s*(الهدف التعليمي|الهدف)\s*[:：]\s*/, "");
+  if (m.note_maitre == null) m.note_maitre = NOTE_MZ;
+  const cellule = (cle, objet = m, tag = "span") => {
+    const n = el(tag, { dir: "rtl", class: "editable", contenteditable: modifiable ? "true" : null, text: String(objet[cle] ?? "") });
+    if (modifiable) n.addEventListener("input", () => { objet[cle] = n.innerText; changer(); });
+    return n;
+  };
+  const info = (etiq, cle) => el("div", {}, el("b", { text: etiq + ": " }), cellule(cle));
+  const lignes = (Array.isArray(m.demarche) ? m.demarche : []).map((e) => el("tr", {},
+    el("td", { class: "mz-etape" }, cellule("etape", e, "b"), e.duree ? el("div", { class: "petit" }, cellule("duree", e)) : null),
+    el("td", {}, cellule("maitre", e, "div")), el("td", {}, cellule("eleves", e, "div"))));
+  return el("div", { class: "mz mz3", dir: "rtl", lang: "ar" },
+    el("div", { class: "mz3-titre" }, el("h2", { text: "مذكرة تربوية في مادة " + (m.discipline || "اللغة العربية") })),
+    el("div", { class: "mz3-infos" },
+      el("div", {}, info("المادة", "discipline"), info("المستوى", "cours"), info("المدة الزمنية", "duree"), info("الموضوع", "contenu")),
+      el("div", {}, info("الطريقة", "methode"), info("الوسائل", "materiels"), info("الهدف", "objectif_specifique"))),
+    el("h3", { class: "mz3-sous", text: "خطوات سير الدرس" }),
+    el("table", { class: "mz3-table" }, el("tr", {}, el("th", { text: "المراحل" }), el("th", { text: "أنشطة المعلم" }), el("th", { text: "أنشطة التلاميذ" })), lignes),
+    m.resume ? el("div", { class: "mz3-note" }, el("b", { text: "الخلاصة: " }), cellule("resume")) : null,
+    m.evaluation ? el("div", { class: "mz3-note" }, el("b", { text: "التقويم الختامي: " }), cellule("evaluation")) : null,
+    el("div", { class: "mz3-note" }, el("b", { text: "ملاحظة: " }), cellule("note_maitre")));
+}
+const ficheArabeVierge = () => ficheArabeOfficielle({ discipline: "اللغة العربية", demarche: ETAPES_MZ.map((etape) => ({ etape, maitre: "", eleves: "" })) }, false, () => {});
+
+// ---------- Emploi du temps (gardé sur le téléphone) ----------
+const JOURS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+const EMPLOI_MODELE = {
+  titre: "Emploi du temps – Arabe – Deuxième étape",
+  jours: 5,
+  creneaux: ["08h–09h", "09h–10h", "10h–11h", "11h30–12h30", "15h–16h", "16h–17h"],
+  cases: {
+    "0-0": "CE1A GA", "0-1": "CE1B GB", "0-2": "CE2A GB", "0-3": "CE2B GA", "0-4": "CE1B/CE1A GA",
+    "1-0": "CE1B GA", "1-1": "CE1A GB", "1-2": "CE2B GB", "1-3": "CE2A GA",
+    "2-0": "CE2A GA", "2-1": "CE2B GB", "2-2": "CE1A GB", "2-3": "CE1B GA",
+    "3-0": "CE2B GA", "3-1": "CE2A GB", "3-2": "CE1B GB", "3-3": "CE1A GA",
+    "4-1": "CE2A GA", "4-3": "CE2B GB",
+    "5-1": "CE2B GA", "5-3": "CE2A GB",
+  },
+};
+const lireEmploi = () => memo("sunu_emploi", null);
+/** Durée d'un créneau en minutes : « 11h30–12h30 » → 60. */
+function minutes(c) {
+  const r = String(c).match(/(\d{1,2})\s*h\s*(\d{2})?\s*[–—-]\s*(\d{1,2})\s*h\s*(\d{2})?/i);
+  return r ? (+r[3] * 60 + (+r[4] || 0)) - (+r[1] * 60 + (+r[2] || 0)) : 0;
+}
+const debut = (c) => { const r = String(c).match(/(\d{1,2})\s*h\s*(\d{2})?/i); return r ? +r[1] * 60 + (+r[2] || 0) : -1; };
+/** « CE1B/CE1A GA » → [« CE1B GA », « CE1A GA »] : le créneau est partagé à parts égales. */
+function groupes(v) {
+  const s = String(v || "").trim();
+  if (!s) return [];
+  const segs = s.split("/").map((x) => x.trim()).filter(Boolean);
+  const suf = (segs[segs.length - 1].match(/\s+(\S+)$/) || [])[1] || "";
+  return segs.map((x) => (/\s/.test(x) || !suf ? x : x + " " + suf));
+}
+const duree = (mn) => Math.floor(mn / 60) + "h" + (mn % 60 ? String(mn % 60).padStart(2, "0") : "");
+function recap(e) {
+  const t = {};
+  e.creneaux.forEach((c, i) => { for (let j = 0; j < e.jours; j++) { const g = groupes(e.cases[i + "-" + j]); g.forEach((x) => { t[x] = (t[x] || 0) + minutes(c) / g.length; }); } });
+  return Object.entries(t).sort(([a], [b]) => a.localeCompare(b));
+}
+function tableauEmploi(e, modifiable, changer) {
+  const tete = el("tr", {}, el("th", { text: "Horaires" }), JOURS.slice(0, e.jours).map((j) => el("th", { text: j })));
+  const corps = e.creneaux.map((c, i) => el("tr", {},
+    el("th", {}, modifiable ? el("input", { value: c, "aria-label": "Horaire " + (i + 1), oninput: (ev) => { e.creneaux[i] = ev.target.value; changer(); } }) : c),
+    JOURS.slice(0, e.jours).map((j, k) => el("td", {}, modifiable
+      ? el("input", { value: e.cases[i + "-" + k] || "", "aria-label": j + " " + c, oninput: (ev) => { e.cases[i + "-" + k] = ev.target.value; changer(); } })
+      : e.cases[i + "-" + k] || ""))));
+  return el("table", { class: "edt" }, el("thead", {}, tete), el("tbody", {}, corps));
+}
+function tableauRecap(e) {
+  const r = recap(e), total = r.reduce((a, [, mn]) => a + mn, 0);
+  return el("table", { class: "edt recap" }, el("tr", {}, el("th", { text: "Récapitulatif hebdomadaire" }), el("th", { text: "Heures" })),
+    r.map(([g, mn]) => el("tr", {}, el("td", { text: g }), el("td", { text: duree(mn) }))), el("tr", {}, el("th", { text: "TOTAL" }), el("th", { text: duree(total) })));
+}
+/** Cours en cours ou prochain cours de la journée, pour l'accueil. */
+function blocEmploi() {
+  const e = lireEmploi();
+  const lien = el("a", { class: "btn clair large", href: "#/emploi", style: "margin-bottom:12px" }, e ? "Mon emploi du temps" : "Créer mon emploi du temps");
+  if (!e) return lien;
+  const j = new Date().getDay() - 1, now = new Date().getHours() * 60 + new Date().getMinutes();
+  if (j < 0 || j >= e.jours) return lien;
+  const jour = e.creneaux.map((c, i) => ({ c, v: e.cases[i + "-" + j], d: debut(c), f: debut(c) + minutes(c) })).filter((x) => x.v && x.d >= 0).sort((a, b) => a.d - b.d);
+  const en = jour.find((x) => x.d <= now && now < x.f), apres = jour.find((x) => x.d > now);
+  const lignes = [en ? ["Maintenant", en] : null, apres ? ["Ensuite", apres] : null].filter(Boolean);
+  return el("a", { class: "panel", href: "#/emploi", style: "display:block;color:inherit" }, el("b", { text: JOURS[j] + " — mon emploi du temps" }),
+    lignes.length ? lignes.map(([t, x]) => el("p", { style: "margin:4px 0" }, t + " : ", el("b", { text: x.v }), " (" + x.c + ")")) : el("p", { class: "petit", text: "Plus de cours aujourd’hui." }));
+}
+ROUTES.emploi = () => {
+  let e = lireEmploi() || { titre: "Mon emploi du temps", jours: 5, creneaux: ["08h–09h", "09h–10h", "10h–11h", "11h30–12h30"], cases: {} };
+  const recapZone = el("div");
+  const majRecap = () => { recapZone.textContent = ""; recapZone.append(tableauRecap(e)); };
+  const changer = () => { garder("sunu_emploi", e); majRecap(); };
+  const titre = el("input", { id: "edtt", value: e.titre, oninput: () => { e.titre = titre.value; changer(); } });
+  const jours = options(el("select", { id: "edtj" }), [["5", "Lundi → Vendredi"], ["6", "Lundi → Samedi"]], String(e.jours));
+  jours.addEventListener("change", () => { e.jours = +jours.value; changer(); rendre(); });
+  const pdf = () => el("div", {}, el("h1", { text: e.titre }), tableauEmploi(e, false), el("br"), tableauRecap(e));
+  app.append(el("h1", { text: "Emploi du temps" }),
+    el("p", { class: "petit", text: "Une case = la classe et le groupe (ex. CE1A GA). Une heure partagée s’écrit CE1B/CE1A GA. Gardé sur ce téléphone." }),
+    el("div", { class: "panel" }, el("div", { class: "grille" }, el("div", {}, el("label", { for: "edtt", text: "Titre" }), titre), el("div", {}, el("label", { for: "edtj", text: "Jours" }), jours)),
+      el("div", { class: "tableau", style: "margin-top:12px" }, tableauEmploi(e, true, changer)),
+      el("div", { class: "rangee noprint", style: "margin-top:10px" },
+        el("button", { class: "clair mini", onclick: () => { e.creneaux.push(""); changer(); rendre(); } }, "+ Horaire"),
+        el("button", { class: "clair mini", onclick: () => { const n = e.creneaux.length - 1; if (n < 1) return; e.creneaux.pop(); for (let k = 0; k < 6; k++) delete e.cases[n + "-" + k]; changer(); rendre(); } }, "− Dernier horaire"),
+        el("button", { class: "clair mini", onclick: () => { if (!confirmer()) return; e = structuredClone(EMPLOI_MODELE); garder("sunu_emploi", e); rendre(); } }, "Modèle arabe 2e étape"))),
+    el("div", { class: "panel" }, recapZone),
+    el("div", { class: "rangee noprint" },
+      el("button", { class: "vert", onclick: () => versWord(e.titre, pdf().outerHTML) }, "Télécharger (Word)"),
+      el("button", { class: "clair", onclick: () => print() }, "PDF / Imprimer")));
+  majRecap();
+  function confirmer() { return !Object.values(e.cases).some(Boolean) || window.confirm("Remplacer votre emploi du temps par le modèle ?"); }
+};
+
+// ---------- Préparation aux concours (CREM, FASTEF, élèves-inspecteurs, CFJ) ----------
+// Contenu fixe, sans IA ni base de données : il s'ouvre aussi hors connexion.
+const CONCOURS_SECTIONS = [
+  { t: "المسابقات واختباراتها", blocs: [
+    ["p", "كل الاختبارات الكتابية تقوم على هيكل واحد: مقدمة (سياق، إشكالية، خطة) ثم بسط ثم خاتمة."],
+    ["table", [["المسابقة", "الاختبارات الكتابية", "الشفوي"],
+      ["CREM (الدور الثاني)", "التحرير؛ نص متبوع بأسئلة (الشكل + أسئلة لغوية)؛ التربية الدينية", "—"],
+      ["الطلبة الأساتذة FASTEF (CAE-CEM، CAEM، CAES)", "تحرير في الثقافة العامة (20 درجة)؛ تشكيل وتحليل نص أدبي أو قصيدة", "المقابلة"],
+      ["الطلبة المفتشون (الابتدائي)", "التحرير التربوي؛ تلخيص النص التربوي والتعليق؛ دراسة النص التربوي؛ المذكرة المبررة", "—"],
+      ["مركز التكوين القضائي CFJ", "القضاء: مقالة في القانون العام أو الخاص (4 ساعات) + تعليق على قرار قضائي (4 ساعات)؛ كتابة الضبط: ثقافة عامة + اختبارات تطبيقية", "عرض وتحليل + مقابلة شخصية"]]],
+  ] },
+  { t: "منهجية التحرير", blocs: [
+    ["p", "نجاح التحرير يتوقف على فهم التعليمة: هي التي تحدد نوع الخطة وعدد أجزاء البسط. شروطه: رصيد ثقافي، لغة سليمة، معالجة منهجية."],
+    ["ol", ["القراءة الأولى: تحديد السياق (قد يغيب) والفكرة والتعليمة.", "القراءة الثانية: شرح الكلمات المفاتيح والعناصر الغامضة.", "القراءة الثالثة: استخراج الإشكالية.", "تدوين الأفكار في المسودة ثم اختيار أوثقها صلة وترتيبها منطقيا."]],
+    ["table", [["القسم", "مكوناته", "تنبيهات"],
+      ["المقدمة", "وصف السياق، تحديد الإشكالية، رسم الخطة؛ لكل عنصر فقرة", "لا موقف شخصي؛ 3 أفكار أساسية على الأكثر؛ لا ضمير متكلم («فيما يلي بسط القول عن...»)"],
+      ["البسط", "جزء لكل فكرة بترتيب الخطة: تقديم الفكرة، استدلالات وشواهد وأمثلة، تلخيص مرحلي وتمهيد للتالي", "لا عنوان عاما ولا عناوين جانبية"],
+      ["الخاتمة", "تلخيص جامع مانع بعبارات جديدة (+ موقف وفتح أفق عند الحاجة)", "لا فكرة جديدة إلا عند فتح الأفق"]]],
+    ["table", [["الخطة", "ألفاظ التعليمة", "البسط"],
+      ["الجدلية", "ناقش، حلل وناقش، ادحض، هل توافق؟ ما موقفك؟", "جزء للأطروحة الواردة + جزء لأطروحتك؛ التوفيق في الخاتمة"],
+      ["التحليلية", "حلل، اشرح، وضّح، بيّن، ابسط القول", "جزء إلى ثلاثة؛ استدلالات وأمثلة بلا موقف شخصي"],
+      ["المقارنة", "قارن، وازن، ما الفرق بين...؟", "أوجه الشبه ثم أوجه الاختلاف؛ التكامل في الخاتمة"]]],
+    ["ul", ["الشكل: هامش، مسافات أوسع بين الأقسام منها بين الأجزاء ثم الفقرات، إزاحة بداية الفقرة، خط واضح، ترقيم سليم.", "في CREM: الخاتمة = استخلاص عام + موقف شخصي + فتح باب النقاش."]],
+  ] },
+  { t: "تلخيص النص التربوي والتعليق الإنشائي", blocs: [
+    ["p", "التلخيص لغته لغة الملخِّص وفكره فكر المؤلف؛ والتعليق الإنشائي تحرير تفكر فيه برفقة المؤلف."],
+    ["ul", ["الأهم قبل المهم: ما يُحدث غيابه نقصا في الموضوع.", "الحذف: كل جملة يُفهم النص بدونها.", "الدمج والتعميم: جملة واحدة تحمل معاني عدة جمل.", "الإيجاز: لا تكرار ولا حشو.", "الأمانة: لا إهمال ولا تحريف ولا فكرة أجنبية.", "الأصالة: صياغة جديدة لا نقل حرفي."]],
+    ["ol", ["قراءات متعددة متفحصة.", "تحديد الفكرة المحورية.", "تأطير الأفكار الأساسية وتدوينها.", "مراجعتها وترتيبها.", "التحرير بأدوات الربط، بدءا بالفكرة المحورية.", "التدقيق وحذف الحشو وقياس الحجم ثم التبييض."]],
+    ["ul", ["محظور: «يقول الكاتب» أو «حسب الكاتب».", "محظور: نقل الجمل أو الاقتباسات كما هي.", "محظور: تلخيص سؤال بصيغة استفهامية (حوّله إلى خبر).", "محظور: تجاوز الحجم المحدد."]],
+    ["p", "التعليق: (1) الأبعاد العامة: موضوع النص وغايته وهل نتيجته مقبولة، (2) الأبعاد الجزئية: الأفكار ووجاهتها والرأي المعارض، ثم جمعها في 2 أو 3 أفكار، (3) التحرير بمقدمة وبسط وخاتمة مع إثراء من الواقع التربوي."],
+  ] },
+  { t: "دراسة النص التربوي", blocs: [
+    ["p", "تتميز بالتقويم واقتراح الحلول في ضوء الواقع التربوي السنغالي. مبادئها: التقيد بالتعليمة، الاتساق، التماسك، الموضوعية."],
+    ["table", [["القسم", "المحتوى"],
+      ["المقدمة", "سياق النص واتجاهه، الفكرة العامة وأطروحة المؤلف (لا تخلط بينهما)، الخطة من وحي التعليمة"],
+      ["البسط 1", "عرض موجز للأفكار وحجج المؤلف، لا يتجاوز ربع النص، ثم جملة انتقالية"],
+      ["البسط 2", "تقويم كل فكرة + تبرير كل رأي بشواهد (الواقع، الأدبيات، النصوص الرسمية، الخبرة) + حلول مقترحة"],
+      ["الخاتمة", "الجانب الإيجابي، ثم أوجه القصور وما لا يصلح محليا، ثم فتح أفق"]]],
+    ["p", "إذا كانت التعليمة أسئلة (3 غالبا) فالخاتمة تلخص كل جواب في فقرة."],
+  ] },
+  { t: "المذكرة المبررة", blocs: [
+    ["p", "تجيب عن «لماذا؟» لا عن «كيف؟» فقط: كل خيار يُبرَّر بدافع نفسي أو بيداغوجي خاص بالدرس."],
+    ["table", [["العنصر", "المحتوى", "التبرير"],
+      ["الموضوع", "عنوان الدرس من البرنامج الرسمي", "التقيد بالبرنامج"],
+      ["الهدف الخاص", "ما يقدر عليه التلميذ في نهاية الحصة", "أهمية القدرة وحاجة الطفل إليها"],
+      ["الوسائل", "الأشياء والأساليب الموظفة", "إسهامها في الهدف وحاجة الطفل إلى المحسوس"],
+      ["التوثيق", "مراجع الدرس", "الالتزام بالتعليمات الرسمية"]]],
+    ["table", [["المرحلة", "ما يحدث", "تبرير نموذجي"],
+      ["التمهيد", "مراجعة المكتسبات وربطها بالدرس", "الطفل ينسى بسرعة؛ الجديد يُبنى على السابق"],
+      ["الوضعية الانطلاقية", "إثارة تفكير التلاميذ", "تكشف حاجات الطفل وتصوراته"],
+      ["العرض", "تحليل عناصر الموضوع وتركيبها", "الملاحظة والمقارنة والتجريد"],
+      ["الاستنتاج", "تلخيص وتثبيت المصطلحات", "ترسيخ المعلومات"],
+      ["التطبيق", "إنتاج عمل", "التغذية الراجعة"],
+      ["التقويم", "مراقبة الاكتساب", "الحكم على سير الدرس وعلى كل تلميذ"]]],
+  ] },
+  { t: "الدراسات الإسلامية والتربية الدينية", blocs: [
+    ["p", "الهيكل نفسه، مع شرط خاص: الاستدلال بالقرآن والسنة وأقوال العلماء."],
+    ["ul", ["تحليل النص الديني: الفكرة العامة في فقرة، ثم النقاط المعالَجة معلنة أو غير معلنة؛ جزء لكل نقطة؛ خاتمة جامعة مانعة.", "الإنشاء: خطة في جملة خبرية («وفيما يلي مظاهر الوسطية...») أو استفهامية؛ جزآن أو ثلاثة لا أكثر.", "أسئلة CREM: الآية السابقة واللاحقة بالرسم العثماني، إكمال حديث، تعريف عبادة وشروطها، السيرة والخلفاء.", "المرجع: مقرر المدارس الابتدائية العمومية الرسمية."]],
+  ] },
+  { t: "التحليل الأدبي والنص المتبوع بأسئلة", blocs: [
+    ["ol", ["التحليل الإجمالي في المسودة: قراءات، ملاحظات، تقسيم النص.", "المقدمة: الكاتب، أعماله، مصدر النص ومناسبته، الجنس الأدبي، الخطة.", "المضمون: الفكرة العامة والأفكار الجزئية والعاطفة.", "الشكل: الأساليب وأغراضها، التشبيه والاستعارة والكناية والبديع، المعجم، الإيقاع.", "الخاتمة: القيمة الأدبية والفنية."]],
+    ["ul", ["التشكيل: بتأنٍّ، الشدة وأل القمرية والشمسية، تأجيل الكلمات المشكلة، بلا شطب وبلا قلم أحمر.", "الأسئلة: ابدأ بالأسهل، اكتب رقم كل سؤال، راجع قبل التسليم.", "قواعد للمراجعة: الممنوع من الصرف، التوابع، العدد، التمييز، المفاعيل، إنّ وكان وظنّ وأخواتها."]],
+  ] },
+];
+const CONCOURS_QUIZ = { titre: "اختبار تدريبي: منهجيات المسابقات", questions: [
+  { q: "ما المراحل الثلاث لمقدمة التحرير؟", choix: ["وصف السياق، تحديد الإشكالية، رسم الخطة", "التعريف بالكاتب، الفكرة العامة، الموقف", "الإشكالية، الحجج، الخلاصة", "السياق، التلخيص، فتح الآفاق"], bonne: 0, explication: "ولكل عنصر فقرته." },
+  { q: "التعليمة «هل توافق على هذا القول؟» تناسبها:", choix: ["الخطة التحليلية", "الخطة الجدلية", "خطة المقارنة", "خطة السرد"], bonne: 1, explication: "جزء للأطروحة الواردة وجزء لأطروحة المترشح." },
+  { q: "أين يُبرز المترشح موقفه في الخطة الجدلية؟", choix: ["في المقدمة", "في الجزء الأول من البسط", "في الجزء الثاني من البسط", "لا يُبرزه أبدا"], bonne: 2, explication: "إبرازه في المقدمة أو الجزء الأول خطأ منهجي." },
+  { q: "الخاتمة «الجامعة المانعة» هي التي:", choix: ["تطول وتفصّل", "تغطي كل الأفكار ولا تضيف جديدا إلا عند فتح الأفق", "تكرر جمل البسط", "تعرض موقف الكاتب فقط"], bonne: 1, explication: "وتُكتب بعبارات جديدة." },
+  { q: "أي مما يلي من محظورات التلخيص؟", choix: ["دمج عدة جمل", "البدء بالفكرة المحورية", "عبارة «يقول الكاتب...»", "حذف الأمثلة"], bonne: 2, explication: "الملخِّص يتكلم باسم الكاتب كأنه هو." },
+  { q: "ما يميز دراسة النص التربوي عن التعليق الإنشائي:", choix: ["غياب المقدمة", "التقويم واقتراح الحلول في ضوء الواقع السنغالي", "شرح النص جملة جملة", "عدم الحاجة إلى خطة"], bonne: 1, explication: "وعرض الأفكار لا يتجاوز ربع النص." },
+  { q: "المذكرة المبررة تجيب أساسا عن سؤال:", choix: ["متى؟", "كيف؟ فقط", "لماذا؟", "من؟"], bonne: 2, explication: "تبرير كل خيار بدافع نفسي أو بيداغوجي." },
+  { q: "في التشكيل (CREM)، الكلمة التي تتردد في شكلها:", choix: ["تشطبها وتعيدها", "تؤجلها وترجع إليها في الآخر", "تتركها بلا شكل", "تشكلها بالقلم الأحمر"], bonne: 1, explication: "الشطب والقلم الأحمر ممنوعان." },
+] };
+const CONCOURS_PLAN = [
+  ["تفهّم الموضوع والمقدمة", "10 مواضيع: السياق والفكرة والتعليمة ونوع الخطة؛ كتابة 5 مقدمات"],
+  ["البسط والخاتمة والخطط الثلاث", "تحرير جدلي كامل ومقارنته بنموذج «الطفل مقلّد»"],
+  ["التلخيص والتعليق الإنشائي", "تلخيص 3 نصوص تربوية بحجم محدد + تعليق كامل"],
+  ["دراسة النص والمذكرة المبررة", "دراسة نص + مذكرة مبررة لدرس محادثة أو إنتاج كتابي"],
+  ["النحو والصرف والتشكيل", "قاعدتان يوميا + تشكيل فقرة من «وحي القلم»"],
+  ["التحليل الأدبي والبلاغة", "تحليل قصيدة أو نص نثري مضمونا وشكلا"],
+  ["التربية الدينية والثقافة العامة", "مقرر الابتدائي (قرآن، حديث، عبادات، سيرة) + القضايا التربوية السنغالية"],
+  ["امتحانات تجريبية والمقابلة", "موضوعان بالتوقيت الحقيقي + محاكاة مقابلة"],
+];
+const CONCOURS_JOUR = [
+  "قرأت الموضوع ثلاث مرات وسطرت تحت ألفاظ التعليمة", "حددت نوع الخطة من التعليمة", "المقدمة ثلاث فقرات: سياق، إشكالية، خطة",
+  "لا موقف شخصيا في المقدمة ولا في الجزء الأول (الخطة الجدلية)", "ثلاث أفكار أساسية على الأكثر، لكل فكرة جزؤها", "كل جزء يختم بتلخيص مرحلي وجملة انتقال",
+  "لا عناوين جانبية ولا ضمير متكلم", "الخاتمة جامعة مانعة بعبارات جديدة", "في التلخيص: لا «يقول الكاتب»، لا نقل حرفي، الحجم محترم",
+  "هوامش ومسافات وإزاحة الفقرات، خط واضح، ترقيم سليم", "مراجعة لغوية أخيرة قبل التسليم",
+];
+const memo = (cle, defaut) => { try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch { return defaut; } };
+const garder = (cle, v) => { try { localStorage.setItem(cle, JSON.stringify(v)); } catch { /* stockage indisponible */ } };
+function blocConcours([type, c]) {
+  if (type === "p") return el("p", { text: c });
+  if (type === "ol" || type === "ul") return el(type, {}, c.map((x) => el("li", { text: x })));
+  return el("div", { class: "tableau" }, el("table", {}, el("thead", {}, el("tr", {}, c[0].map((h) => el("th", { text: h })))),
+    el("tbody", {}, c.slice(1).map((r) => el("tr", {}, r.map((x) => el("td", { text: x })))))));
+}
+function cochable(cle, items, rendu) {
+  const fait = memo(cle, []);
+  return items.map((it, i) => {
+    const c = el("input", { type: "checkbox", checked: fait.includes(i), onchange: () => { const f = memo(cle, []).filter((x) => x !== i); if (c.checked) f.push(i); garder(cle, f); } });
+    return rendu(c, it, i);
+  });
+}
+ROUTES.concours = ([onglet = "guide"]) => {
+  const onglets = [["guide", "المنهجيات"], ["quiz", "اختبار"], ["plan", "خطة المراجعة"], ["jour", "يوم الاختبار"]];
+  if (!onglets.some(([k]) => k === onglet)) return aller("#/concours");
+  app.append(el("h1", { text: "Préparer un concours" }),
+    el("p", { class: "petit", style: "margin-bottom:10px", text: "CREM · FASTEF (CAE-CEM, CAEM, CAES) · élèves-inspecteurs · CFJ" }),
+    el("div", { class: "choix noprint", style: "grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px" },
+      onglets.map(([k, t]) => el("button", { type: "button", lang: "ar", "aria-pressed": String(k === onglet), text: t, onclick: () => aller("#/concours/" + k) }))));
+  const zone = el("div", { class: "cc", dir: "rtl", lang: "ar" });
+  app.append(zone);
+  if (onglet === "guide") {
+    CONCOURS_SECTIONS.forEach((s, i) => zone.append(el("details", { class: "panel", open: i === 0 || null }, el("summary", { text: s.t }), s.blocs.map(blocConcours))));
+    app.append(el("button", { class: "clair large noprint", onclick: () => versWord("Methodologies des concours",
+      el("article", { dir: "rtl", lang: "ar", class: "cc" }, el("h1", { text: "منهجيات المسابقات" }), CONCOURS_SECTIONS.flatMap((s) => [el("h2", { text: s.t }), ...s.blocs.map(blocConcours)])).outerHTML) }, "Télécharger le guide (Word)"));
+  } else if (onglet === "quiz") {
+    zone.append(quiz(CONCOURS_QUIZ));
+  } else if (onglet === "plan") {
+    zone.append(el("div", { class: "panel" },
+      el("p", { class: "petit", text: "ساعتان يوميا وتحرير كامل أسبوعيا. ضع علامة على كل أسبوع تنهيه." }),
+      el("div", { class: "tableau" }, el("table", {}, el("thead", {}, el("tr", {}, ["تم", "الأسبوع", "المحور", "التمرين"].map((h) => el("th", { text: h })))),
+        el("tbody", {}, cochable("sunu_concours_plan", CONCOURS_PLAN, (c, [axe, exo], i) => el("tr", {}, el("td", {}, c), el("td", { text: String(i + 1) }), el("td", {}, el("b", { text: axe })), el("td", { text: exo }))))))));
+  } else {
+    const liste = el("div", { class: "panel" }, el("h2", { text: "قائمة تحقق يوم الاختبار" }),
+      cochable("sunu_concours_jour", CONCOURS_JOUR, (c, t) => el("label", { style: "display:flex;gap:10px;align-items:flex-start;font-weight:400" }, c, t)));
+    liste.append(el("button", { class: "clair mini noprint", style: "margin-top:10px", onclick: () => { garder("sunu_concours_jour", []); rendre(); } }, "Tout décocher"));
+    zone.append(liste);
+  }
+};
+
+// ---------- Évaluations (sujet au format officiel + corrigé) ----------
+const PERIODES = ["Évaluation de fin de leçon", "Composition du 1er trimestre", "Composition du 2e trimestre", "Composition du 3e trimestre", "CFEE blanc"];
+const MATIERES = ["Langue arabe (اللغة والتواصل)", "Éducation religieuse (التربية الدينية)", "Langue arabe + Éducation religieuse", "Français (Langue et communication)", "Mathématiques"];
+let evaluationCourante = memo("sunu_derniere_eval", null);
+const anneeScolaire = () => { const d = new Date(), a = d.getFullYear() - (d.getMonth() < 8 ? 1 : 0); return a + "/" + (a + 1); };
+/** Le sujet tel qu'il sera imprimé : en-tête officiel, ligne du nom, parties, questions et lignes de réponse. */
+function sujetEvaluation(ev, avecCorrige) {
+  const ar = ev.langue === "ar", u = ar ? " د" : " pts";
+  const pts = (n) => (n || n === 0 ? " (" + String(n).replace(".", ",") + u + ")" : "");
+  const lignes = (n) => Array.from({ length: Math.max(0, Math.min(10, +n || 0)) }, () => el("div", { class: "ev-ligne" }));
+  const corrige = (t) => (avecCorrige && t ? el("p", { class: "ev-corrige", dir: "auto", text: (ar ? "الجواب: " : "Corrigé : ") + t }) : null);
+  return el("article", { class: "ev", dir: ar ? "rtl" : "ltr", lang: ar ? "ar" : "fr" },
+    el("div", { class: "ev-entete", dir: "ltr" },
+      el("div", {}, el("b", { text: "République du Sénégal" }), el("div", { text: "Un Peuple – Un But – Une Foi" }), el("div", { text: "Ministère de l’Éducation nationale" }),
+        profil?.ecole ? el("div", { text: profil.ecole }) : null),
+      el("div", { style: "text-align:end" }, el("div", { text: "Année scolaire " + anneeScolaire() }), el("b", { text: ev.periode || "" }), el("div", { text: (ev.classe || "") + (ev.duree ? " · " + ev.duree : "") }))),
+    el("h2", { class: "ev-titre", text: ev.titre || "" }),
+    el("p", { class: "ev-nom", dir: "ltr", text: "Prénom et nom : ................................................................  N° : ........" }),
+    ev.total ? el("p", { class: "petit", text: (ar ? "المجموع: " : "Total : ") + ev.total + u }) : null,
+    ev.texte ? el("div", { class: "ev-texte" }, el("b", { text: ar ? "النص:" : "Texte :" }), el("p", { dir: "auto", text: ev.texte })) : null,
+    (ev.parties || []).map((p) => el("section", { class: "ev-partie" },
+      el("h3", { text: (p.titre || "") + pts(p.points) }),
+      p.contexte ? el("p", {}, el("b", { text: ar ? "السياق: " : "Situation : " }), p.contexte) : null,
+      (p.items || []).map((it, i) => el("div", { class: "ev-item" },
+        el("p", {}, el("b", { text: (i + 1) + "- " }), it.enonce || "", el("span", { class: "ev-pts", text: pts(it.points) })),
+        Array.isArray(it.choix) && it.choix.length ? el("ul", { class: "ev-choix" }, it.choix.map((c) => el("li", { text: "( ) " + c }))) : null,
+        lignes(it.lignes), corrige(it.corrige))))));
+}
+/** Version texte (questions et barème, puis corrigé) pour la correction des copies par photo. */
+function evaluationEnTexte(ev) {
+  const q = [], c = [];
+  (ev.parties || []).forEach((p) => {
+    q.push((p.titre || "") + (p.points ? " (" + p.points + ")" : "")); if (p.contexte) q.push(p.contexte);
+    (p.items || []).forEach((it, i) => { q.push((i + 1) + ". " + (it.enonce || "") + (it.choix?.length ? " [" + it.choix.join(" / ") + "]" : "") + (it.points ? " — " + it.points + " pts" : "")); c.push((p.titre || "") + " " + (i + 1) + ". " + (it.corrige || "")); });
+  });
+  return [(ev.texte ? "Texte : " + ev.texte + "\n\n" : "") + q.join("\n"), c.join("\n")];
+}
+ROUTES.evaluation = () => {
+  const niveau = options(el("select", { id: "evn" }), NIVEAUX, "CM2");
+  const univers = options(el("select", { id: "evu" }), UNIVERS, "Franco-arabe public");
+  const matiere = options(el("select", { id: "evm" }), MATIERES, MATIERES[0]);
+  const periode = options(el("select", { id: "evp" }), PERIODES, PERIODES[2]);
+  const langue = options(el("select", { id: "evl" }), LANGUES, profil.langue || "ar");
+  const duree = options(el("select", { id: "evd" }), [["30", "30 mn"], ["60", "1 h"], ["90", "1 h 30"], ["120", "2 h"]], "60");
+  const total = options(el("select", { id: "evt" }), ["10", "20", "40", "60", "100"], "20");
+  const notions = el("textarea", { id: "evno", dir: "auto", placeholder: "Leçons étudiées (facultatif) : ex. سورة المنافقون، الزكاة، الخلفاء الراشدون، النعت والتوكيد" });
+  const sortie = el("div"), etat = el("p", { class: "petit", role: "status" });
+  const afficher = () => {
+    sortie.textContent = "";
+    const ev = evaluationCourante; if (!ev) return;
+    const corr = el("input", { type: "checkbox", id: "evc", style: "width:22px;height:22px" });
+    const zone = el("div", { class: "panel" }, sujetEvaluation(ev, false));
+    corr.addEventListener("change", () => { zone.textContent = ""; zone.append(sujetEvaluation(ev, corr.checked)); });
+    sortie.append(el("div", { class: "rangee noprint", style: "justify-content:space-between;margin:10px 0" },
+      el("span", { class: "tag", text: "Brouillon IA : à relire, surtout les versets et hadiths" }),
+      el("label", { style: "display:flex;gap:8px;align-items:center;margin:0;font-weight:600" }, corr, "Afficher le corrigé")),
+      zone,
+      el("div", { class: "rangee noprint" },
+        el("button", { class: "vert mini", onclick: () => versWord(ev.titre + " - " + ev.classe, sujetEvaluation(ev, false).outerHTML) }, "Sujet (Word)"),
+        el("button", { class: "clair mini", onclick: () => versWord(ev.titre + " - corrige", sujetEvaluation(ev, true).outerHTML) }, "Corrigé (Word)"),
+        el("button", { class: "clair mini", onclick: () => print() }, "PDF / Imprimer"),
+        el("button", { class: "vert mini", onclick: () => {
+          const [questions, corrigeTxt] = evaluationEnTexte(ev);
+          ficheCourante = { id: null, titre: ev.titre + " — " + ev.classe, niveau: niveau.value, univers: univers.value, discipline: ev.discipline || matiere.value, langue: ev.langue, sections: ["", "", "", "", questions, corrigeTxt, "", ""], statut: "BROUILLON_IA", partagee: false };
+          lot = []; aller("#/corriger");
+        } }, "Corriger les copies")));
+  };
+  app.append(el("h1", { text: "Préparer une évaluation" }),
+    el("p", { class: "petit", text: "Un sujet au format officiel (en-tête, barème, situations « السياق / التعليمة ») avec son corrigé. Compte comme une fiche dans votre quota." }),
+    el("form", { class: "panel noprint", onsubmit: async (e) => {
+      e.preventDefault();
+      const b = e.target.querySelector("button"); b.disabled = true; etat.textContent = "L’IA prépare le sujet… (jusqu’à une minute)"; sortie.textContent = "";
+      try {
+        const r = await serveur("ia", { action: "evaluation", niveau: niveau.value, univers: univers.value, matiere: matiere.value, periode: periode.value, langue: langue.value, duree: duree.value, total: +total.value, notions: notions.value.trim() });
+        evaluationCourante = { ...r.evaluation, langue: r.evaluation.langue || langue.value, periode: periode.value, classe: niveau.value };
+        garder("sunu_derniere_eval", evaluationCourante);
+        etat.textContent = "Sujet prêt. Il vous reste " + r.reste + " fiche(s) ou évaluation(s) ce mois-ci."; afficher();
+      } catch (er) { etat.textContent = msgErreur(er); } finally { b.disabled = false; }
+    } },
+      el("div", { class: "grille" },
+        el("div", {}, el("label", { for: "evn", text: "Classe" }), niveau), el("div", {}, el("label", { for: "evu", text: "Univers" }), univers),
+        el("div", {}, el("label", { for: "evm", text: "Matière" }), matiere), el("div", {}, el("label", { for: "evp", text: "Type" }), periode),
+        el("div", {}, el("label", { for: "evl", text: "Langue" }), langue), el("div", {}, el("label", { for: "evd", text: "Durée" }), duree),
+        el("div", {}, el("label", { for: "evt", text: "Noté sur" }), total)),
+      el("label", { for: "evno", text: "Leçons étudiées" }), notions,
+      el("button", { class: "large", style: "margin-top:12px" }, "Préparer le sujet avec l’IA")),
+    etat, sortie);
+  afficher();
+};
 
 // ---------- Offres et paiement ----------
 ROUTES.offres = async (_, params) => {
