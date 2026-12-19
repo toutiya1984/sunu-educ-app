@@ -10,3 +10,5 @@ Sur le serveur, en root :
     curl -fsSL https://raw.githubusercontent.com/toutiya1984/sunu-educ-app/site-toutiya/installer.sh | bash
 
 Les photos du site ont chacune leur auteur et leur licence (CC0, CC BY 4.0 ou CC BY-SA 4.0) : voir https://www.toutiya.com/fr/credits-photos/
+
+- `elevage-logo.sh` et `elevage-logo.tar.gz` : pose le logo ELEVAGE+ comme icône de l’application elevage-plus.com
