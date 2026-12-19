@@ -3,7 +3,7 @@
 # Les autres sites du serveur (ELEVAGE+, Wi-Fi GO) ne sont pas modifiés.
 set -euo pipefail
 BASE="${BASE:-https://raw.githubusercontent.com/toutiya1984/sunu-educ-app/site-toutiya}"
-SOMME="569ec05439f4e0e9388e770707b51f16297f2cf184ca398a6e1a85fc5ef36519"
+SOMME="e8a43cdf8835625c9a0128de67f1b7e63f2e816a496cd42778a11215e83d9828"
 CF=/etc/caddy/Caddyfile
 DEST=/var/www/toutiya
 DEBUT="# >>> toutiya.com (ajoute par installer.sh)"
