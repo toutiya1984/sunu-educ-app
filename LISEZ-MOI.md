@@ -12,3 +12,4 @@ Sur le serveur, en root :
 Les photos du site ont chacune leur auteur et leur licence (CC0, CC BY 4.0 ou CC BY-SA 4.0) : voir https://www.toutiya.com/fr/credits-photos/
 
 - `elevage-logo.sh` et `elevage-logo.tar.gz` : pose le logo ELEVAGE+ comme icône de l’application elevage-plus.com
+- `elevage-entete.sh` et `elevage-entete.tar.gz` : montre le logo dans l’application ELEVAGE+ (accueil et connexion)
