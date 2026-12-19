@@ -17,3 +17,4 @@ Les photos du site ont chacune leur auteur et leur licence (CC0, CC BY 4.0 ou CC
 - `elevage-etat.sh` : état technique d’ELEVAGE+, lecture seule
 - `elevage-solide.sh` et `elevage-solide.tar.gz` : redémarrage automatique et sauvegarde de nuit d’ELEVAGE+
 - `elevage-code.sh` : copie chiffrée du code d’ELEVAGE+ (sans données ni mots de passe)
+- `elevage-public.sh` et `elevage-public.bin` (verrouillé) : « regarder sans compte » sur ELEVAGE+
