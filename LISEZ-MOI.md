@@ -8,3 +8,5 @@ Cette branche contient le site de Toutiya Business Services. Elle est indépenda
 Sur le serveur, en root :
 
     curl -fsSL https://raw.githubusercontent.com/toutiya1984/sunu-educ-app/site-toutiya/installer.sh | bash
+
+Les photos du site ont chacune leur auteur et leur licence (CC0, CC BY 4.0 ou CC BY-SA 4.0) : voir https://www.toutiya.com/fr/credits-photos/
