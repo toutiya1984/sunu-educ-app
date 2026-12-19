@@ -3,7 +3,7 @@
 # Les autres sites du serveur (ELEVAGE+, Wi-Fi GO) ne sont pas modifiés.
 set -euo pipefail
 BASE="${BASE:-https://raw.githubusercontent.com/toutiya1984/sunu-educ-app/site-toutiya}"
-SOMME="a20c35aae68eb4d9fb020c424a68fb7c0caca5e6c4b73bc77e1fcdb17c99811a"
+SOMME="cd4a73c657df35c0504ee5997f6d533d389bc17f4f29e987f197b3e223c1961f"
 CF=/etc/caddy/Caddyfile
 DEST=/var/www/toutiya
 DEBUT="# >>> toutiya.com (ajoute par installer.sh)"
@@ -41,6 +41,10 @@ www.toutiya.com {
 	header @durable Cache-Control "public, max-age=31536000, immutable"
 	@images path /assets/img/* /assets/photos/* /assets/modeles/* *.png *.jpg *.svg *.ico
 	header @images Cache-Control "public, max-age=604800"
+	@appli path /sw.js *.webmanifest
+	header @appli Cache-Control no-cache
+	@fiche path *.webmanifest
+	header @fiche Content-Type application/manifest+json
 	@ar header Accept-Language ar*
 	@fr header Accept-Language fr*
 	@none header !Accept-Language
