@@ -367,6 +367,7 @@ ROUTES.accueil = async () => {
     el("a", { class: "tuile", href: "#/classes", style: "--c:#1a5fd6" }, icone("classe"), "Appel et notes"),
     el("a", { class: "tuile", href: "#/fiches", style: "--c:#16834b" }, icone("livre"), "Mes fiches"),
     el("a", { class: "tuile", href: "#/offres", style: "--c:#b85c12" }, icone("etoile"), PILOTE ? "Mon compteur" : "Mon offre")));
+  app.append(el("a", { class: "gros", href: "#/programmes", style: "background:#0f6b5c" }, el("span", { class: "ic" }, icone("livre")), el("span", {}, el("b", { text: "Programmes officiels" }), el("small", { text: "Leçons du programme, progression annuelle et du mois" }))));
   app.append(el("a", { class: "gros", href: "#/concours", style: "background:#123b63" }, el("span", { class: "ic" }, icone("livre")), el("span", {}, el("b", { text: "Préparer un concours" }), el("small", { text: "CREM, FASTEF, inspecteurs, CFJ : méthodes, quiz, plan" }))));
   app.append(el("a", { class: "gros", href: "#/evaluation", style: "background:#8a2b8f" }, el("span", { class: "ic" }, icone("quiz")), el("span", {}, el("b", { text: "Préparer une évaluation" }), el("small", { text: "Sujet au format officiel, barème et corrigé" }))));
   app.append(blocEmploi());
@@ -1108,6 +1109,82 @@ ROUTES.concours = ([onglet = "guide"]) => {
     liste.append(el("button", { class: "clair mini noprint", style: "margin-top:10px", onclick: () => { garder("sunu_concours_jour", []); rendre(); } }, "Tout décocher"));
     zone.append(liste);
   }
+};
+
+// ---------- Programmes officiels et progressions (données dans programmes.json, gardées hors connexion) ----------
+const PG_NIV = ["Petite section", "Moyenne section", "Grande section", "CI", "CP", "CE1", "CE2", "CM1", "CM2", "6e", "5e", "4e", "3e", "2nde", "1re", "Terminale"];
+const PG_ETAPE = (l) => ["CI", "CP"].includes(l) ? "CI-CP" : ["CE1", "CE2"].includes(l) ? "CE1-CE2" : ["CM1", "CM2"].includes(l) ? "CM1-CM2" : null;
+const PG_CAL = [["Octobre", 4, 0], ["Novembre", 4, 0], ["Décembre", 3, 1], ["Janvier", 4, 0], ["Février", 4, 0], ["Mars", 4, 1], ["Avril", 3, 0], ["Mai", 4, 0], ["Juin", 3, 1]];
+const PG_TRIM = ["1er trimestre", "2e trimestre", "3e trimestre"];
+const PG_TLE = { "Mathématiques": "Série L (programme de 2006)", "Sciences de la vie et de la terre (SVT)": "Séries S1, S2 et L2", "Sciences physiques": "Séries S et L2", "Philosophie": "Toutes séries", "Français": "Séries L et S (édition 2009)" };
+let PG = null;
+async function pgCharger() { if (!PG) { const r = await fetch("./programmes.json"); if (!r.ok) throw new Error("programmes"); PG = await r.json(); } return PG; }
+/** Disciplines disponibles pour un niveau : [nom, groupes [[titre, items]], source, note]. */
+function pgDisciplines(l) {
+  const D = PG.data, S = PG.src, out = [];
+  if (D.pre[l]) Object.entries(D.pre[l]).forEach(([k, v]) => v.length && out.push([k, [[k, v]], S.pre, ""]));
+  const e = PG_ETAPE(l);
+  if (e && D.elem[e]) Object.entries(D.elem[e]).forEach(([k, v]) => {
+    if (!v.length) return; const h = Math.ceil(v.length / 2), moi = ["CI", "CE1", "CM1"].includes(l) ? v.slice(0, h) : v.slice(h);
+    out.push([k, [[k, moi]], S.e, "Le guide donne le programme de l’étape " + e.replace("-", " – ") + " : SUNU ÉDUC propose la " + (["CI", "CE1", "CM1"].includes(l) ? "1re" : "2e") + " moitié pour le " + l + ". Adaptez selon votre école."]);
+  });
+  if (D.hist[l] || D.geo[l]) out.push(["Histoire-Géographie", [D.hist[l] && ["Histoire", D.hist[l]], D.geo[l] && ["Géographie", D.geo[l]]].filter(Boolean), S.hg, ""]);
+  Object.entries(D.col).forEach(([k, v]) => { if (v[l]) out.push([k, [[k, v[l]]], k === "Français" ? S.colfr : S.col, k === "Français" ? "Séquences modèles du guide de " + l + " : ce n’est pas tout le programme." : "Liste des chapitres du fascicule ADEM de " + l + "."]); });
+  if (l === "Terminale") Object.entries(D.tle).forEach(([k, v]) => out.push([k, [[k, v]], S.tle, PG_TLE[k] || ""]));
+  return out;
+}
+/** Répartit les leçons sur l'année scolaire (30 semaines d'apprentissage + 3 semaines d'évaluation). */
+function pgProgression(groupes) {
+  const W = []; PG_CAL.forEach(([m, n, ev], mi) => { for (let i = 1; i <= n; i++) W.push({ m, s: i, ev: !!ev && i === n, t: Math.floor(mi / 3), it: [] }); });
+  const T = W.filter((w) => !w.ev);
+  groupes.forEach(([g, L]) => { const n = L.length; T.forEach((w, i) => L.slice(Math.floor(i * n / T.length), Math.floor((i + 1) * n / T.length)).forEach((x) => w.it.push([g, x]))); });
+  const lignes = [];
+  W.forEach((w) => { if (w.ev) lignes.push([w.m, "S" + w.s, "Évaluation et remédiation", "Fin du " + PG_TRIM[w.t]]); else w.it.forEach(([g, x]) => lignes.push([w.m, "S" + w.s, x, groupes.length > 1 ? g : ""])); });
+  return lignes;
+}
+const pgMoisActuel = () => { const m = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"][new Date().getMonth()]; return PG_CAL.some((c) => c[0] === m) ? m : "Octobre"; };
+ROUTES.programmes = async (_, params) => {
+  app.append(el("h1", { text: "Programmes officiels" }), el("p", { class: "petit", style: "margin-bottom:12px", text: "Les leçons du programme du Ministère, et la progression de l’année ou du mois, prêtes à imprimer." }));
+  const attente = el("p", { class: "petit", text: "Chargement des programmes…" }); app.append(attente);
+  try { await pgCharger(); } catch { attente.textContent = navigator.onLine ? "Les programmes n’ont pas pu être chargés. Réessayez." : "Ouvrez cette page une fois avec Internet : elle restera ensuite disponible sans connexion."; return; }
+  attente.remove();
+  const niv = memo("sunu_pg_niv", "CE2");
+  const nivSel = options(el("select", { id: "pgniv" }), PG_NIV, PG_NIV.includes(niv) ? niv : "CE2");
+  const discs = pgDisciplines(nivSel.value), dmem = memo("sunu_pg_disc", "");
+  const discSel = options(el("select", { id: "pgdisc", disabled: !discs.length || null }), discs.map((d) => d[0]), discs.some((d) => d[0] === dmem) ? dmem : discs[0]?.[0]);
+  nivSel.onchange = () => { garder("sunu_pg_niv", nivSel.value); rendre(); };
+  discSel.onchange = () => { garder("sunu_pg_disc", discSel.value); rendre(); };
+  const vue = memo("sunu_pg_vue", "lecons");
+  app.append(el("div", { class: "panel" }, el("div", { class: "grille" }, el("div", {}, el("label", { for: "pgniv", text: "Classe" }), nivSel), el("div", {}, el("label", { for: "pgdisc", text: "Discipline" }), discSel))));
+  const d = discs.find((x) => x[0] === discSel.value);
+  if (!d) { app.append(el("div", { class: "panel" }, el("p", { text: "Nous n’avons pas encore trouvé le programme officiel en ligne pour cette classe. Vous pouvez quand même préparer vos fiches avec l’IA." }))); return; }
+  const [nom, groupes, src, note] = d;
+  app.append(el("div", { class: "choix noprint", style: "grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px" },
+    [["lecons", "Leçons"], ["annee", "Progression annuelle"], ["mois", "Progression du mois"]].map(([k, t]) => el("button", { type: "button", "aria-pressed": String(k === vue), text: t, onclick: () => { garder("sunu_pg_vue", k); rendre(); } }))));
+  const source = el("p", { class: "petit", text: "Source : " + src + (note ? ". " + note : "") });
+  const titreDoc = nom + " — " + nivSel.value;
+  if (vue === "lecons") {
+    const z = el("div", { class: "panel" }, source);
+    groupes.forEach(([g, L]) => {
+      if (groupes.length > 1 || g !== nom) z.append(el("h2", { text: g }));
+      z.append(el("ol", {}, L.map((t) => el("li", {}, el("span", { text: t + " " }), el("a", { href: "#", class: "noprint", onclick: (e) => { e.preventDefault(); preparer({ titre: t, niveau: NIVEAUX.includes(nivSel.value) ? nivSel.value : "Préscolaire", univers: "Francophone", discipline: nom, langue: "fr", duree: "45" }); } }, "Préparer la fiche ›")))));
+    });
+    app.append(z);
+    return;
+  }
+  const mois = vue === "mois" ? (PG_CAL.some((c) => c[0] === params?.get?.("mois")) ? params.get("mois") : memo("sunu_pg_mois", pgMoisActuel())) : "";
+  let lignes = pgProgression(groupes);
+  if (mois) {
+    const ms = el("select", { id: "pgmois" }); options(ms, PG_CAL.map((c) => c[0]), mois); ms.onchange = () => { garder("sunu_pg_mois", ms.value); rendre(); };
+    app.append(el("div", { class: "panel noprint" }, el("label", { for: "pgmois", text: "Mois" }), ms));
+    lignes = lignes.filter((x) => x[0] === mois);
+  }
+  const avecGroupe = groupes.length > 1;
+  const tab = el("div", { class: "tableau" }, el("table", {}, el("thead", {}, el("tr", {}, ["Mois", "Semaine", "Leçon", ...(avecGroupe ? ["Domaine"] : [])].map((h) => el("th", { text: h })))),
+    el("tbody", {}, lignes.map((x) => el("tr", {}, [x[0], x[1], x[2], ...(avecGroupe ? [x[3]] : [])].map((c, i) => el("td", {}, i === 2 && /^Évaluation/.test(c) ? el("b", { text: c }) : c)))))));
+  const titre = (mois ? "Progression de " + mois : "Progression annuelle") + " — " + titreDoc;
+  app.append(el("div", { class: "panel" }, el("h2", { text: titre }), source, el("p", { class: "petit", text: "Proposition de SUNU ÉDUC : les leçons du programme réparties sur 30 semaines, avec une semaine d’évaluation à la fin de chaque trimestre. Adaptez-la au calendrier de votre école." }), tab));
+  app.append(el("button", { class: "clair large noprint", onclick: () => versWord(titre, el("article", {}, el("h1", { text: titre }), el("p", { text: "Source : " + src }), tab.cloneNode(true)).outerHTML) }, "Télécharger (Word)"));
 };
 
 // ---------- Évaluations (sujet au format officiel + corrigé) ----------
