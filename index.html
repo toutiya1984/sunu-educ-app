@@ -1133,8 +1133,9 @@ function pgDisciplines(l) {
   Object.entries(D.col).forEach(([k, v]) => { if (v[l]) out.push([k, [[k, v[l]]], k === "Français" ? S.colfr : S.col, k === "Français" ? "Séquences modèles du guide de " + l + " : ce n’est pas tout le programme." : "Liste des chapitres du fascicule ADEM de " + l + "."]); });
   if (l === "Terminale") Object.entries(D.tle).forEach(([k, v]) => out.push([k, [[k, v]], S.tle, PG_TLE[k] || ""]));
   if (D.ar && D.ar[l]) {
-    out.push(["Langue arabe — اللغة العربية", [["دروس كتاب «أتعلم العربية»", D.ar[l].arabe]], S.ar, "Liste des leçons du manuel officiel de " + l + " (sommaire du livre).", "ar"]);
-    out.push(["Éducation religieuse — التربية الدينية", Object.entries(D.ar[l].er), S.er, "Leçons du manuel officiel de " + l + ", par matière (Coran, hadith, fiqh, ʿaqîda, sîra).", "ar"]);
+    const moyen = /^[3-6]e$/.test(l);
+    out.push(["Langue arabe — اللغة العربية", [[moyen ? "دروس كتاب اللغة العربية" : "دروس كتاب «أتعلم العربية»", D.ar[l].arabe]], moyen ? S.arc : S.ar, "Liste des leçons du manuel officiel de " + l + " (sommaire du livre).", "ar"]);
+    out.push(["Éducation religieuse — التربية الدينية", Object.entries(D.ar[l].er), moyen ? S.erc : S.er, "Leçons du manuel officiel de " + l + ", par matière (" + (moyen ? "Coran, hadith, fiqh, tawhîd ou histoire islamique" : "Coran, hadith, fiqh, ʿaqîda, sîra") + ")." + (moyen ? " Une leçon dont le titre n’était pas lisible dans le manuel n’est pas listée." : ""), "ar"]);
   }
   return out;
 }
