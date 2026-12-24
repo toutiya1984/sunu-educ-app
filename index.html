@@ -973,6 +973,96 @@ const CONCOURS_JOUR = [
   "لا عناوين جانبية ولا ضمير متكلم", "الخاتمة جامعة مانعة بعبارات جديدة", "في التلخيص: لا «يقول الكاتب»، لا نقل حرفي، الحجم محترم",
   "هوامش ومسافات وإزاحة الفقرات، خط واضح، ترقيم سليم", "مراجعة لغوية أخيرة قبل التسليم",
 ];
+// Version française de la préparation aux concours (mêmes méthodes que la version arabe).
+const CONCOURS_SECTIONS_FR = [
+  { t: "Les concours et leurs épreuves", blocs: [
+    ["p", "Toutes les épreuves écrites reposent sur la même structure : introduction (contexte, problématique, plan), développement, puis conclusion."],
+    ["table", [["Concours", "Épreuves écrites", "Oral"],
+      ["CREM (2e tour)", "Rédaction ; texte suivi de questions (vocalisation + questions de langue) ; éducation religieuse", "—"],
+      ["Élèves-professeurs FASTEF (CAE-CEM, CAEM, CAES)", "Dissertation de culture générale (sur 20) ; vocalisation et analyse d’un texte littéraire ou d’un poème", "Entretien"],
+      ["Élèves-inspecteurs (élémentaire)", "Dissertation pédagogique ; résumé de texte pédagogique et commentaire ; étude de texte pédagogique ; fiche justifiée", "—"],
+      ["Centre de formation judiciaire (CFJ)", "Magistrature : dissertation de droit public ou privé (4 h) + commentaire d’arrêt (4 h) ; greffe : culture générale + épreuves pratiques", "Exposé-analyse + entretien personnel"]]],
+    ["p", "Les épreuves exactes peuvent changer d’une session à l’autre : vérifiez toujours l’arrêté ou le communiqué officiel du concours de l’année."],
+  ] },
+  { t: "Méthode de la dissertation (rédaction)", blocs: [
+    ["p", "Réussir la dissertation dépend de la compréhension de la consigne : c’est elle qui fixe le type de plan et le nombre de parties. Il faut une culture solide, une langue correcte et une démarche méthodique."],
+    ["ol", ["1re lecture : repérer le contexte (il peut manquer), l’idée et la consigne.", "2e lecture : expliquer les mots-clés et les passages obscurs.", "3e lecture : dégager la problématique.", "Noter les idées au brouillon, puis garder les plus liées au sujet et les classer.", "Rédiger l’introduction et la conclusion au brouillon, puis le développement directement si le temps manque.", "Relire et corriger la langue avant de remettre la copie."]],
+    ["table", [["Partie", "Contenu", "À retenir"],
+      ["Introduction", "Présenter le contexte, poser la problématique, annoncer le plan ; un paragraphe pour chaque élément", "Pas d’avis personnel ; 3 idées principales au plus ; pas de « je » (« Nous verrons d’abord… »)"],
+      ["Développement", "Une partie par idée, dans l’ordre du plan : présenter l’idée, arguments, citations et exemples, bilan partiel et transition", "Pas de titre général ni de sous-titres"],
+      ["Conclusion", "Bilan complet avec des mots nouveaux (+ prise de position et ouverture si besoin)", "Pas d’idée nouvelle, sauf dans l’ouverture"]]],
+    ["table", [["Plan", "Mots de la consigne", "Développement"],
+      ["Dialectique", "Discutez, analysez et discutez, réfutez, êtes-vous d’accord ? Quel est votre avis ?", "Une partie pour la thèse du sujet + une partie pour votre thèse ; la synthèse en conclusion"],
+      ["Analytique", "Analysez, expliquez, éclairez, montrez, développez", "Une à trois parties ; arguments et exemples, sans avis personnel"],
+      ["Comparatif", "Comparez, mettez en parallèle, quelle différence entre… ?", "Les ressemblances puis les différences ; la complémentarité en conclusion"]]],
+    ["ul", ["Présentation : marge, espaces plus grands entre les grandes parties qu’entre les paragraphes, alinéa au début de chaque paragraphe, écriture lisible, ponctuation correcte.", "Au CREM : la conclusion = bilan général + avis personnel + ouverture du débat."]],
+  ] },
+  { t: "Résumé de texte pédagogique et commentaire", blocs: [
+    ["p", "Dans le résumé, les mots sont ceux du candidat mais la pensée est celle de l’auteur. Le commentaire est une rédaction où l’on réfléchit avec l’auteur."],
+    ["ul", ["L’essentiel avant l’accessoire : garder ce dont l’absence rendrait le texte incomplet.", "Supprimer : toute phrase sans laquelle le texte reste compris.", "Regrouper et généraliser : une phrase qui porte le sens de plusieurs.", "Être bref : ni répétition ni remplissage.", "Être fidèle : ne rien oublier d’important, ne rien déformer, ne rien ajouter.", "Être original : reformuler avec ses propres mots."]],
+    ["ol", ["Plusieurs lectures attentives.", "Trouver l’idée centrale.", "Repérer et noter les idées principales.", "Les revoir et les ordonner.", "Rédiger avec des mots de liaison, en commençant par l’idée centrale.", "Vérifier, supprimer le remplissage, compter les mots, puis recopier au propre."]],
+    ["ul", ["Interdit : « L’auteur dit… » ou « Selon l’auteur… ».", "Interdit : recopier des phrases ou des citations telles quelles.", "Interdit : résumer une question sous forme de question (la transformer en affirmation).", "Interdit : dépasser le nombre de mots demandé."]],
+    ["p", "Commentaire : (1) la vue d’ensemble : sujet du texte, but, la conclusion est-elle acceptable ? (2) le détail : les idées, leur pertinence, l’opinion contraire, puis les regrouper en 2 ou 3 idées ; (3) la rédaction avec introduction, développement et conclusion, enrichie d’exemples de la réalité scolaire."],
+  ] },
+  { t: "Étude de texte pédagogique", blocs: [
+    ["p", "Elle se distingue par l’évaluation des idées et la proposition de solutions à la lumière de la réalité scolaire sénégalaise. Principes : respecter la consigne, être cohérent, bien enchaîner, rester objectif."],
+    ["table", [["Partie", "Contenu"],
+      ["Introduction", "Contexte et orientation du texte, idée générale et thèse de l’auteur (ne pas les confondre), plan inspiré de la consigne"],
+      ["Développement 1", "Présentation brève des idées et des arguments de l’auteur, pas plus du quart du texte, puis une phrase de transition"],
+      ["Développement 2", "Évaluer chaque idée + justifier chaque avis par des preuves (réalité de la classe, lectures, textes officiels, expérience) + proposer des solutions"],
+      ["Conclusion", "Les points positifs, puis les limites et ce qui ne s’applique pas chez nous, puis une ouverture"]]],
+    ["p", "Si la consigne est formée de questions (souvent 3), la conclusion résume chaque réponse en un paragraphe."],
+  ] },
+  { t: "La fiche justifiée", blocs: [
+    ["p", "Elle répond à « Pourquoi ? » et pas seulement à « Comment ? » : chaque choix est justifié par une raison psychologique ou pédagogique propre à la leçon."],
+    ["table", [["Élément", "Contenu", "Justification"],
+      ["Sujet", "Titre de la leçon dans le programme officiel", "Respect du programme"],
+      ["Objectif spécifique", "Ce que l’élève saura faire à la fin de la séance", "Importance de cette capacité et besoin de l’enfant"],
+      ["Matériel", "Objets et procédés utilisés", "Leur apport à l’objectif et le besoin de concret chez l’enfant"],
+      ["Documentation", "Références de la leçon", "Respect des instructions officielles"]]],
+    ["table", [["Étape", "Ce qui se passe", "Justification type"],
+      ["Rappel", "Revoir les acquis et les relier à la leçon", "L’enfant oublie vite ; le nouveau se construit sur l’ancien"],
+      ["Situation de départ", "Faire réfléchir les élèves", "Elle révèle les besoins et les représentations de l’enfant"],
+      ["Présentation", "Analyser et assembler les éléments du sujet", "Observation, comparaison et abstraction"],
+      ["Conclusion", "Résumer et fixer le vocabulaire", "Ancrer les connaissances"],
+      ["Application", "Produire un travail", "Le retour sur l’apprentissage"],
+      ["Évaluation", "Contrôler les acquis", "Juger le déroulement de la leçon et chaque élève"]]],
+  ] },
+  { t: "Études islamiques et éducation religieuse", blocs: [
+    ["p", "Même structure, avec une exigence particulière : appuyer chaque idée sur le Coran, la Sunna et les paroles des savants."],
+    ["ul", ["Analyse d’un texte religieux : l’idée générale en un paragraphe, puis les points traités (annoncés ou non) ; une partie par point ; conclusion complète.", "Dissertation : plan annoncé par une phrase affirmative (« Voici les aspects de la modération… ») ou interrogative ; deux ou trois parties, pas plus.", "Questions : répondre précisément, avec la preuve, sans s’écarter de la question."]],
+  ] },
+  { t: "Analyse littéraire et texte suivi de questions", blocs: [
+    ["ol", ["Analyse d’ensemble au brouillon : lectures, remarques, découpage du texte.", "Introduction : l’auteur, ses œuvres, la source et l’occasion du texte, le genre littéraire, le plan.", "Le fond : idée générale, idées secondaires et sentiments.", "La forme : les procédés et leur effet, les images, le vocabulaire, le rythme.", "Conclusion : jugement d’ensemble sur le texte."]],
+    ["ul", ["Vocalisation (épreuves en arabe) : lentement, attention à la chadda et à l’article lunaire ou solaire ; garder les mots difficiles pour la fin ; sans rature ni stylo rouge.", "Questions : commencer par les plus faciles, écrire le numéro de chaque question, relire avant de remettre.", "Points de grammaire à réviser : accords, compléments, nombres, conjugaison, ponctuation."]],
+  ] },
+];
+const CONCOURS_QUIZ_FR = { titre: "Test d’entraînement : méthodes des concours", questions: [
+  { q: "Quels sont les trois éléments de l’introduction d’une dissertation ?", choix: ["Contexte, problématique, annonce du plan", "Présentation de l’auteur, idée générale, avis", "Problématique, arguments, bilan", "Contexte, résumé, ouverture"], bonne: 0, explication: "Un paragraphe pour chaque élément." },
+  { q: "La consigne « Êtes-vous d’accord avec cette affirmation ? » appelle :", choix: ["Un plan analytique", "Un plan dialectique", "Un plan comparatif", "Un plan narratif"], bonne: 1, explication: "Une partie pour la thèse du sujet, une partie pour la thèse du candidat." },
+  { q: "Dans le plan dialectique, où le candidat donne-t-il son avis ?", choix: ["Dans l’introduction", "Dans la 1re partie", "Dans la 2e partie", "Jamais"], bonne: 2, explication: "Le donner dans l’introduction ou la 1re partie est une erreur de méthode." },
+  { q: "Une conclusion « complète » est une conclusion qui :", choix: ["Est longue et détaillée", "Reprend toutes les idées sans rien ajouter, sauf dans l’ouverture", "Recopie les phrases du développement", "Donne seulement l’avis de l’auteur"], bonne: 1, explication: "Elle s’écrit avec des mots nouveaux." },
+  { q: "Qu’est-ce qui est interdit dans un résumé ?", choix: ["Regrouper plusieurs phrases", "Commencer par l’idée centrale", "Écrire « L’auteur dit… »", "Supprimer les exemples"], bonne: 2, explication: "Celui qui résume parle à la place de l’auteur, comme s’il était l’auteur." },
+  { q: "Ce qui distingue l’étude de texte pédagogique du commentaire :", choix: ["Il n’y a pas d’introduction", "L’évaluation et les solutions à la lumière de la réalité sénégalaise", "L’explication phrase par phrase", "Pas besoin de plan"], bonne: 1, explication: "Et la présentation des idées ne dépasse pas le quart du texte." },
+  { q: "La fiche justifiée répond surtout à la question :", choix: ["Quand ?", "Comment ? seulement", "Pourquoi ?", "Qui ?"], bonne: 2, explication: "Chaque choix est justifié par une raison psychologique ou pédagogique." },
+  { q: "En vocalisation (CREM), pour un mot dont vous n’êtes pas sûr :", choix: ["Vous le raturez et recommencez", "Vous le gardez pour la fin", "Vous le laissez sans voyelles", "Vous l’écrivez en rouge"], bonne: 1, explication: "Les ratures et le stylo rouge sont interdits." },
+] };
+const CONCOURS_PLAN_FR = [
+  ["Comprendre le sujet et l’introduction", "10 sujets : contexte, idée, consigne et type de plan ; écrire 5 introductions"],
+  ["Développement, conclusion et les 3 plans", "Une dissertation dialectique complète, comparée à un modèle (ex. « L’enfant imite »)"],
+  ["Résumé et commentaire", "Résumer 3 textes pédagogiques en respectant le nombre de mots + un commentaire complet"],
+  ["Étude de texte et fiche justifiée", "Une étude de texte + une fiche justifiée (leçon d’expression orale ou écrite)"],
+  ["Grammaire, conjugaison et vocalisation", "Deux règles par jour + un paragraphe à vocaliser ou à corriger"],
+  ["Analyse littéraire", "Analyser un poème ou un texte en prose, fond et forme"],
+  ["Éducation religieuse et culture générale", "Programme de l’élémentaire + grandes questions de l’école sénégalaise"],
+  ["Examens blancs et entretien", "Deux sujets en temps réel + simulation d’entretien"],
+];
+const CONCOURS_JOUR_FR = [
+  "J’ai lu le sujet trois fois et souligné les mots de la consigne", "J’ai choisi le type de plan d’après la consigne", "Mon introduction a trois paragraphes : contexte, problématique, plan",
+  "Pas d’avis personnel dans l’introduction ni dans la 1re partie (plan dialectique)", "Trois idées principales au plus, une partie par idée", "Chaque partie finit par un bilan partiel et une transition",
+  "Pas de sous-titres ni de « je »", "Conclusion complète, avec des mots nouveaux", "Résumé : pas de « l’auteur dit », pas de copie mot à mot, nombre de mots respecté",
+  "Marges, espaces, alinéas, écriture lisible, ponctuation correcte", "Dernière relecture de la langue avant de remettre la copie",
+];
 const memo = (cle, defaut) => { try { return JSON.parse(localStorage.getItem(cle)) ?? defaut; } catch { return defaut; } };
 const garder = (cle, v) => { try { localStorage.setItem(cle, JSON.stringify(v)); } catch { /* stockage indisponible */ } };
 function blocConcours([type, c]) {
@@ -989,28 +1079,32 @@ function cochable(cle, items, rendu) {
   });
 }
 ROUTES.concours = ([onglet = "guide"]) => {
-  const onglets = [["guide", "المنهجيات"], ["quiz", "اختبار"], ["plan", "خطة المراجعة"], ["jour", "يوم الاختبار"]];
+  const fr = memo("sunu_concours_langue", "fr") !== "ar";
+  const L = fr ? { S: CONCOURS_SECTIONS_FR, Q: CONCOURS_QUIZ_FR, P: CONCOURS_PLAN_FR, J: CONCOURS_JOUR_FR, dir: "ltr", lang: "fr" } : { S: CONCOURS_SECTIONS, Q: CONCOURS_QUIZ, P: CONCOURS_PLAN, J: CONCOURS_JOUR, dir: "rtl", lang: "ar" };
+  const onglets = fr ? [["guide", "Méthodes"], ["quiz", "Test"], ["plan", "Plan de révision"], ["jour", "Jour J"]] : [["guide", "المنهجيات"], ["quiz", "اختبار"], ["plan", "خطة المراجعة"], ["jour", "يوم الاختبار"]];
   if (!onglets.some(([k]) => k === onglet)) return aller("#/concours");
   app.append(el("h1", { text: "Préparer un concours" }),
     el("p", { class: "petit", style: "margin-bottom:10px", text: "CREM · FASTEF (CAE-CEM, CAEM, CAES) · élèves-inspecteurs · CFJ" }),
+    el("div", { class: "choix noprint", style: "grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:10px" },
+      [["fr", "Français"], ["ar", "العربية"]].map(([k, t]) => el("button", { type: "button", lang: k, "aria-pressed": String((k === "fr") === fr), text: t, onclick: () => { garder("sunu_concours_langue", k); rendre(); } }))),
     el("div", { class: "choix noprint", style: "grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:12px" },
-      onglets.map(([k, t]) => el("button", { type: "button", lang: "ar", "aria-pressed": String(k === onglet), text: t, onclick: () => aller("#/concours/" + k) }))));
-  const zone = el("div", { class: "cc", dir: "rtl", lang: "ar" });
+      onglets.map(([k, t]) => el("button", { type: "button", lang: L.lang, "aria-pressed": String(k === onglet), text: t, onclick: () => aller("#/concours/" + k) }))));
+  const zone = el("div", { class: "cc", dir: L.dir, lang: L.lang });
   app.append(zone);
   if (onglet === "guide") {
-    CONCOURS_SECTIONS.forEach((s, i) => zone.append(el("details", { class: "panel", open: i === 0 || null }, el("summary", { text: s.t }), s.blocs.map(blocConcours))));
+    L.S.forEach((s, i) => zone.append(el("details", { class: "panel", open: i === 0 || null }, el("summary", { text: s.t }), s.blocs.map(blocConcours))));
     app.append(el("button", { class: "clair large noprint", onclick: () => versWord("Methodologies des concours",
-      el("article", { dir: "rtl", lang: "ar", class: "cc" }, el("h1", { text: "منهجيات المسابقات" }), CONCOURS_SECTIONS.flatMap((s) => [el("h2", { text: s.t }), ...s.blocs.map(blocConcours)])).outerHTML) }, "Télécharger le guide (Word)"));
+      el("article", { dir: L.dir, lang: L.lang, class: "cc" }, el("h1", { text: fr ? "Méthodes des concours" : "منهجيات المسابقات" }), L.S.flatMap((s) => [el("h2", { text: s.t }), ...s.blocs.map(blocConcours)])).outerHTML) }, "Télécharger le guide (Word)"));
   } else if (onglet === "quiz") {
-    zone.append(quiz(CONCOURS_QUIZ));
+    zone.append(quiz(L.Q));
   } else if (onglet === "plan") {
     zone.append(el("div", { class: "panel" },
-      el("p", { class: "petit", text: "ساعتان يوميا وتحرير كامل أسبوعيا. ضع علامة على كل أسبوع تنهيه." }),
-      el("div", { class: "tableau" }, el("table", {}, el("thead", {}, el("tr", {}, ["تم", "الأسبوع", "المحور", "التمرين"].map((h) => el("th", { text: h })))),
-        el("tbody", {}, cochable("sunu_concours_plan", CONCOURS_PLAN, (c, [axe, exo], i) => el("tr", {}, el("td", {}, c), el("td", { text: String(i + 1) }), el("td", {}, el("b", { text: axe })), el("td", { text: exo }))))))));
+      el("p", { class: "petit", text: fr ? "Deux heures par jour et une dissertation complète par semaine. Cochez chaque semaine terminée." : "ساعتان يوميا وتحرير كامل أسبوعيا. ضع علامة على كل أسبوع تنهيه." }),
+      el("div", { class: "tableau" }, el("table", {}, el("thead", {}, el("tr", {}, (fr ? ["Fait", "Semaine", "Thème", "Exercice"] : ["تم", "الأسبوع", "المحور", "التمرين"]).map((h) => el("th", { text: h })))),
+        el("tbody", {}, cochable("sunu_concours_plan", L.P, (c, [axe, exo], i) => el("tr", {}, el("td", {}, c), el("td", { text: String(i + 1) }), el("td", {}, el("b", { text: axe })), el("td", { text: exo }))))))));
   } else {
-    const liste = el("div", { class: "panel" }, el("h2", { text: "قائمة تحقق يوم الاختبار" }),
-      cochable("sunu_concours_jour", CONCOURS_JOUR, (c, t) => el("label", { style: "display:flex;gap:10px;align-items:flex-start;font-weight:400" }, c, t)));
+    const liste = el("div", { class: "panel" }, el("h2", { text: fr ? "Liste à vérifier le jour du concours" : "قائمة تحقق يوم الاختبار" }),
+      cochable("sunu_concours_jour", L.J, (c, t) => el("label", { style: "display:flex;gap:10px;align-items:flex-start;font-weight:400" }, c, t)));
     liste.append(el("button", { class: "clair mini noprint", style: "margin-top:10px", onclick: () => { garder("sunu_concours_jour", []); rendre(); } }, "Tout décocher"));
     zone.append(liste);
   }
