@@ -1132,6 +1132,10 @@ function pgDisciplines(l) {
   if (D.hist[l] || D.geo[l]) out.push(["Histoire-Géographie", [D.hist[l] && ["Histoire", D.hist[l]], D.geo[l] && ["Géographie", D.geo[l]]].filter(Boolean), S.hg, ""]);
   Object.entries(D.col).forEach(([k, v]) => { if (v[l]) out.push([k, [[k, v[l]]], k === "Français" ? S.colfr : S.col, k === "Français" ? "Séquences modèles du guide de " + l + " : ce n’est pas tout le programme." : "Liste des chapitres du fascicule ADEM de " + l + "."]); });
   if (l === "Terminale") Object.entries(D.tle).forEach(([k, v]) => out.push([k, [[k, v]], S.tle, PG_TLE[k] || ""]));
+  if (D.ar && D.ar[l]) {
+    out.push(["Langue arabe — اللغة العربية", [["دروس كتاب «أتعلم العربية»", D.ar[l].arabe]], S.ar, "Liste des leçons du manuel officiel de " + l + " (sommaire du livre).", "ar"]);
+    out.push(["Éducation religieuse — التربية الدينية", Object.entries(D.ar[l].er), S.er, "Leçons du manuel officiel de " + l + ", par matière (Coran, hadith, fiqh, ʿaqîda, sîra).", "ar"]);
+  }
   return out;
 }
 /** Répartit les leçons sur l'année scolaire (30 semaines d'apprentissage + 3 semaines d'évaluation). */
@@ -1159,7 +1163,7 @@ ROUTES.programmes = async (_, params) => {
   app.append(el("div", { class: "panel" }, el("div", { class: "grille" }, el("div", {}, el("label", { for: "pgniv", text: "Classe" }), nivSel), el("div", {}, el("label", { for: "pgdisc", text: "Discipline" }), discSel))));
   const d = discs.find((x) => x[0] === discSel.value);
   if (!d) { app.append(el("div", { class: "panel" }, el("p", { text: "Nous n’avons pas encore trouvé le programme officiel en ligne pour cette classe. Vous pouvez quand même préparer vos fiches avec l’IA." }))); return; }
-  const [nom, groupes, src, note] = d;
+  const [nom, groupes, src, note, lg] = d, ar = lg === "ar";
   app.append(el("div", { class: "choix noprint", style: "grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px" },
     [["lecons", "Leçons"], ["annee", "Progression annuelle"], ["mois", "Progression du mois"]].map(([k, t]) => el("button", { type: "button", "aria-pressed": String(k === vue), text: t, onclick: () => { garder("sunu_pg_vue", k); rendre(); } }))));
   const source = el("p", { class: "petit", text: "Source : " + src + (note ? ". " + note : "") });
@@ -1167,8 +1171,8 @@ ROUTES.programmes = async (_, params) => {
   if (vue === "lecons") {
     const z = el("div", { class: "panel" }, source);
     groupes.forEach(([g, L]) => {
-      if (groupes.length > 1 || g !== nom) z.append(el("h2", { text: g }));
-      z.append(el("ol", {}, L.map((t) => el("li", {}, el("span", { text: t + " " }), el("a", { href: "#", class: "noprint", onclick: (e) => { e.preventDefault(); preparer({ titre: t, niveau: NIVEAUX.includes(nivSel.value) ? nivSel.value : "Préscolaire", univers: "Francophone", discipline: nom, langue: "fr", duree: "45" }); } }, "Préparer la fiche ›")))));
+      if (groupes.length > 1 || g !== nom) z.append(el("h2", { text: g, dir: "auto" }));
+      z.append(el("ol", { dir: ar ? "rtl" : null, lang: ar ? "ar" : null }, L.map((t) => el("li", {}, el("span", { text: t + " " }), el("a", { href: "#", class: "noprint", lang: "fr", onclick: (e) => { e.preventDefault(); preparer({ titre: t, niveau: NIVEAUX.includes(nivSel.value) ? nivSel.value : "Préscolaire", univers: ar ? "Franco-arabe public" : "Francophone", discipline: ar ? nom.split(" — ")[1] : nom, langue: ar ? "ar" : "fr", duree: ar ? "30" : "45" }); } }, ar ? "‹ Préparer la fiche" : "Préparer la fiche ›")))));
     });
     app.append(z);
     return;
@@ -1182,7 +1186,7 @@ ROUTES.programmes = async (_, params) => {
   }
   const avecGroupe = groupes.length > 1;
   const tab = el("div", { class: "tableau" }, el("table", {}, el("thead", {}, el("tr", {}, ["Mois", "Semaine", "Leçon", ...(avecGroupe ? ["Domaine"] : [])].map((h) => el("th", { text: h })))),
-    el("tbody", {}, lignes.map((x) => el("tr", {}, [x[0], x[1], x[2], ...(avecGroupe ? [x[3]] : [])].map((c, i) => el("td", {}, i === 2 && /^Évaluation/.test(c) ? el("b", { text: c }) : c)))))));
+    el("tbody", {}, lignes.map((x) => el("tr", {}, [x[0], x[1], x[2], ...(avecGroupe ? [x[3]] : [])].map((c, i) => el("td", {}, i === 2 && /^Évaluation/.test(c) ? el("b", { text: c }) : el("span", { text: c, dir: "auto" }))))))));
   const titre = (mois ? "Progression de " + mois : "Progression annuelle") + " — " + titreDoc;
   app.append(el("div", { class: "panel" }, el("h2", { text: titre }), source, el("p", { class: "petit", text: "Proposition de SUNU ÉDUC : les leçons du programme réparties sur 30 semaines, avec une semaine d’évaluation à la fin de chaque trimestre. Adaptez-la au calendrier de votre école." }), tab));
   app.append(el("button", { class: "clair large noprint", onclick: () => versWord(titre, el("article", {}, el("h1", { text: titre }), el("p", { text: "Source : " + src }), tab.cloneNode(true)).outerHTML) }, "Télécharger (Word)"));
