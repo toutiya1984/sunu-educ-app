@@ -1,10 +1,15 @@
 #!/bin/bash
-# Installe ou met à jour l'application CAP Leadership (cap.toutiya.com).
+# Installe ou met à jour l'application CAP Leadership.
+# Adresse gratuite tout de suite ; cap.toutiya.com s'ajoute seule quand elle existe.
 # Les autres sites du serveur ne sont pas modifiés.
 set -euo pipefail
 BASE="${BASE:-https://raw.githubusercontent.com/toutiya1984/sunu-educ-app/site-toutiya}"
 SOMME="2d994f34e398441aa63c3e48fd55991660f6ae05c11d86d8ad09d33e2ed60857"
 CF=/etc/caddy/Caddyfile
+IP=165.232.34.178
+HOTE=cap.165-232-34-178.sslip.io
+NOMS="$HOTE"
+if getent ahostsv4 cap.toutiya.com 2>/dev/null | grep -q "^$IP "; then NOMS="$HOTE, cap.toutiya.com"; fi
 DEST=/var/www/cap-leadership
 DEBUT="# >>> application CAP (ajoute par cap.sh)"
 FIN="# <<< application CAP"
@@ -18,9 +23,8 @@ curl -fsSL "$BASE/cap-app.tar.gz" -o "$T/a.tar.gz" || stop "telechargement impos
 echo "$SOMME  $T/a.tar.gz" | sha256sum -c --quiet - || stop "le fichier recu est incomplet."
 echo "2/4 Reglages..."
 awk -v a="$DEBUT" -v b="$FIN" '$0==a{s=1} !s{print} $0==b{s=0}' "$CF" > "$T/base"
-if grep -q 'cap\.toutiya\.com' "$T/base"; then stop "cette adresse est deja presente dans $CF."; fi
-{ cat "$T/base"; printf '\n%s\n' "$DEBUT"; cat <<'CADDY'
-cap.toutiya.com {
+if grep -Eq 'cap\.(toutiya\.com|165-232-34-178\.sslip\.io)' "$T/base"; then stop "cette adresse est deja presente dans $CF."; fi
+{ cat "$T/base"; printf '\n%s\n' "$DEBUT"; printf '%s {\n' "$NOMS"; cat <<'CADDY'
 	root * /var/www/cap-leadership
 	encode gzip
 	header {
@@ -47,7 +51,7 @@ SAUV="/root/Caddyfile.$(date +%Y%m%d-%H%M%S)"; cp "$CF" "$SAUV"; cat "$T/complet
 if ! systemctl reload caddy; then cat "$SAUV" > "$CF"; systemctl reload caddy || true; stop "Caddy n'a pas redemarre, anciens reglages remis."; fi
 echo "4/4 Verification (jusqu'a 2 minutes)..."
 code() { curl -s -o /dev/null -m 10 -w '%{http_code}' "$1" || true; }
-C=000; for _ in $(seq 1 24); do C=$(code https://cap.toutiya.com/); [ "$C" = 200 ] && break; sleep 5; done
-echo; echo "  cap.toutiya.com  : $C"; echo "  www.toutiya.com  : $(code https://www.toutiya.com/fr/)"; echo "  elevage-plus.com : $(code https://elevage-plus.com/)"
-if [ "$C" = 200 ]; then echo; echo "TERMINE. Application en ligne : https://cap.toutiya.com"
+C=000; for _ in $(seq 1 24); do C=$(code "https://$HOTE/"); [ "$C" = 200 ] && break; sleep 5; done
+echo; echo "  application CAP  : $C"; echo "  www.toutiya.com  : $(code https://www.toutiya.com/fr/)"; echo "  elevage-plus.com : $(code https://elevage-plus.com/)"
+if [ "$C" = 200 ]; then echo; echo "TERMINE. Application en ligne : https://$HOTE"
 else echo; echo "Les fichiers sont installes, mais l'adresse ne repond pas encore. Envoyez une photo de cet ecran."; fi
