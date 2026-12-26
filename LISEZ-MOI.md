@@ -22,5 +22,5 @@ Les photos du site ont chacune leur auteur et leur licence (CC0, CC BY 4.0 ou CC
 
 ## Application CAP Leadership
 
-- `cap-simple.tar.gz` : les fichiers de l’application installable
-- `cap-simple.sh` : installation ou mise à jour sur le serveur
+- `cap-logo.tar.gz` : les fichiers de l’application installable
+- `cap-logo.sh` : installation ou mise à jour sur le serveur
