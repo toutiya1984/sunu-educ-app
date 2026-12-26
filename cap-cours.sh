@@ -4,7 +4,7 @@
 # Les autres sites du serveur ne sont pas modifiés.
 set -euo pipefail
 BASE="${BASE:-https://raw.githubusercontent.com/toutiya1984/sunu-educ-app/site-toutiya}"
-SOMME="8cc195a46098b73f1fdc531bb4bc41c33b02b60204abb4915d484ea570cd374a"
+SOMME="2b17791bc440de62bced06d34a71e3b9bd7ea8b2d3511f73143de892d5c45abf"
 CF=/etc/caddy/Caddyfile
 IP=165.232.34.178
 HOTE=cap.165-232-34-178.sslip.io
@@ -19,7 +19,7 @@ command -v caddy >/dev/null || stop "Caddy est introuvable."
 [ -f "$CF" ] || stop "le fichier $CF est introuvable."
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 echo "1/4 Telechargement..."
-curl -fsSL "$BASE/cap-livres.tar.gz" -o "$T/a.tar.gz" || stop "telechargement impossible."
+curl -fsSL "$BASE/cap-cours.tar.gz" -o "$T/a.tar.gz" || stop "telechargement impossible."
 echo "$SOMME  $T/a.tar.gz" | sha256sum -c --quiet - || stop "le fichier recu est incomplet."
 echo "2/4 Reglages..."
 awk -v a="$DEBUT" -v b="$FIN" '$0==a{s=1} !s{print} $0==b{s=0}' "$CF" > "$T/base"

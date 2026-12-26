@@ -22,5 +22,5 @@ Les photos du site ont chacune leur auteur et leur licence (CC0, CC BY 4.0 ou CC
 
 ## Application CAP Leadership
 
-- `cap-livres.tar.gz` : les fichiers de l’application installable
-- `cap-livres.sh` : installation ou mise à jour sur le serveur
+- `cap-cours.tar.gz` : les fichiers de l’application installable
+- `cap-cours.sh` : installation ou mise à jour sur le serveur
