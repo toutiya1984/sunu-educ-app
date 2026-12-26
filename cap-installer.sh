@@ -11,7 +11,7 @@ HOTE=cap.165-232-34-178.sslip.io
 NOMS="$HOTE"
 if getent ahostsv4 cap.toutiya.com 2>/dev/null | grep -q "^$IP "; then NOMS="$HOTE, cap.toutiya.com"; fi
 DEST=/var/www/cap-leadership
-DEBUT="# >>> application CAP (ajoute par cap.sh)"
+DEBUT="# >>> application CAP (ajoute par cap-installer)"
 FIN="# <<< application CAP"
 stop() { echo; echo "ARRET : $1"; echo "Rien n'est casse. Envoyez une photo de cet ecran."; exit 1; }
 [ "$(id -u)" = 0 ] || stop "il faut etre connecte en root."
