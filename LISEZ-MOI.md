@@ -19,3 +19,8 @@ Les photos du site ont chacune leur auteur et leur licence (CC0, CC BY 4.0 ou CC
 - `elevage-code.sh` : copie chiffrée du code d’ELEVAGE+ (sans données ni mots de passe)
 - `elevage-public.sh` et `elevage-public.bin` (verrouillé) : « regarder sans compte » sur ELEVAGE+
 - `elevage-connexion.sh` et `elevage-connexion.bin` (verrouillé) : « rester connecté » sur ELEVAGE+
+
+## Application CAP Leadership (cap.toutiya.com)
+
+- `cap-app.tar.gz` : les fichiers de l’application installable
+- `cap.sh` : installation ou mise à jour sur le serveur

@@ -1,0 +1,53 @@
+#!/bin/bash
+# Installe ou met à jour l'application CAP Leadership (cap.toutiya.com).
+# Les autres sites du serveur ne sont pas modifiés.
+set -euo pipefail
+BASE="${BASE:-https://raw.githubusercontent.com/toutiya1984/sunu-educ-app/site-toutiya}"
+SOMME="2d994f34e398441aa63c3e48fd55991660f6ae05c11d86d8ad09d33e2ed60857"
+CF=/etc/caddy/Caddyfile
+DEST=/var/www/cap-leadership
+DEBUT="# >>> application CAP (ajoute par cap.sh)"
+FIN="# <<< application CAP"
+stop() { echo; echo "ARRET : $1"; echo "Rien n'est casse. Envoyez une photo de cet ecran."; exit 1; }
+[ "$(id -u)" = 0 ] || stop "il faut etre connecte en root."
+command -v caddy >/dev/null || stop "Caddy est introuvable."
+[ -f "$CF" ] || stop "le fichier $CF est introuvable."
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+echo "1/4 Telechargement..."
+curl -fsSL "$BASE/cap-app.tar.gz" -o "$T/a.tar.gz" || stop "telechargement impossible."
+echo "$SOMME  $T/a.tar.gz" | sha256sum -c --quiet - || stop "le fichier recu est incomplet."
+echo "2/4 Reglages..."
+awk -v a="$DEBUT" -v b="$FIN" '$0==a{s=1} !s{print} $0==b{s=0}' "$CF" > "$T/base"
+if grep -q 'cap\.toutiya\.com' "$T/base"; then stop "cette adresse est deja presente dans $CF."; fi
+{ cat "$T/base"; printf '\n%s\n' "$DEBUT"; cat <<'CADDY'
+cap.toutiya.com {
+	root * /var/www/cap-leadership
+	encode gzip
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+	}
+	@page path / /index.html /sw.js *.webmanifest
+	header @page Cache-Control no-cache
+	@fiche path *.webmanifest
+	header @fiche Content-Type application/manifest+json
+	file_server
+}
+CADDY
+printf '%s\n' "$FIN"; } > "$T/complet"
+caddy validate --config "$T/complet" --adapter caddyfile > "$T/log" 2>&1 || { tail -3 "$T/log"; stop "Caddy refuse les reglages."; }
+echo "3/4 Installation..."
+mkdir -p /var/www "$T/app"; tar -xzf "$T/a.tar.gz" -C "$T/app" --no-same-owner
+[ -f "$T/app/index.html" ] || stop "les fichiers sont absents."
+rm -rf "$DEST.nouveau"; cp -r "$T/app" "$DEST.nouveau"; chmod -R u=rwX,go=rX "$DEST.nouveau"
+rm -rf "$DEST.ancien"; if [ -d "$DEST" ]; then mv "$DEST" "$DEST.ancien"; fi
+mv "$DEST.nouveau" "$DEST"
+SAUV="/root/Caddyfile.$(date +%Y%m%d-%H%M%S)"; cp "$CF" "$SAUV"; cat "$T/complet" > "$CF"
+if ! systemctl reload caddy; then cat "$SAUV" > "$CF"; systemctl reload caddy || true; stop "Caddy n'a pas redemarre, anciens reglages remis."; fi
+echo "4/4 Verification (jusqu'a 2 minutes)..."
+code() { curl -s -o /dev/null -m 10 -w '%{http_code}' "$1" || true; }
+C=000; for _ in $(seq 1 24); do C=$(code https://cap.toutiya.com/); [ "$C" = 200 ] && break; sleep 5; done
+echo; echo "  cap.toutiya.com  : $C"; echo "  www.toutiya.com  : $(code https://www.toutiya.com/fr/)"; echo "  elevage-plus.com : $(code https://elevage-plus.com/)"
+if [ "$C" = 200 ]; then echo; echo "TERMINE. Application en ligne : https://cap.toutiya.com"
+else echo; echo "Les fichiers sont installes, mais l'adresse ne repond pas encore. Envoyez une photo de cet ecran."; fi
