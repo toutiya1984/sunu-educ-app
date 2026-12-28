@@ -3,7 +3,7 @@ const CONTACT={tel:'+221 70 719 24 28',wa:'221 70 719 24 28',mail:'adib9122025@g
 // ===== PRIX DE LA CARTE : voté par le bureau (décembre 2026). =====
 const CARD_PRICE='1 000 F CFA';
 // Numéro qui reçoit les 1 000 F (Wave ou Orange Money), avec le nom du compte. Vide = la trésorerie le donne sur WhatsApp.
-const PAY='';
+const PAY='70 719 24 28';
 const ADDR='Darou Salam, Diamaguène Sicap Mbao, Pikine, Dakar';
 const MONTHS=['janvier février mars avril mai juin juillet août septembre octobre novembre décembre','January February March April May June July August September October November December','يناير فبراير مارس أبريل مايو يونيو يوليو أغسطس سبتمبر أكتوبر نوفمبر ديسمبر','samwiyee fewriyee maars awril mee suwe sulet ut sàttumbar oktoobar nowàmbar desàmbar'].map(s=>s.split(' '));
 const S={
