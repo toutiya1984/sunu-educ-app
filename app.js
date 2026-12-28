@@ -1,5 +1,5 @@
 {const $=i=>document.getElementById(i),LANG=['fr','en','ar','wo'];
-let L=0,view='accueil',D={n:'',s:0,m:'',ci:''};
+let L=0,view='accueil',D={n:'',s:0,m:''};
 const t=k=>S[k][L],x=a=>a[L],num=n=>n.toLocaleString(L===1?'en':'fr').replace(/\s/g,'\u00a0');
 const svg=i=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[i]}"/></svg>`,tile=(i,c)=>`<span class="ti" style="--c:${c}">${svg(i)}</span>`;
 const link=(id,c)=>`<li><a class="ml" href="#${id}">${tile(id,c)}<span><b>${x(V[id][0])}</b><span>${x(V[id][1])}</span></span></a></li>`;
@@ -33,6 +33,39 @@ const tel=()=>`<a href="tel:${CONTACT.tel.replace(/[^+\d]/g,'')}"><bdi>${CONTACT
 const form=()=>`<form id="f"><h2>${t('q0')}</h2><label>${t('q1')}<input id="fn" autocomplete="name" required maxlength="80"></label><label>${t('q2')}<select id="fs">${S.opt.map((o,i)=>`<option value="${i}">${x(o)}</option>`).join('')}</select></label><label>${t('q3')}<textarea id="fm" rows="5" required maxlength="1000"></textarea></label><a class="btn" id="fw" href="https://wa.me/${CONTACT.wa.replace(/\D/g,'')}" target="_blank" rel="noopener">${t('b1')}</a><button class="btn alt">${t('b2')}</button><p id="st" role="status"></p><p class="note">${t('qn')}</p></form>`;
 const agenda=()=>`<ul class="cal">${MONTHS[L].map((m,i)=>`<li><h3>${m}</h3>${P.filter(p=>p.m?.includes(i)).map(p=>`<a href="#${p.id}" style="--c:${p.c}">${x(p.t)}</a>`).join('')||`<em>${t(i===11?'agb':'agp')}</em>`}</li>`).join('')}</ul>`;
 const photos=()=>`<h2>${t('phT')}</h2><div class="ph">${S.ph.map((c,i)=>`<figure><img src="/photo-${i+1}.webp" alt="${x(c)}" width="576" height="432" loading="lazy"><figcaption>${x(c)}</figcaption></figure>`).join('')}</div><p class="note">${t('phn')}</p>`;
+// ===== Achat de la carte : formulaire, aperçu, demande WhatsApp, puis lien délivré par la trésorerie =====
+let C={s:1,n:'',z:'',p:'',r:'',o:'',q:null},recu=null,tic=0;try{C={...C,...JSON.parse(localStorage.getItem('adib-carte')||'{}')}}catch{}
+const keep=()=>{try{localStorage.setItem('adib-carte',JSON.stringify(C))}catch{}},esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const cvs=k=>`<canvas class="kc" data-k="${k}" data-f="r" role="img" aria-label="${MC.t[L]}" width="984" height="622"></canvas><canvas class="kc" data-k="${k}" data-f="v" role="img" aria-label="${MC.t[L]}" width="984" height="622"></canvas>`;
+const rg=(k,i,m,M)=>`<label class="rg">${t(k)}<input type="range" data-r="${i}" min="${m}" max="${M}" step=".01" value="${C.q[i]}"></label>`;
+const pick=()=>`<div class="pick">${C.p?`<img id="ci" src="${C.p}" alt="" width="102" height="120">`:''}<label class="btn soft">${t(C.p?'cpc':'cpp')}<input type="file" id="cf" accept="image/jpeg,image/png,image/webp" class="vh" aria-label="${t('cp')}"></label></div>${C.o&&C.q?`<p class="note" style="margin-top:12px">${t('ca')}</p>${rg('cz1',0,1,5)}${rg('cy1',2,0,1)}${rg('cx1',1,0,1)}`:''}<p id="cm" class="note" role="status"></p>`;
+const wipe=()=>C.n||C.p?`<button class="shf" id="xk" type="button">${t('cx')}</button>`:'';
+const steps=()=>`<h2 class="sp">${t('kh')}</h2><ol class="steps">${S.ks.map(s=>`<li>${x(s)}</li>`).join('')}</ol>`;
+function achat(){
+  if(recu){if(recu.bad)return `<p class="warnb">${t('cb')}</p><a class="btn" style="margin-top:18px" href="${waurl()}" target="_blank" rel="noopener">WhatsApp</a>`;
+    if(!recu.ok)return `<div class="cd"><p>${t('c3w')}</p><b id="cd">5</b></div>`;
+    return `<div class="cd ok"><p>${t('c3t')}</p><b><bdi>${esc(recu.i)}</bdi></b></div><div class="cards">${cvs('f')}</div><div class="acts"><button class="btn" id="dk" type="button">${t('cd')}</button></div><div style="margin-top:18px">${pick()}</div><p class="note" style="margin-top:14px">${t('cl')}</p>${wipe()}`}
+  if(C.s===2)return `<div class="two"><div><div class="cards" style="margin-top:0">${cvs('a')}</div><button class="btn soft" id="ek" type="button">${t('ce')}</button></div><div><h2>${t('c2t')}</h2>${PAY?`<p>${t('cn1')}</p><p class="price"><bdi>${PAY}</bdi></p>`:''}<p class="warnb">${t(PAY?'kw':'cn0')}</p><form id="fk" style="margin-top:18px"><label>${t('cr')}<input id="cr" autocomplete="off" maxlength="40" dir="ltr" value="${esc(C.r)}"></label><a class="btn" id="fkw" href="${waurl()}" target="_blank" rel="noopener">${t('cs')}</a></form><p style="margin:14px 0">${t('cv')}</p><p class="note">${t('kx')}</p>${wipe()}</div></div>`;
+  return `<div class="two"><div><div class="cards" style="margin-top:0">${cvs('m')}</div><h2>${t('kp')}</h2><p class="price">${CARD_PRICE}</p></div><form id="fk"><h2>${t('c1t')}</h2><label>${t('q1')}<input id="cn" autocomplete="name" required maxlength="60" value="${esc(C.n)}"></label><label>${t('cz')}<input id="cz" required maxlength="40" value="${esc(C.z)}" placeholder="Diamaguène Sicap Mbao"></label><div><b style="font-size:15px;display:block;margin-bottom:6px">${t('cp')}</b>${pick()}</div><button class="btn" id="gk">${t('cg')}</button><p class="note">${t('kx')}</p>${wipe()}</form></div>${steps()}`}
+const img=u=>new Promise((y,n)=>{const i=new Image;i.onload=()=>y(i);i.onerror=n;i.src=u});let logo;
+async function draw(){const all=[...document.querySelectorAll('.kc')];if(!all.length)return;try{logo??=await img('/logo-carte.webp')}catch{}
+  try{await Promise.all(['600 20px Inter','700 20px Inter','400 20px Inter'].map(f=>document.fonts.load(f)))}catch{}
+  let photo;if(C.p)try{photo=await img(C.p)}catch{}
+  for(const c of all){const k=c.dataset.k,d=k==='f'?recu:k==='a'?{n:C.n,z:C.z,i:'—',f:'Membre',w:'EN ATTENTE'}:{n:'Prénom Nom',i:'ADH-0000',z:'Diamaguène Sicap Mbao',f:'Membre',w:'SPÉCIMEN'};carte(c,c.dataset.f,d,{logo,photo:k==='m'?null:photo,...(k==='f'?{st:recu.st,sg:recu.sg}:{})})}}
+const frame=async()=>{const i=await img(C.o),c=document.createElement('canvas');c.width=406;c.height=476;const [z,u,v]=C.q,k=Math.max(406/i.width,476/i.height)*z,w=i.width*k,h=i.height*k,g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,406,476);g.drawImage(i,(406-w)*u,(476-h)*v,w,h);C.p=c.toDataURL('image/jpeg',.88)};
+async function photo(f){try{const i=await img(await new Promise((y,n)=>{const r=new FileReader;r.onload=()=>y(r.result);r.onerror=n;r.readAsDataURL(f)})),c=document.createElement('canvas'),k=Math.min(1,1200/Math.max(i.width,i.height));c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);C.o=c.toDataURL('image/jpeg',.85);C.q=[i.height/i.width>1.5?1.6:1,.5,i.height/i.width>1.3?0:.2];await frame();keep();page()}catch{$('cm').textContent=t('cf0')}}
+// Le lien de la trésorerie est signé : on vérifie la signature avant d'afficher quoi que ce soit
+async function open1(h){clearInterval(tic);recu={};try{
+    if(typeof SCEAU==='undefined')await new Promise((y,n)=>{const e=document.createElement('script');e.src='/sceau.js';e.onload=y;e.onerror=n;document.head.append(e)});
+    const [,p,g]=h.split('.'),P=b64u(p),pub=await crypto.subtle.importKey('jwk',CLE,{name:'ECDSA',namedCurve:'P-256'},false,['verify']);
+    if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},pub,b64u(g),P))throw 0;
+    const [n,i,z,f,d,v,k]=JSON.parse(new TextDecoder().decode(P)),key=await crypto.subtle.importKey('raw',b64u(k),'AES-GCM',false,['decrypt']);
+    const dec=async s=>{const b=b64u(s),u=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12)));return img('data:image/webp;base64,'+btoa(Array.from(u,c=>String.fromCharCode(c)).join('')))};
+    recu={n,i,z,f,d,v,st:await dec(SCEAU.st),sg:await dec(SCEAU.sg)};if(view!=='carte')return;page();let q=5;
+    tic=setInterval(()=>{if(--q)return $('cd')&&($('cd').textContent=q);clearInterval(tic);recu.ok=1;if(view==='carte')page()},1000)
+  }catch{recu={bad:1};if(view==='carte')page()}}
+function save(){const [r,v]=document.querySelectorAll('.kc'),c=document.createElement('canvas');c.width=r.width;c.height=r.height*2+60;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(r,0,0);g.drawImage(v,0,r.height+60);
+  c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`Carte ADIB ${recu.i}.png`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)})}
 const R={
 accueil:()=>`<section class="hero"><div class="in"><div class="ht"><h1 tabindex="-1">${t('h1')}</h1><p>${t('full')}</p><div class="acts"><a class="btn" href="#engager">${t('w1')}</a><a class="btn soft" href="#mission">${x(V.mission[0])}</a></div></div>${tree()}</div></section>`
  +band(`<h2>${t('todo')}</h2>${rows([['#engager',t('w1'),'engager','#b23a4e'],['#international',t('w2'),'international','#1f6fa8'],['#carte',t('kb'),'carte','#6a4fa0'],[waurl(),t('w3'),'contact','#1a7a52',' target="_blank" rel="noopener"']])}<div class="duo">${planner()}<section class="pan"><h2>${t('fT')}</h2><ul class="fig">${[[350,'f1'],[P.length,'f2']].map(([n,k])=>`<li><b>${n}</b>${t(k)}</li>`).join('')}</ul><p class="note">${t('goal')}</p></section></div>`),
@@ -46,10 +79,10 @@ actualites:()=>ban('actualites')+band(news())+band(`<h2>${x(V.agenda[0])}</h2><p
 agenda:()=>ban('agenda')+band(`<p>${t('agn')}</p>${agenda()}<p class="note">${t('agm')}</p>`),
 ressources:()=>ban('ressources')+band(`<div class="two"><div><h2>${t('docs')}</h2><ul class="rows">${S.docl.map(([d,s])=>`<li><h3>${x(d)}</h3><span class="k">${x(S.dst[s])}</span></li>`).join('')}</ul></div><div><h2>${t('med')}</h2><p style="margin-top:14px">${t('medd')}</p></div></div>`)+band(photos(),'sage'),
 faq:()=>ban('faq')+band(`<div class="faq">${S.faq.map(([q,a],i)=>`<details${i?'':' open'}><summary>${x(q)}</summary><p>${x(a)}</p></details>`).join('')}</div>`)+call(),
-engager:()=>ban('engager')+band(`<div class="two"><ul class="rows">${S.j.map(([h,p])=>`<li><h3>${x(h)}</h3><p>${x(p)}</p></li>`).join('')}</ul>${form()}</div>`)+band(`<h2>${MC.t[L]}</h2><p style="margin-top:10px">${t('mcd')}</p><div class="cards">${mcFront(L,t('mcn'),'ADH-0000')}${mcBack(L)}</div><p class="note">${t('mcp')}</p><a class="btn" style="margin-top:18px" href="#carte">${t('kb')}</a>`,'sage'),
+engager:()=>ban('engager')+band(`<div class="two"><ul class="rows">${S.j.map(([h,p])=>`<li><h3>${x(h)}</h3><p>${x(p)}</p></li>`).join('')}</ul>${form()}</div>`)+band(`<h2>${MC.t[L]}</h2><p style="margin-top:10px">${t('mcd')}</p><div class="cards">${cvs('m')}</div><p class="note">${t('mcp')}</p><a class="btn" style="margin-top:18px" href="#carte">${t('kb')}</a>`,'sage'),
 partenaires:()=>ban('partenaires')+band(cells(S.pw))+band(`<h2>${t('st')}</h2><ol class="steps">${S.sts.map(s=>`<li>${x(s)}</li>`).join('')}</ol><a class="btn" style="margin-top:28px" href="#engager" data-o="2">${x(S.opt[2])}</a>`,'sage'),
 international:()=>ban('international','#1f5f8f')+band(`<h2>${t('iw')}</h2>${cells(S.iws)}<h2 class="sp">${t('io')}</h2>${cells(S.ios)}`)+band(`<h2>${t('ip')}</h2><ul class="cells big-c"><li><span>${t('it')}</span><b><bdi>${dakar()}</bdi> (GMT)</b></li><li><span>${t('im')}</span><b>${t('imd')}</b></li><li><span>${t('k3')}</span><b>${mail()}</b></li><li><span>WhatsApp</span><b>${wa()}</b></li></ul><p class="warnb">${t('id')}</p><div class="acts" style="margin-top:22px"><a class="btn" href="#engager" data-o="2">${x(S.opt[2])}</a><a class="btn soft" href="#partenaires">${t('st')}</a></div>`,'sage'),
-carte:()=>ban('carte')+band(`<div class="cards" style="margin-top:0">${mcFront(L,t('mcn'),'ADH-0000')}${mcBack(L)}</div><div class="two" style="margin-top:28px"><div><h2>${t('kp')}</h2><p class="price">${CARD_PRICE||t('kpt')}</p><p class="warnb">${t('kw')}</p><h2 class="sp">${t('kh')}</h2><ol class="steps" style="grid-template-columns:minmax(0,1fr)">${S.ks.map(s=>`<li>${x(s)}</li>`).join('')}</ol></div><form id="fk"><h2>${t('kf')}</h2><label>${t('q1')}<input id="cn" autocomplete="name" required maxlength="80"></label><label>${t('kn')}<input id="ci" autocomplete="off" maxlength="12" placeholder="ADH-0000" dir="ltr"></label><a class="btn" id="fkw" href="${waurl()}" target="_blank" rel="noopener">${t('b1')}</a><p class="note">${t('kx')}</p></form></div>`),
+carte:()=>ban('carte')+band(achat()),
 contact:()=>ban('contact')+band(`<ul class="cells big-c"><li><span>${t('k1')}</span><b>${tel()}</b></li><li><span>WhatsApp</span><b>${wa()}</b></li><li><span>${t('k3')}</span><b>${mail()}</b></li><li><span>${t('r3')}</span><b>${ADDR}</b></li></ul><a class="btn" style="margin-top:36px" href="#engager" data-o="3">${t('q0')}</a>`),
 mentions:()=>ban('mentions')+band(cells(S.leg)),
 plan:()=>ban('plan')+band(`<div class="cells map">${GROUPS.map(g=>`<div><h2>${t(g[0])}</h2>${(g[0]==='g2'?['programmes']:[]).concat(g[2]).map(i=>`<a href="#${i}">${x(V[i][0])}</a>`).join('')}</div>`).join('')}</div>`)};
@@ -59,7 +92,7 @@ function shut(){ $('full').hidden=$('find').hidden=true;document.body.style.over
 function page(){ $('main').innerHTML=R[view]();document.title=(view==='accueil'?'':x(V[view][0])+' · ')+'ADIB';
   document.querySelectorAll('[data-d]').forEach(a=>a.dataset.d===view||(a.dataset.d==='programmes'&&prog(view))?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const ch=document.querySelector('.chips'),on=ch?.querySelector('[aria-pressed=true]');if(on)ch.scrollLeft=on.offsetLeft-ch.offsetLeft-16;
-  if($('fk')){$('cn').value=D.n;$('ci').value=D.ci||''}
+  draw();
   if($('f')){$('fn').value=D.n;$('fs').value=D.s;$('fm').value=D.m}}
 function shell(){const r=document.documentElement;r.lang=LANG[L];r.dir=L===2?'rtl':'ltr';
   document.querySelectorAll('[data-s]').forEach(e=>e.textContent=t(e.dataset.s));
@@ -74,7 +107,7 @@ addEventListener('online',net);addEventListener('offline',net);
 async function share(id){const url='https://adibbanlieue.org/'+(L?LANG[L]+'/':'')+(id==='accueil'?'':'#'+id),title=id==='accueil'?'ADIB, '+t('h1'):'ADIB : '+x(V[id][0]);
   if(navigator.share)try{return await navigator.share({title,text:title,url})}catch(e){if(e.name==='AbortError')return}
   open('https://wa.me/?text='+encodeURIComponent(title+'\n'+url),'_blank','noopener')}
-function go(){const h=location.hash.slice(1);view=R[h]?h:'accueil';shut();page();scrollTo(0,0);document.querySelector('h1').focus({preventScroll:true})}
+function go(){const h=location.hash.slice(1),k=h.startsWith('recu.');view=k?'carte':R[h]?h:'accueil';clearInterval(tic);recu=null;if(k)open1(h);shut();page();scrollTo(0,0);document.querySelector('h1').focus({preventScroll:true})}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'"),strip=h=>{const d=new DOMParser().parseFromString(h.replace(/<\/(p|h\d|li|b|a|summary|label|option|span)>/g,' $&'),'text/html');d.querySelectorAll('.crumb,.call').forEach(e=>e.remove());return d.body.textContent.replace(/\s+/g,' ')};
 function seek(){const q=norm($('q').value.trim());if(q.length<2){$('res').textContent='';return}
   const hit=Object.keys(R).filter(i=>i!=='accueil'&&i!=='plan').map(i=>[i,norm(x(V[i][0])).includes(q)?2:norm(strip(R[i]())).includes(q)?1:0]).filter(a=>a[1]).sort((a,b)=>b[1]-a[1]);
@@ -92,16 +125,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a');
   if(b.id==='bs'){shut();$('find').hidden=false;document.body.style.overflow='hidden';$('q').focus();return}
   if(b.id==='fx'){shut();$('bs').focus();return}
   if(b.id==='fw'){if(!$('f').reportValidity())e.preventDefault();else b.href=`https://wa.me/${CONTACT.wa.replace(/\D/g,'')}?text=${encodeURIComponent(msg())}`;return}
-  if(b.id==='fkw'){if(!$('fk').reportValidity())e.preventDefault();else b.href=waurl()+'?text='+encodeURIComponent(`ADIB : ${t('km')}\n${D.n.trim()}${D.ci.trim()?'\n'+D.ci.trim().toUpperCase():''}`);return}
+  if(b.id==='fkw'){b.href=waurl()+'?text='+encodeURIComponent(`ADIB · Demande de carte de membre\nNom : ${C.n.trim()}\nCommune : ${C.z.trim()}\nPaiement : ${C.r.trim()||(PAY?'à vérifier':'je demande le numéro de paiement')}`);return}
+  if(b.id==='ek'){C.s=1;keep();page();return}
+  if(b.id==='xk'){C={s:1,n:'',z:'',p:'',r:'',o:'',q:null};try{localStorage.removeItem('adib-carte')}catch{}page();return}
+  if(b.id==='dk'){save();return}
   if(b.dataset.o)D.s=+b.dataset.o;
   if(b.getAttribute('href')===location.hash&&location.hash)go()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const a=!$('full').hidden?'bm':!$('find').hidden?'bs':0;shut();a&&$(a).focus()}
   const d=!$('full').hidden?$('full'):!$('find').hidden?$('find'):0;if(e.key==='Tab'&&d){const f=[...d.querySelectorAll('button,a,input,summary')].filter(n=>n.offsetParent),a=e.shiftKey?f[0]:f.at(-1);if(document.activeElement===a){e.preventDefault();(e.shiftKey?f.at(-1):f[0]).focus()}}});
-document.addEventListener('input',e=>{if(e.target.id==='q')return seek();if($('f'))D={...D,n:$('fn').value,s:+$('fs').value,m:$('fm').value};if($('fk'))D={...D,n:$('cn').value,ci:$('ci').value}});
-document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id!=='f')return;try{await navigator.clipboard.writeText(msg());$('st').textContent=t('ok')}catch{$('st').textContent=t('ko')}});
+document.addEventListener('input',e=>{if(e.target.id==='q')return seek();if($('f'))D={...D,n:$('fn').value,s:+$('fs').value,m:$('fm').value};if($('cn')&&e.target.closest('#fk')){C.n=$('cn').value;C.z=$('cz').value;keep()}if(e.target.dataset.r){C.q[+e.target.dataset.r]=+e.target.value;frame().then(()=>{$('ci').src=C.p;keep();if(recu?.ok)draw()});return}if(e.target.id==='cr'){C.r=e.target.value;keep()}});
+document.addEventListener('change',e=>{if(e.target.id==='cf'&&e.target.files[0])photo(e.target.files[0])});
+document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id==='fk'){if($('gk')){if(!C.p){$('cm').textContent=t('cf0');$('cf').focus();return}C.s=2;keep();page();scrollTo(0,0)}return}if(e.target.id!=='f')return;try{await navigator.clipboard.writeText(msg());$('st').textContent=t('ok')}catch{$('st').textContent=t('ko')}});
 addEventListener('hashchange',go);
 const start=d=>{if(d?.D)D=d.D;let s;try{s=localStorage.getItem('adib-lang')}catch{}// langue : adresse (/en/…), puis dernier choix, puis langue du téléphone, sinon français
-  const nav=(navigator.languages||[]).map(l=>l.slice(0,2).toLowerCase()).find(l=>LANG.includes(l));L=Math.max(0,LANG.indexOf(document.documentElement.dataset.lang||s||nav));const h=location.hash.slice(1);view=R[h]?h:'accueil';shell();page()};
+  const nav=(navigator.languages||[]).map(l=>l.slice(0,2).toLowerCase()).find(l=>LANG.includes(l));L=Math.max(0,LANG.indexOf(document.documentElement.dataset.lang||s||nav));const h=location.hash.slice(1),k=h.startsWith('recu.');view=k?'carte':R[h]?h:'accueil';shell();if(k)open1(h);page()};
 if('serviceWorker' in navigator&&document.querySelector('link[rel=manifest]'))navigator.serviceWorker.register('/sw.js').catch(()=>{});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({D}));hot?.ready?hot.ready(start):start(hot?.data);
 }
