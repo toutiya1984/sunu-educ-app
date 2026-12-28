@@ -1,0 +1,97 @@
+{const $=i=>document.getElementById(i),LANG=['fr','en','ar','wo'];
+let L=0,view='accueil',D={n:'',s:0,m:'',ci:''};
+const t=k=>S[k][L],x=a=>a[L],num=n=>n.toLocaleString(L===1?'en':'fr').replace(/\s/g,'\u00a0');
+const svg=i=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[i]}"/></svg>`,tile=(i,c)=>`<span class="ti" style="--c:${c}">${svg(i)}</span>`;
+const link=(id,c)=>`<li><a class="ml" href="#${id}">${tile(id,c)}<span><b>${x(V[id][0])}</b><span>${x(V[id][1])}</span></span></a></li>`;
+const icons=()=>`<div class="apps">${P.map(p=>`<a href="#${p.id}">${tile(p.id,p.c)}<b>${x(SHORT[p.id]||p.t)}</b></a>`).join('')}<a href="#programmes">${tile('programmes','#0a2b4e')}<b>${t('allp')}</b></a></div>`;
+// Arbre numérique : un nœud par programme, relié au tronc par un circuit (repère 360 × 410)
+const NODE=[[120,30],[240,30],[60,122],[180,122],[300,122],[60,214],[180,214],[300,214]];
+const WIRE=['M171 372V338L120 287V30','M189 372V338L240 287V30','M165 372V340L113 288V182L107 176H66L60 170V122','M177 372V332L127 282V182L133 176H174L180 170V122','M195 372V340L247 288V182L253 176H294L300 170V122','M159 372V342L93 276H66L60 270V214','M183 372V276L180 270V214','M201 372V342L267 276H294L300 270V214'];
+const ART=(()=>{let q=7;const rnd=()=>(q=q*16807%2147483647)/2147483647,px=['','',''];
+  for(let y=-8;y<292;y+=8)for(let a=4;a<360;a+=8){const dx=(a-180)/176,dy=(y-168)/(y<168?176:128),d=dx*dx+dy*dy;if(d>1||rnd()>.34+d*.42)continue;if(NODE.some(([u,v])=>Math.abs(a-u)<33&&y>v-34&&y<v+50))continue;const z=rnd()<.3?5:3.4;px[rnd()*3|0]+=`M${a} ${y}h${z}v${z}h-${z}z`}
+  let town='',win='';for(let a=2;a<358;){const w=16+rnd()*20|0,h=14+rnd()*42|0;if(a+w<146||a>214){town+=`M${a} 372V${372-h}h${w}V372`;for(let u=a+4;u<a+w-4;u+=6)for(let v=376-h;v<366;v+=8)if(rnd()<.45)win+=`M${u} ${v}h2.5v3h-2.5z`}a+=w+3}
+  const roots=['M159 372V382L145 396H92','M165 372V386L153 398H128','M171 372V402','M189 372V402','M195 372V386L207 398H232','M201 372V382L215 396H268'],ends=[[92,396],[128,398],[171,402],[189,402],[232,398],[268,396]];
+  return `<svg viewBox="0 -12 360 422" aria-hidden="true"><path d="${town}" class="town"/><path d="${win}" class="win"/><path d="M0 372H360" class="gr"/>${px.map((d,i)=>`<path d="${d}" class="px p${i}"/>`).join('')}<path d="${WIRE.join('')}${roots.join('')}" class="wire"/>${WIRE.map((d,i)=>`<path d="${d}" pathLength="100" class="pulse" style="animation-delay:-${i*.7}s"/>`).join('')}${ends.map(([a,b])=>`<circle cx="${a}" cy="${b}" r="3" class="dot"/>`).join('')}</svg>`})();
+const tree=()=>`<div class="tree">${ART}${P.map((p,i)=>`<a href="#${p.id}" style="left:${NODE[i][0]/3.6}%;top:${(NODE[i][1]+12)/4.22}%">${tile(p.id,p.c)}<b>${x(SHORT[p.id]||p.t)}</b></a>`).join('')}</div>`;
+let month=null;const has=i=>P.filter(p=>p.m?.includes(i));
+const first=()=>{const d=new Date,y=d.getFullYear();for(let i=y===2027?d.getMonth():0;i<12;i++)if(has(i).length)return i;return 10};
+const planner=()=>{const m=month??first(),a=has(m);return `<section class="pan" id="pl"><h2>${x(V.agenda[0])}</h2><div class="chips" role="group">${MONTHS[L].map((n,i)=>`<button data-m="${i}" aria-pressed="${i===m}">${n}<span>${has(i).map(p=>`<i style="background:${p.c}"></i>`).join('')}</span></button>`).join('')}</div><ul aria-live="polite">${a.map(p=>`<li><a href="#${p.id}">${tile(p.id,p.c)}<b>${x(p.t)}</b></a></li>`).join('')||`<li class="em">${t(m===11?'agb':'agp')}</li>`}</ul></section>`};
+const MAIN=[['mission','#1a7a52'],['programmes','#1f6fa8'],['agenda','#8f5429'],['engager','#b23a4e'],['contact','#0f7378']];
+const rest=()=>[...GROUPS[0][2],...GROUPS[2][2],...GROUPS[3][2],'mentions'].filter(i=>!MAIN.some(m=>m[0]===i));
+const dakar=()=>new Date().toLocaleTimeString('fr-FR',{timeZone:'Africa/Dakar',hour:'2-digit',minute:'2-digit'});
+const rows=a=>`<ul class="ways">${a.map(([h,n,i,c,o])=>`<li><a href="${h}"${o||''}>${tile(i,c)}<b>${n}</b></a></li>`).join('')}</ul>`;
+const waurl=()=>'https://wa.me/'+CONTACT.wa.replace(/\D/g,'');
+const prog=id=>P.find(p=>p.id===id),band=(h,c='')=>`<section class="band ${c}"><div class="in">${h}</div></section>`;
+const ban=(id,c)=>{const g=GROUPS.find(g=>g[2].includes(id)),p=prog(id);
+  return `<section class="ban" style="--c:${c||p?.c||g?.[1]||'#0b6b43'}"><div class="in"><nav class="crumb" aria-label="Navigation"><a href="#accueil">${x(V.accueil[0])}</a>${g?`<span>/</span>${p?`<a href="#programmes">${t(g[0])}</a>`:`<span>${t(g[0])}</span>`}`:''}</nav><div class="pr"><span class="bi">${svg(ICON[id]?id:'ressources')}</span><div><h1 tabindex="-1">${x(V[id][0])}</h1><p>${x(V[id][1])}</p></div>${p?`<p class="goal">${p.n?`<b>${p.n}</b> ${x(p.u)}<br>${t('tgt')}`:t('tbd')}</p>`:''}</div></div></section>`};
+const grid=ps=>`<div class="pg">${ps.map(p=>`<a href="#${p.id}">${tile(p.id,p.c)}<span><b>${x(p.t)}</b><span>${x(p.d)}</span><em>${p.n?p.n+' '+x(p.u):t('tbd')}</em></span></a>`).join('')}</div>`;
+const news=()=>`<ul class="rows">${[1,0].map(i=>`<li><time>${x(S.dates[i])}</time><h3>${t('n'+(i+1))}</h3><p>${t('n'+(i+1)+'d')}</p></li>`).join('')}</ul>`;
+const cells=a=>`<div class="cells">${a.map(([h,p,k])=>`<div>${k?`<span class="k">${k}</span>`:''}<h3>${x(h)}</h3><p>${x(p)}</p></div>`).join('')}</div>`;
+const call=()=>`<section class="band call"><div class="in"><h2>${x(V.engager[1])}</h2><div class="acts"><a class="btn" href="#engager">${x(V.engager[0])}</a><a class="btn alt" href="#partenaires">${x(V.partenaires[0])}</a></div></div></section>`;
+const bars=()=>`<ul class="bars">${H.map(([y,n])=>`<li>${y}<span style="width:${n/15}%">${num(n)}</span></li>`).join('')}</ul>`;
+const tel=()=>`<a href="tel:${CONTACT.tel.replace(/[^+\d]/g,'')}"><bdi>${CONTACT.tel}</bdi></a>`,wa=()=>`<a href="https://wa.me/${CONTACT.wa.replace(/\D/g,'')}" target="_blank" rel="noopener"><bdi>+${CONTACT.wa}</bdi></a>`,mail=()=>`<a href="mailto:${CONTACT.mail}"><bdi>${CONTACT.mail}</bdi></a>`;
+const form=()=>`<form id="f"><h2>${t('q0')}</h2><label>${t('q1')}<input id="fn" autocomplete="name" required maxlength="80"></label><label>${t('q2')}<select id="fs">${S.opt.map((o,i)=>`<option value="${i}">${x(o)}</option>`).join('')}</select></label><label>${t('q3')}<textarea id="fm" rows="5" required maxlength="1000"></textarea></label><a class="btn" id="fw" href="https://wa.me/${CONTACT.wa.replace(/\D/g,'')}" target="_blank" rel="noopener">${t('b1')}</a><button class="btn alt">${t('b2')}</button><p id="st" role="status"></p><p class="note">${t('qn')}</p></form>`;
+const agenda=()=>`<ul class="cal">${MONTHS[L].map((m,i)=>`<li><h3>${m}</h3>${P.filter(p=>p.m?.includes(i)).map(p=>`<a href="#${p.id}" style="--c:${p.c}">${x(p.t)}</a>`).join('')||`<em>${t(i===11?'agb':'agp')}</em>`}</li>`).join('')}</ul>`;
+const R={
+accueil:()=>`<section class="hero"><div class="in"><div class="ht"><h1 tabindex="-1">${t('h1')}</h1><p>${t('full')}</p><div class="acts"><a class="btn" href="#engager">${t('w1')}</a><a class="btn soft" href="#mission">${x(V.mission[0])}</a></div></div>${tree()}</div></section>`
+ +band(`<h2>${t('todo')}</h2>${rows([['#engager',t('w1'),'engager','#b23a4e'],['#international',t('w2'),'international','#1f6fa8'],['#carte',t('kb'),'carte','#6a4fa0'],[waurl(),t('w3'),'contact','#1a7a52',' target="_blank" rel="noopener"']])}<div class="duo">${planner()}<section class="pan"><h2>${t('fT')}</h2><ul class="fig">${[[350,'f1'],[P.length,'f2']].map(([n,k])=>`<li><b>${n}</b>${t(k)}</li>`).join('')}</ul><p class="note">${t('goal')}</p></section></div>`),
+mission:()=>ban('mission')+band(`<h2>${t('mis')}</h2><p class="big">${t('misd')}</p><h2 class="sp">${t('val')}</h2><ul class="rows">${S.vals.map(v=>`<li>${x(v)}</li>`).join('')}</ul><h2 class="sp">${t('also')}</h2>${rows(['gouvernance','horizon','transparence','faq'].map(i=>['#'+i,x(V[i][0]),i,'#1a7a52']))}`),
+gouvernance:()=>ban('gouvernance')+band(cells(S.org)+`<p class="note" style="margin-top:36px">${t('orgn')}</p>`),
+transparence:()=>ban('transparence')+band(`<ul class="cells">${[[t('r1'),'<bdi>00343/GRD/BAG</bdi>',x(S.dates[0])],[t('r2'),L===2?'<bdi>7880</bdi>':'N° 7880',x(S.dates[1])],[t('r3'),ADDR,'']].map(r=>`<li><span class="k">${r[0]}</span><h3>${r[1]}</h3><p>${r[2]}</p></li>`).join('')}</ul>`)+band(`<div class="two"><div><h2>${t('rul')}</h2><ul class="rows">${S.ruls.map(v=>`<li>${x(v)}</li>`).join('')}</ul></div><div><h2>${t('rep')}</h2><p style="margin:14px 0 22px">${t('repd')}</p><a class="btn" href="#engager" data-o="4">${t('rep')}</a></div></div>`,'sage'),
+horizon:()=>ban('horizon')+band(`<h2>${t('byy')}</h2>${bars()}<p>${t('cond')}</p><p class="note" style="margin-top:12px">${t('goal')}</p>`)+band(`<h2>${t('big')}</h2>${cells(S.bigs.map(b=>[b[1],b[2],`<bdi>${b[0]}</bdi>`]))}`,'sage'),
+programmes:()=>ban('programmes','#0a2b4e')+band(grid(P)+`<p class="note" style="margin-top:28px">${t('goal')}</p>`)+call(),
+actualites:()=>ban('actualites')+band(news())+band(`<h2>${x(V.agenda[0])}</h2><p style="margin:10px 0 20px">${x(V.agenda[1])}</p><a class="btn" href="#agenda">${t('more')}</a>`,'sage'),
+agenda:()=>ban('agenda')+band(`<p>${t('agn')}</p>${agenda()}<p class="note">${t('agm')}</p>`),
+ressources:()=>ban('ressources')+band(`<div class="two"><div><h2>${t('docs')}</h2><ul class="rows">${S.docl.map(([d,s])=>`<li><h3>${x(d)}</h3><span class="k">${x(S.dst[s])}</span></li>`).join('')}</ul></div><div><h2>${t('med')}</h2><p style="margin-top:14px">${t('medd')}</p></div></div>`),
+faq:()=>ban('faq')+band(`<div class="faq">${S.faq.map(([q,a],i)=>`<details${i?'':' open'}><summary>${x(q)}</summary><p>${x(a)}</p></details>`).join('')}</div>`)+call(),
+engager:()=>ban('engager')+band(`<div class="two"><ul class="rows">${S.j.map(([h,p])=>`<li><h3>${x(h)}</h3><p>${x(p)}</p></li>`).join('')}</ul>${form()}</div>`)+band(`<h2>${MC.t[L]}</h2><p style="margin-top:10px">${t('mcd')}</p><div class="cards">${mcFront(L,t('mcn'),'ADH-0000')}${mcBack(L)}</div><p class="note">${t('mcp')}</p><a class="btn" style="margin-top:18px" href="#carte">${t('kb')}</a>`,'sage'),
+partenaires:()=>ban('partenaires')+band(cells(S.pw))+band(`<h2>${t('st')}</h2><ol class="steps">${S.sts.map(s=>`<li>${x(s)}</li>`).join('')}</ol><a class="btn" style="margin-top:28px" href="#engager" data-o="2">${x(S.opt[2])}</a>`,'sage'),
+international:()=>ban('international','#1f5f8f')+band(`<h2>${t('iw')}</h2>${cells(S.iws)}<h2 class="sp">${t('io')}</h2>${cells(S.ios)}`)+band(`<h2>${t('ip')}</h2><ul class="cells big-c"><li><span>${t('it')}</span><b><bdi>${dakar()}</bdi> (GMT)</b></li><li><span>${t('im')}</span><b>${t('imd')}</b></li><li><span>${t('k3')}</span><b>${mail()}</b></li><li><span>WhatsApp</span><b>${wa()}</b></li></ul><p class="warnb">${t('id')}</p><div class="acts" style="margin-top:22px"><a class="btn" href="#engager" data-o="2">${x(S.opt[2])}</a><a class="btn soft" href="#partenaires">${t('st')}</a></div>`,'sage'),
+carte:()=>ban('carte')+band(`<div class="cards" style="margin-top:0">${mcFront(L,t('mcn'),'ADH-0000')}${mcBack(L)}</div><div class="two" style="margin-top:28px"><div><h2>${t('kp')}</h2><p class="price">${CARD_PRICE||t('kpt')}</p>${CARD_PRICE?'':`<p class="warnb">${t('kw')}</p>`}<h2 class="sp">${t('kh')}</h2><ol class="steps" style="grid-template-columns:minmax(0,1fr)">${S.ks.map(s=>`<li>${x(s)}</li>`).join('')}</ol></div><form id="fk"><h2>${t('kf')}</h2><label>${t('q1')}<input id="cn" autocomplete="name" required maxlength="80"></label><label>${t('kn')}<input id="ci" autocomplete="off" maxlength="12" placeholder="ADH-0000" dir="ltr"></label><a class="btn" id="fkw" href="${waurl()}" target="_blank" rel="noopener">${t('b1')}</a><p class="note">${t('kx')}</p></form></div>`),
+contact:()=>ban('contact')+band(`<ul class="cells big-c"><li><span>${t('k1')}</span><b>${tel()}</b></li><li><span>WhatsApp</span><b>${wa()}</b></li><li><span>${t('k3')}</span><b>${mail()}</b></li><li><span>${t('r3')}</span><b>${ADDR}</b></li></ul><a class="btn" style="margin-top:36px" href="#engager" data-o="3">${t('q0')}</a>`),
+mentions:()=>ban('mentions')+band(cells(S.leg)),
+plan:()=>ban('plan')+band(`<div class="cells map">${GROUPS.map(g=>`<div><h2>${t(g[0])}</h2>${(g[0]==='g2'?['programmes']:[]).concat(g[2]).map(i=>`<a href="#${i}">${x(V[i][0])}</a>`).join('')}</div>`).join('')}</div>`)};
+P.forEach(p=>R[p.id]=()=>ban(p.id)+band(`<div class="two"><div><h2>${t('act')}</h2><ul class="rows">${p.a.map(a=>`<li>${x(a)}</li>`).join('')}</ul></div><div><h2>${t('when')}</h2><p class="big cap">${!p.m?t('all'):p.m.length?p.m.map(i=>MONTHS[L][i]).join(' · ')+' 2027':t('tbw')}</p><h2 class="sp">${t('how')}</h2><p>${x(p.q)}</p></div></div><div class="acts" style="margin-top:28px"><a class="btn" href="#engager" data-o="0">${t('part')}</a><a class="btn soft" href="#programmes">${t('back')}</a></div><p class="note" style="margin-top:20px">${t(p.n?'goal':'prep')}</p>`));
+
+function shut(){ $('full').hidden=$('find').hidden=true;document.body.style.overflow='';$('bm').setAttribute('aria-expanded','false') }
+function page(){ $('main').innerHTML=R[view]();document.title=(view==='accueil'?'':x(V[view][0])+' · ')+'ADIB';
+  document.querySelectorAll('[data-d]').forEach(a=>a.dataset.d===view||(a.dataset.d==='programmes'&&prog(view))?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  const ch=document.querySelector('.chips'),on=ch?.querySelector('[aria-pressed=true]');if(on)ch.scrollLeft=on.offsetLeft-ch.offsetLeft-16;
+  if($('fk')){$('cn').value=D.n;$('ci').value=D.ci||''}
+  if($('f')){$('fn').value=D.n;$('fs').value=D.s;$('fm').value=D.m}}
+function shell(){const r=document.documentElement;r.lang=LANG[L];r.dir=L===2?'rtl':'ltr';
+  document.querySelectorAll('[data-s]').forEach(e=>e.textContent=t(e.dataset.s));
+  LANG.forEach((_,i)=>$('l-'+i).setAttribute('aria-pressed',i===L));$('bs').setAttribute('aria-label',t('search'));$('q').placeholder=t('sph');$('q').setAttribute('aria-label',t('search'));
+  $('top').innerHTML=MAIN.map(([i])=>`<a href="#${i}" data-d="${i}">${i==='engager'?t('nE'):i==='programmes'?t('nP'):x(V[i][0])}</a>`).join('');
+  $('full').innerHTML=`<div class="bar"><h2>${t('menu')}</h2><button class="btn soft" id="fc">${t('close')}</button></div><ul>${MAIN.map(([i,c])=>link(i,c)).join('')}</ul><details><summary>${t('allpg')}</summary><ul class="pl">${rest().map(i=>`<li><a href="#${i}">${x(V[i][0])}</a></li>`).join('')}</ul></details>`;
+  $('dock').innerHTML=[['accueil',x(V.accueil[0])],['programmes',t('nP')],['agenda',t('nA')],['engager',t('nE')]].map(([i,n])=>`<a href="#${i}" data-d="${i}">${svg(i)}<span>${n}</span></a>`).join('')+`<button id="bm" aria-expanded="false">${svg('menu')}<span>${t('menu')}</span></button>`;
+  $('foot').innerHTML=`<div class="in"><img src="/logo.webp" alt="ADIB" width="72" height="72"><div><p class="mot" lang="wo" dir="ltr">Taxaw ngir soxali banlieue</p><p>${t('full')}</p><p>${MC.nob[L]}</p><p>${tel()} · ${mail()}</p><p class="low"><span>© 2026 ADIB</span><a href="#mentions">${x(V.mentions[0])}</a><a href="#plan">${x(V.plan[0])}</a></p></div></div>`}
+function go(){const h=location.hash.slice(1);view=R[h]?h:'accueil';shut();page();scrollTo(0,0);document.querySelector('h1').focus({preventScroll:true})}
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'"),strip=h=>{const d=new DOMParser().parseFromString(h.replace(/<\/(p|h\d|li|b|a|summary|label|option|span)>/g,' $&'),'text/html');d.querySelectorAll('.crumb,.call').forEach(e=>e.remove());return d.body.textContent.replace(/\s+/g,' ')};
+function seek(){const q=norm($('q').value.trim());if(q.length<2){$('res').textContent='';return}
+  const hit=Object.keys(R).filter(i=>i!=='accueil'&&i!=='plan').map(i=>[i,norm(x(V[i][0])).includes(q)?2:norm(strip(R[i]())).includes(q)?1:0]).filter(a=>a[1]).sort((a,b)=>b[1]-a[1]);
+  $('res').innerHTML=hit.map(([i])=>`<a href="#${i}"><b>${x(V[i][0])}</b>${x(V[i][1])}</a>`).join('')||`<p style="padding:20px 0">${t('none')}</p>`}
+function lang(i){L=i;shell();page();try{localStorage.setItem('adib-lang',LANG[i])}catch{}}
+const msg=()=>`ADIB : ${x(S.opt[D.s])}\n${D.n.trim()}\n\n${D.m.trim()}`;
+document.addEventListener('click',e=>{const b=e.target.closest('button,a');
+  if(!b)return;
+  if(b.id.startsWith('l-'))return lang(+b.id.slice(2));
+  if(b.className==='skip'){e.preventDefault();document.querySelector('h1').focus();return}
+  if(b.dataset.m){const c=document.querySelector('.chips').scrollLeft;month=+b.dataset.m;$('pl').outerHTML=planner();document.querySelector('.chips').scrollLeft=c;document.querySelector(`[data-m="${month}"]`).focus({preventScroll:true});return}
+  if(b.id==='bm'){shut();$('full').hidden=false;b.setAttribute('aria-expanded','true');document.body.style.overflow='hidden';$('fc').focus();return}
+  if(b.id==='fc'){shut();$('bm').focus();return}
+  if(b.id==='bs'){shut();$('find').hidden=false;document.body.style.overflow='hidden';$('q').focus();return}
+  if(b.id==='fx'){shut();$('bs').focus();return}
+  if(b.id==='fw'){if(!$('f').reportValidity())e.preventDefault();else b.href=`https://wa.me/${CONTACT.wa.replace(/\D/g,'')}?text=${encodeURIComponent(msg())}`;return}
+  if(b.id==='fkw'){if(!$('fk').reportValidity())e.preventDefault();else b.href=waurl()+'?text='+encodeURIComponent(`ADIB : ${t('km')}\n${D.n.trim()}${D.ci.trim()?'\n'+D.ci.trim().toUpperCase():''}`);return}
+  if(b.dataset.o)D.s=+b.dataset.o;
+  if(b.getAttribute('href')===location.hash&&location.hash)go()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const a=!$('full').hidden?'bm':!$('find').hidden?'bs':0;shut();a&&$(a).focus()}
+  const d=!$('full').hidden?$('full'):!$('find').hidden?$('find'):0;if(e.key==='Tab'&&d){const f=[...d.querySelectorAll('button,a,input,summary')].filter(n=>n.offsetParent),a=e.shiftKey?f[0]:f.at(-1);if(document.activeElement===a){e.preventDefault();(e.shiftKey?f.at(-1):f[0]).focus()}}});
+document.addEventListener('input',e=>{if(e.target.id==='q')return seek();if($('f'))D={...D,n:$('fn').value,s:+$('fs').value,m:$('fm').value};if($('fk'))D={...D,n:$('cn').value,ci:$('ci').value}});
+document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id!=='f')return;try{await navigator.clipboard.writeText(msg());$('st').textContent=t('ok')}catch{$('st').textContent=t('ko')}});
+addEventListener('hashchange',go);
+const start=d=>{if(d?.D)D=d.D;let s;try{s=localStorage.getItem('adib-lang')}catch{}// langue : adresse (/en/…), puis dernier choix, puis langue du téléphone, sinon français
+  const nav=(navigator.languages||[]).map(l=>l.slice(0,2).toLowerCase()).find(l=>LANG.includes(l));L=Math.max(0,LANG.indexOf(document.documentElement.dataset.lang||s||nav));const h=location.hash.slice(1);view=R[h]?h:'accueil';shell();page()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({D}));hot?.ready?hot.ready(start):start(hot?.data);
+}
