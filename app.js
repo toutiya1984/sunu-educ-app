@@ -23,7 +23,7 @@ const rows=a=>`<ul class="ways">${a.map(([h,n,i,c,o])=>`<li><a href="${h}"${o||'
 const waurl=()=>'https://wa.me/'+CONTACT.wa.replace(/\D/g,'');
 const prog=id=>P.find(p=>p.id===id),band=(h,c='')=>`<section class="band ${c}"><div class="in">${h}</div></section>`;
 const ban=(id,c)=>{const g=GROUPS.find(g=>g[2].includes(id)),p=prog(id);
-  return `<section class="ban" style="--c:${c||p?.c||g?.[1]||'#0b6b43'}"><div class="in"><nav class="crumb" aria-label="Navigation"><a href="#accueil">${x(V.accueil[0])}</a>${g?`<span>/</span>${p?`<a href="#programmes">${t(g[0])}</a>`:`<span>${t(g[0])}</span>`}`:''}</nav><div class="pr"><span class="bi">${svg(ICON[id]?id:'ressources')}</span><div><h1 tabindex="-1">${x(V[id][0])}</h1><p>${x(V[id][1])}</p></div>${p?`<p class="goal">${p.n?`<b>${p.n}</b> ${x(p.u)}<br>${t('tgt')}`:t('tbd')}</p>`:''}</div></div></section>`};
+  return `<section class="ban" style="--c:${c||p?.c||g?.[1]||'#0b6b43'}"><div class="in"><nav class="crumb" aria-label="Navigation"><a href="#accueil">${x(V.accueil[0])}</a>${g?`<span>/</span>${p?`<a href="#programmes">${t(g[0])}</a>`:`<span>${t(g[0])}</span>`}`:''}<button class="shr" data-sh="${id}"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.500M7.500 8L12 3.500 16.500 8M5 12.500V20h14v-7.500"/></svg>${t('shr')}</button></nav><div class="pr"><span class="bi">${svg(ICON[id]?id:'ressources')}</span><div><h1 tabindex="-1">${x(V[id][0])}</h1><p>${x(V[id][1])}</p></div>${p?`<p class="goal">${p.n?`<b>${p.n}</b> ${x(p.u)}<br>${t('tgt')}`:t('tbd')}</p>`:''}</div></div></section>`};
 const grid=ps=>`<div class="pg">${ps.map(p=>`<a href="#${p.id}">${tile(p.id,p.c)}<span><b>${x(p.t)}</b><span>${x(p.d)}</span><em>${p.n?p.n+' '+x(p.u):t('tbd')}</em></span></a>`).join('')}</div>`;
 const news=()=>`<ul class="rows">${[1,0].map(i=>`<li><time>${x(S.dates[i])}</time><h3>${t('n'+(i+1))}</h3><p>${t('n'+(i+1)+'d')}</p></li>`).join('')}</ul>`;
 const cells=a=>`<div class="cells">${a.map(([h,p,k])=>`<div>${k?`<span class="k">${k}</span>`:''}<h3>${x(h)}</h3><p>${x(p)}</p></div>`).join('')}</div>`;
@@ -65,7 +65,13 @@ function shell(){const r=document.documentElement;r.lang=LANG[L];r.dir=L===2?'rt
   $('top').innerHTML=MAIN.map(([i])=>`<a href="#${i}" data-d="${i}">${i==='engager'?t('nE'):i==='programmes'?t('nP'):x(V[i][0])}</a>`).join('');
   $('full').innerHTML=`<div class="bar"><h2>${t('menu')}</h2><button class="btn soft" id="fc">${t('close')}</button></div><ul>${MAIN.map(([i,c])=>link(i,c)).join('')}</ul><details><summary>${t('allpg')}</summary><ul class="pl">${rest().map(i=>`<li><a href="#${i}">${x(V[i][0])}</a></li>`).join('')}</ul></details>`;
   $('dock').innerHTML=[['accueil',x(V.accueil[0])],['programmes',t('nP')],['agenda',t('nA')],['engager',t('nE')]].map(([i,n])=>`<a href="#${i}" data-d="${i}">${svg(i)}<span>${n}</span></a>`).join('')+`<button id="bm" aria-expanded="false">${svg('menu')}<span>${t('menu')}</span></button>`;
-  $('foot').innerHTML=`<div class="in"><img src="/logo.webp" alt="ADIB" width="72" height="72"><div><p class="mot" lang="wo" dir="ltr">Taxaw ngir soxali banlieue</p><p>${t('full')}</p><p>${MC.nob[L]}</p><p>${tel()} · ${mail()}</p><p class="low"><span>© 2026 ADIB</span><a href="#mentions">${x(V.mentions[0])}</a><a href="#plan">${x(V.plan[0])}</a></p></div></div>`}
+  $('foot').innerHTML=`<div class="in"><img src="/logo.webp" alt="ADIB" width="72" height="72"><div><p class="mot" lang="wo" dir="ltr">Taxaw ngir soxali banlieue</p><p>${t('full')}</p><p>${MC.nob[L]}</p><p>${tel()} · ${mail()}</p><p class="low"><span>© 2026 ADIB</span><a href="#mentions">${x(V.mentions[0])}</a><a href="#plan">${x(V.plan[0])}</a><button class="shf" data-sh="accueil">${t('shs')}</button></p></div></div>`;net()}
+function net(){$('net').hidden=navigator.onLine!==false;$('net').textContent=t('off')}
+addEventListener('online',net);addEventListener('offline',net);
+// Partage : menu du téléphone, sinon WhatsApp
+async function share(id){const url='https://adibbanlieue.org/'+(L?LANG[L]+'/':'')+(id==='accueil'?'':'#'+id),title=id==='accueil'?'ADIB, '+t('h1'):'ADIB : '+x(V[id][0]);
+  if(navigator.share)try{return await navigator.share({title,text:title,url})}catch(e){if(e.name==='AbortError')return}
+  open('https://wa.me/?text='+encodeURIComponent(title+'\n'+url),'_blank','noopener')}
 function go(){const h=location.hash.slice(1);view=R[h]?h:'accueil';shut();page();scrollTo(0,0);document.querySelector('h1').focus({preventScroll:true})}
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'"),strip=h=>{const d=new DOMParser().parseFromString(h.replace(/<\/(p|h\d|li|b|a|summary|label|option|span)>/g,' $&'),'text/html');d.querySelectorAll('.crumb,.call').forEach(e=>e.remove());return d.body.textContent.replace(/\s+/g,' ')};
 function seek(){const q=norm($('q').value.trim());if(q.length<2){$('res').textContent='';return}
@@ -77,6 +83,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a');
   if(!b)return;
   if(b.id.startsWith('l-'))return lang(+b.id.slice(2));
   if(b.className==='skip'){e.preventDefault();document.querySelector('h1').focus();return}
+  if(b.dataset.sh)return void share(b.dataset.sh);
   if(b.dataset.m){const c=document.querySelector('.chips').scrollLeft;month=+b.dataset.m;$('pl').outerHTML=planner();document.querySelector('.chips').scrollLeft=c;document.querySelector(`[data-m="${month}"]`).focus({preventScroll:true});return}
   if(b.id==='bm'){shut();$('full').hidden=false;b.setAttribute('aria-expanded','true');document.body.style.overflow='hidden';$('fc').focus();return}
   if(b.id==='fc'){shut();$('bm').focus();return}
@@ -93,5 +100,6 @@ document.addEventListener('submit',async e=>{e.preventDefault();if(e.target.id!=
 addEventListener('hashchange',go);
 const start=d=>{if(d?.D)D=d.D;let s;try{s=localStorage.getItem('adib-lang')}catch{}// langue : adresse (/en/…), puis dernier choix, puis langue du téléphone, sinon français
   const nav=(navigator.languages||[]).map(l=>l.slice(0,2).toLowerCase()).find(l=>LANG.includes(l));L=Math.max(0,LANG.indexOf(document.documentElement.dataset.lang||s||nav));const h=location.hash.slice(1);view=R[h]?h:'accueil';shell();page()};
+if('serviceWorker' in navigator&&document.querySelector('link[rel=manifest]'))navigator.serviceWorker.register('/sw.js').catch(()=>{});
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({D}));hot?.ready?hot.ready(start):start(hot?.data);
 }
