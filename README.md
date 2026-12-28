@@ -1,4 +1,4 @@
 # Site public ADIB
 
-Fichiers du site https://adibbanlieue.org (version de travail).
+Fichiers du site https://adibbanlieue.org.
 Branche indépendante, sans lien avec SUNU ÉDUC.
