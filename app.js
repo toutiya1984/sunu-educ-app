@@ -17,6 +17,7 @@ let month=null;const has=i=>P.filter(p=>p.m?.includes(i));
 const first=()=>{const d=new Date,y=d.getFullYear();for(let i=y===2027?d.getMonth():0;i<12;i++)if(has(i).length)return i;return 10};
 const planner=()=>{const m=month??first(),a=has(m);return `<section class="pan" id="pl"><h2>${x(V.agenda[0])}</h2><div class="chips" role="group">${MONTHS[L].map((n,i)=>`<button data-m="${i}" aria-pressed="${i===m}">${n}<span>${has(i).map(p=>`<i style="background:${p.c}"></i>`).join('')}</span></button>`).join('')}</div><ul aria-live="polite">${a.map(p=>`<li><a href="#${p.id}">${tile(p.id,p.c)}<b>${x(p.t)}</b></a></li>`).join('')||`<li class="em">${t(m===11?'agb':'agp')}</li>`}</ul></section>`};
 const MAIN=[['mission','#1a7a52'],['programmes','#1f6fa8'],['agenda','#8f5429'],['engager','#b23a4e'],['contact','#0f7378']];
+const MENU=[['mission','#1a7a52'],['histoire','#a0387a'],['programmes','#1f6fa8'],['agenda','#8f5429'],['engager','#b23a4e'],['carte','#6a4fa0'],['partenaires','#44607a'],['contact','#0f7378']];
 const rest=()=>[...GROUPS[0][2],...GROUPS[2][2],...GROUPS[3][2],'mentions'].filter(i=>!MAIN.some(m=>m[0]===i));
 const dakar=()=>new Date().toLocaleTimeString('fr-FR',{timeZone:'Africa/Dakar',hour:'2-digit',minute:'2-digit'});
 const rows=a=>`<ul class="ways">${a.map(([h,n,i,c,o])=>`<li><a href="${h}"${o||''}>${tile(i,c)}<b>${n}</b></a></li>`).join('')}</ul>`;
@@ -33,7 +34,8 @@ const call=()=>`<section class="band call"><div class="in"><h2>${x(V.engager[1])
 const bars=()=>`<ul class="bars">${H.map(([y,n])=>`<li>${y}<span style="width:${n/15}%">${num(n)}</span></li>`).join('')}</ul>`;
 const tel=()=>`<a href="tel:${CONTACT.tel.replace(/[^+\d]/g,'')}"><bdi>${CONTACT.tel}</bdi></a>`,wa=()=>`<a href="https://wa.me/${CONTACT.wa.replace(/\D/g,'')}" target="_blank" rel="noopener"><bdi>+${CONTACT.wa}</bdi></a>`,mail=()=>`<a href="mailto:${CONTACT.mail}"><bdi>${CONTACT.mail}</bdi></a>`;
 const form=()=>`<form id="f"><h2>${t('q0')}</h2><label>${t('q1')}<input id="fn" autocomplete="name" required maxlength="80"></label><label>${t('q2')}<select id="fs">${S.opt.map((o,i)=>`<option value="${i}">${x(o)}</option>`).join('')}</select></label><label>${t('q3')}<textarea id="fm" rows="5" required maxlength="1000"></textarea></label><a class="btn" id="fw" href="https://wa.me/${CONTACT.wa.replace(/\D/g,'')}" target="_blank" rel="noopener">${t('b1')}</a><button class="btn alt">${t('b2')}</button><p id="st" role="status"></p><p class="note">${t('qn')}</p></form>`;
-const agenda=()=>`<ul class="cal">${MONTHS[L].map((m,i)=>`<li><h3>${m}</h3>${P.filter(p=>p.m?.includes(i)).map(p=>`<a href="#${p.id}" style="--c:${p.c}">${x(p.t)}</a>`).join('')||`<em>${t(i===11?'agb':'agp')}</em>`}</li>`).join('')}</ul>`;
+// Agenda : l'année en 12 cases, puis le détail du mois touché
+const agenda=()=>{const m=month??first(),l=has(m);return `<div id="an"><div class="an" role="group" aria-label="${x(V.agenda[0])}">${MONTHS[L].map((n,i)=>`<button data-y="${i}" aria-pressed="${i===m}" aria-label="${n} : ${has(i).map(p=>x(p.t)).join(', ')||t(i===11?'agb':'agp')}"><b>${n}</b><span>${has(i).map(p=>`<i style="background:${p.c}">${svg(p.id)}</i>`).join('')||'<u></u>'}</span></button>`).join('')}</div><div aria-live="polite"><h2 class="cap sp">${MONTHS[L][m]} 2027</h2>${l.length?`<ul class="tuiles act">${l.map(p=>big('#'+p.id,p.id,p.c,x(p.t))).join('')}</ul>`:`<p style="margin:10px 0 20px">${t(m===11?'agb':'agp')}</p>`}</div></div>`};
 const photos=()=>`<h2>${t('phT')}</h2><div class="ph">${S.ph.map((c,i)=>`<figure><img src="/photo-${i+1}.webp" alt="${x(c)}" width="576" height="432" loading="lazy"><figcaption>${x(c)}</figcaption></figure>`).join('')}</div><p class="note">${t('phn')}</p>`;
 // ===== Achat de la carte : formulaire, aperçu, demande WhatsApp, puis lien délivré par la trésorerie =====
 let C={s:1,n:'',z:'',p:'',r:'',o:'',q:null},recu=null,tic=0;try{C={...C,...JSON.parse(localStorage.getItem('adib-carte')||'{}')}}catch{}
@@ -101,7 +103,7 @@ function shell(){const r=document.documentElement;r.lang=LANG[L];r.dir=L===2?'rt
   document.querySelectorAll('[data-s]').forEach(e=>e.textContent=t(e.dataset.s));
   LANG.forEach((_,i)=>$('l-'+i).setAttribute('aria-pressed',i===L));$('bs').setAttribute('aria-label',t('search'));$('q').placeholder=t('sph');$('q').setAttribute('aria-label',t('search'));
   $('top').innerHTML=MAIN.map(([i])=>`<a href="#${i}" data-d="${i}">${i==='engager'?t('nE'):i==='programmes'?t('nP'):x(V[i][0])}</a>`).join('');
-  $('full').innerHTML=`<div class="bar"><h2>${t('menu')}</h2><button class="btn soft" id="fc">${t('close')}</button></div><ul>${MAIN.map(([i,c])=>link(i,c)).join('')}</ul><details><summary>${t('allpg')}</summary><ul class="pl">${rest().map(i=>`<li><a href="#${i}">${x(V[i][0])}</a></li>`).join('')}</ul></details>`;
+  $('full').innerHTML=`<div class="bar"><h2>${t('menu')}</h2><button class="btn soft" id="fc">${t('close')}</button></div><ul class="tuiles act">${MENU.map(([i,c])=>big('#'+i,i,c,x(V[i][0]))).join('')}</ul><h3>${t('also')}</h3><ul class="pil">${rest().filter(i=>!MENU.some(m=>m[0]===i)).map(i=>`<li><a href="#${i}">${x(V[i][0])}</a></li>`).join('')}</ul><a class="btn" style="width:100%;margin-top:22px" href="${waurl()}" target="_blank" rel="noopener">${t('w3')}</a>`;
   $('dock').innerHTML=[['accueil',x(V.accueil[0])],['programmes',t('nP')],['agenda',t('nA')],['engager',t('nE')]].map(([i,n])=>`<a href="#${i}" data-d="${i}">${svg(i)}<span>${n}</span></a>`).join('')+`<button id="bm" aria-expanded="false">${svg('menu')}<span>${t('menu')}</span></button>`;
   $('foot').innerHTML=`<div class="in"><img src="/logo.webp" alt="ADIB" width="72" height="72"><div><p class="mot" lang="wo" dir="ltr">Taxaw ngir soxali banlieue</p><p>${t('full')}</p><p>${MC.nob[L]}</p><p>${tel()} · ${mail()}</p><p class="low"><span>© 2026 ADIB</span><a href="#mentions">${x(V.mentions[0])}</a><a href="#plan">${x(V.plan[0])}</a><button class="shf" data-sh="accueil">${t('shs')}</button></p></div></div>`;net()}
 function net(){if(!$('net'))return;$('net').hidden=navigator.onLine!==false;$('net').textContent=t('off')}
@@ -121,6 +123,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button,a');
   if(!b)return;
   if(b.id.startsWith('l-'))return lang(+b.id.slice(2));
   if(b.className==='skip'){e.preventDefault();document.querySelector('h1').focus();return}
+  if(b.dataset.y){month=+b.dataset.y;$('an').outerHTML=agenda();document.querySelector(`[data-y="${month}"]`).focus({preventScroll:true});return}
   if(b.dataset.sh)return void share(b.dataset.sh);
   if(b.dataset.m){const c=document.querySelector('.chips').scrollLeft;month=+b.dataset.m;$('pl').outerHTML=planner();document.querySelector('.chips').scrollLeft=c;document.querySelector(`[data-m="${month}"]`).focus({preventScroll:true});return}
   if(b.id==='bm'){shut();$('full').hidden=false;b.setAttribute('aria-expanded','true');document.body.style.overflow='hidden';$('fc').focus();return}
