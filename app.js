@@ -66,7 +66,7 @@ function shell(){const r=document.documentElement;r.lang=LANG[L];r.dir=L===2?'rt
   $('full').innerHTML=`<div class="bar"><h2>${t('menu')}</h2><button class="btn soft" id="fc">${t('close')}</button></div><ul>${MAIN.map(([i,c])=>link(i,c)).join('')}</ul><details><summary>${t('allpg')}</summary><ul class="pl">${rest().map(i=>`<li><a href="#${i}">${x(V[i][0])}</a></li>`).join('')}</ul></details>`;
   $('dock').innerHTML=[['accueil',x(V.accueil[0])],['programmes',t('nP')],['agenda',t('nA')],['engager',t('nE')]].map(([i,n])=>`<a href="#${i}" data-d="${i}">${svg(i)}<span>${n}</span></a>`).join('')+`<button id="bm" aria-expanded="false">${svg('menu')}<span>${t('menu')}</span></button>`;
   $('foot').innerHTML=`<div class="in"><img src="/logo.webp" alt="ADIB" width="72" height="72"><div><p class="mot" lang="wo" dir="ltr">Taxaw ngir soxali banlieue</p><p>${t('full')}</p><p>${MC.nob[L]}</p><p>${tel()} · ${mail()}</p><p class="low"><span>© 2026 ADIB</span><a href="#mentions">${x(V.mentions[0])}</a><a href="#plan">${x(V.plan[0])}</a><button class="shf" data-sh="accueil">${t('shs')}</button></p></div></div>`;net()}
-function net(){$('net').hidden=navigator.onLine!==false;$('net').textContent=t('off')}
+function net(){if(!$('net'))return;$('net').hidden=navigator.onLine!==false;$('net').textContent=t('off')}
 addEventListener('online',net);addEventListener('offline',net);
 // Partage : menu du téléphone, sinon WhatsApp
 async function share(id){const url='https://adibbanlieue.org/'+(L?LANG[L]+'/':'')+(id==='accueil'?'':'#'+id),title=id==='accueil'?'ADIB, '+t('h1'):'ADIB : '+x(V[id][0]);
