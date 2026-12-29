@@ -4,14 +4,28 @@ const t=k=>S[k][L],x=a=>a[L],num=n=>n.toLocaleString(L===1?'en':'fr').replace(/\
 const svg=i=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[i]}"/></svg>`,tile=(i,c)=>`<span class="ti" style="--c:${c}">${svg(i)}</span>`;
 const link=(id,c)=>`<li><a class="ml" href="#${id}">${tile(id,c)}<span><b>${x(V[id][0])}</b><span>${x(V[id][1])}</span></span></a></li>`;
 const icons=()=>`<div class="apps">${P.map(p=>`<a href="#${p.id}">${tile(p.id,p.c)}<b>${x(SHORT[p.id]||p.t)}</b></a>`).join('')}<a href="#programmes">${tile('programmes','#17703d')}<b>${t('allp')}</b></a></div>`;
-// Arbre de l'ADIB : neuf programmes portés par les branches (repère 360 × 410)
-const NODE=[[60,30],[180,30],[300,30],[60,122],[180,122],[300,122],[60,214],[180,214],[300,214]];
-const ART=(()=>{let q=11;const rnd=()=>(q=q*16807%2147483647)/2147483647,lf=['','',''];
-  for(let y=-6;y<290;y+=13)for(let a=6;a<356;a+=13){const u=a+rnd()*9-4,v=y+rnd()*9-4,dx=(u-180)/178,dy=(v-140)/(v<140?165:150);if(dx**4+dy**4>1)continue;if(NODE.some(([n,m])=>Math.abs(u-n)<36&&v>m-36&&v<m+54))continue;
-    const g=rnd()*6.28,l=8+rnd()*4,c=Math.cos(g)*l,s=Math.sin(g)*l,f=n=>n.toFixed(1);lf[rnd()*3|0]+=`M${f(u-c)} ${f(v-s)}Q${f(u-s*.75)} ${f(v+c*.75)} ${f(u+c)} ${f(v+s)}Q${f(u+s*.75)} ${f(v-c*.75)} ${f(u-c)} ${f(v-s)}`}
-  const house=(x,w,h,c)=>`<path d="M${x} 372v-${h}h${w}v${h}z" fill="${c}"/><path d="M${x-4} ${372-h}l${w/2+4}-13 ${w/2+4} 13z" fill="#b4693f"/><path d="M${x+w/2-4} 372v-13h8v13z" fill="#fff9"/>`;
-  const br=['M174 330Q150 250 118 210T62 44','M186 330Q210 250 242 210T298 44','M174 340Q150 270 96 244T60 140','M186 340Q210 270 264 244T300 140','M180 330V44','M172 346Q140 300 60 262V232','M188 346Q220 300 300 262V232'];
-  return `<svg viewBox="0 -12 360 422" aria-hidden="true"><circle cx="240" cy="4" r="17" fill="#ffd36b"/>${house(12,40,26,'#f3d9b5')}${house(66,34,34,'#cfe3f2')}${house(262,36,32,'#f6cfc0')}${house(312,38,25,'#dcebc9')}<path d="M0 372Q180 356 360 372V384H0Z" fill="#a9d18e"/><path d="${br.join('')}" class="br"/><path d="M160 376Q170 340 166 296L194 296Q190 340 200 376Q180 368 160 376Z" fill="#8a5a34"/><path d="M168 374Q150 390 112 392M176 374Q168 394 150 404M184 374Q192 394 210 404M192 374Q210 390 248 392" class="rt"/>${lf.map((d,i)=>`<path d="${d}" class="lf l${i}"/>`).join('')}</svg>`})();
+// Arbre de l'ADIB : neuf programmes posés dans le feuillage (repère 360 × 410)
+const NODE=[[74,58],[180,26],[286,58],[56,148],[180,118],[304,148],[84,236],[180,210],[276,236]];
+const ART=(()=>{let q=23;const rnd=()=>(q=q*16807%2147483647)/2147483647,f=n=>n.toFixed(1),wood=['','',''],lf=['','','','',''];
+  // Branches : chaque rameau s'affine, se courbe et se divise
+  const limb=(x,y,g,l,w,n)=>{const h=g+(rnd()-.5)*.5,x1=x+Math.cos(g)*l*.55,y1=y+Math.sin(g)*l*.55,x2=x1+Math.cos(h)*l*.5,y2=y1+Math.sin(h)*l*.5,w2=w*.62,nx=-Math.sin(g),ny=Math.cos(g),mx=-Math.sin(h),my=Math.cos(h);
+    wood[0]+=`M${f(x+nx*w/2)} ${f(y+ny*w/2)}Q${f(x1+nx*w*.42)} ${f(y1+ny*w*.42)} ${f(x2+mx*w2/2)} ${f(y2+my*w2/2)}L${f(x2-mx*w2/2)} ${f(y2-my*w2/2)}Q${f(x1-nx*w*.42)} ${f(y1-ny*w*.42)} ${f(x-nx*w/2)} ${f(y-ny*w/2)}Z`;
+    if(w>5)wood[1]+=`M${f(x-nx*w*.2)} ${f(y-ny*w*.2)}Q${f(x1-nx*w*.18)} ${f(y1-ny*w*.18)} ${f(x2-mx*w2*.2)} ${f(y2-my*w2*.2)}`;
+    if(n){limb(x2,y2,h-.35-rnd()*.25,l*.74,w2,n-1);limb(x2,y2,h+.35+rnd()*.25,l*.74,w2,n-1)}};
+  [[168,308,-2.42,66,16,1],[173,300,-2.05,70,17,1],[181,296,-1.55,80,18,1],[188,300,-1.08,70,17,1],[193,308,-.72,66,16,1]].forEach(b=>limb(...b));
+  // Couronne irrégulière : r(angle) dessine les bosses du feuillage
+  const edge=g=>1+.05*Math.sin(5*g+.6)+.035*Math.sin(9*g+2)+.02*Math.sin(15*g),R=176,cx=180,cy=138,ry=g=>Math.sin(g)<0?148:138;
+  let base='';for(let k=0;k<=72;k++){const g=k/72*6.2832,r=edge(g)*.93;base+=(k?'L':'M')+f(cx+Math.cos(g)*R*r)+' '+f(cy+Math.sin(g)*ry(g)*r)}
+  for(let y=-18;y<296;y+=8.5)for(let x=-6;x<368;x+=8.5){const u=x+rnd()*9-4.500,v=y+rnd()*9-4.500,g=Math.atan2((v-cy)/143,(u-cx)/R),d=Math.hypot((u-cx)/R,(v-cy)/ry(g))/edge(g);if(d>1.02)continue;
+    const t=g+(rnd()-.5)*1.7+.5,l=(6.500+rnd()*4)*(d>.9?.85:1),c=Math.cos(t)*l,s=Math.sin(t)*l;
+    // Lumière venant du haut à gauche, touffes plus claires ou plus sombres
+    const lum=2.45-(u-cx)/R*.9-(v-cy)/143*1.5+Math.sin(u/21+Math.sin(v/27)*1.6)*Math.sin(v/19)*1.1+(rnd()-.5)*1.3,k=Math.max(0,Math.min(4,Math.round(lum)));
+    lf[k]+=`M${f(u-c)} ${f(v-s)}Q${f(u-s*.62)} ${f(v+c*.62)} ${f(u+c)} ${f(v+s)}Q${f(u+s*.62)} ${f(v-c*.62)} ${f(u-c)} ${f(v-s)}`}
+  let herbe='';for(let x=4;x<358;x+=5+rnd()*6){const y=371-11*Math.sin(x/360*3.1416)+rnd()*2;herbe+=`M${f(x)} ${f(y)}q1-5 ${f(rnd()*4-1)}-${f(5+rnd()*4)}`}
+  const house=(x,w,h,c)=>`<path d="M${x} 368v-${h}h${w}v${h}z" fill="${c}"/><path d="M${x-3} ${368-h}l${w/2+3}-10 ${w/2+3} 10z" fill="#b4693f"/><path d="M${x+w/2-3} 368v-10h6v10z" fill="#fff9"/>`;
+  return `<svg viewBox="0 -12 360 422" aria-hidden="true">${house(10,30,20,'#f3d9b5')}${house(48,26,26,'#cfe3f2')}${house(286,28,24,'#f6cfc0')}${house(322,29,19,'#dcebc9')}<path d="M0 372Q180 350 360 372V392Q180 404 0 392Z" fill="#a9d18e"/><path d="${herbe}" class="hb"/><ellipse cx="184" cy="374" rx="92" ry="9" fill="#5f9a55" opacity=".5"/>
+  <path d="M112 379C140 376 157 366 161 344C165 322 164 308 158 290L204 290C197 308 196 324 200 344C204 366 222 376 250 380C226 382 212 380 200 374C196 380 192 386 184 388C180 382 178 380 174 376C166 382 150 384 112 379Z" fill="#7a4f2e"/><path d="${wood[0]}" fill="#7a4f2e"/><path d="${wood[1]}" class="cl"/><path d="M170 300C174 322 172 346 162 366M180 296C182 324 180 350 178 372M191 302C188 326 190 350 200 368" class="ec"/><path d="M166 300C170 322 168 344 156 364" class="cl"/>
+  <path d="${base}Z" fill="#1d5f31"/>${lf.map((d,k)=>`<path d="${d}" fill="${['#1f6a35','#2c8040','#429640','#64ab43','#8fc654'][k]}"/>`).join('')}</svg>`})();
 const tree=()=>`<div class="tree">${ART}${P.map((p,i)=>`<a href="#${p.id}" style="left:${NODE[i][0]/3.6}%;top:${(NODE[i][1]+12)/4.22}%">${tile(p.id,p.c)}<b>${x(SHORT[p.id]||p.t)}</b></a>`).join('')}</div>`;
 const acte=(p,m)=>`<li><a class="ml" href="#${p.id}">${tile(p.id,p.c)}<span><b>${x(p.t)}</b><span>${x(MOIS[p.id][m])}</span></span></a></li>`;
 let month=null;const has=i=>P.filter(p=>p.m?.includes(i));
