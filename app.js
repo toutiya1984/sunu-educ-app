@@ -25,8 +25,15 @@ const ART=(()=>{let q=23;const rnd=()=>(q=q*16807%2147483647)/2147483647,f=n=>n.
   const house=(x,w,h,c)=>`<path d="M${x} 368v-${h}h${w}v${h}z" fill="${c}"/><path d="M${x-3} ${368-h}l${w/2+3}-10 ${w/2+3} 10z" fill="#b4693f"/><path d="M${x+w/2-3} 368v-10h6v10z" fill="#fff9"/>`;
   return `<svg viewBox="0 -12 360 422" aria-hidden="true">${house(10,30,20,'#f3d9b5')}${house(48,26,26,'#cfe3f2')}${house(286,28,24,'#f6cfc0')}${house(322,29,19,'#dcebc9')}<path d="M0 372Q180 350 360 372V392Q180 404 0 392Z" fill="#a9d18e"/><path d="${herbe}" class="hb"/><ellipse cx="184" cy="374" rx="92" ry="9" fill="#5f9a55" opacity=".5"/>
   <path d="M112 379C140 376 157 366 161 344C165 322 164 308 158 290L204 290C197 308 196 324 200 344C204 366 222 376 250 380C226 382 212 380 200 374C196 380 192 386 184 388C180 382 178 380 174 376C166 382 150 384 112 379Z" fill="#7a4f2e"/><path d="${wood[0]}" fill="#7a4f2e"/><path d="${wood[1]}" class="cl"/><path d="M170 300C174 322 172 346 162 366M180 296C182 324 180 350 178 372M191 302C188 326 190 350 200 368" class="ec"/><path d="M166 300C170 322 168 344 156 364" class="cl"/>
-  <path d="${base}Z" fill="#1d5f31"/>${lf.map((d,k)=>`<path d="${d}" fill="${['#1f6a35','#2c8040','#429640','#64ab43','#8fc654'][k]}"/>`).join('')}</svg>`})();
-const tree=()=>`<div class="tree">${ART}${P.map((p,i)=>`<a href="#${p.id}" style="left:${NODE[i][0]/3.6}%;top:${(NODE[i][1]+12)/4.22}%">${tile(p.id,p.c)}<b>${x(SHORT[p.id]||p.t)}</b></a>`).join('')}</div>`;
+</svg><svg viewBox="0 -12 360 422" class="feu" aria-hidden="true"><path d="${base}Z" fill="#1d5f31"/>${lf.map((d,k)=>`<path d="${d}" fill="${['#1f6a35','#2c8040','#429640','#64ab43','#8fc654'][k]}"/>`).join('')}</svg>`})();
+const tree=()=>`<div class="tw"><div class="tree">${ART}${P.map((p,i)=>`<a href="#${p.id}" style="left:${NODE[i][0]/3.6}%;top:${(NODE[i][1]+12)/4.22}%;--c:${p.c};--w:${-i*.7}s">${tile(p.id,p.c)}<b>${x(SHORT[p.id]||p.t)}</b></a>`).join('')}<span class="ois" id="ois" aria-hidden="true"><svg viewBox="0 0 48 40"><path d="M8 24Q14 13 27 16Q31 9 38 12L45 15L38 18Q36 30 22 31L3 35L10 28Z" fill="#ffc53d"/><path d="M38 12L45 15L38 18Z" fill="#e8722a"/><circle cx="35" cy="14.500" r="1.500" fill="#17342a"/><path class="aile" d="M14 23Q18 5 29 3Q31 15 25 25Z" fill="#f29d1f"/></svg></span></div><div class="vu"><a id="vu"></a><button id="tp" type="button"></button></div></div>`;
+// L'oiseau passe d'un programme à l'autre ; bouton pause, et arrêt si l'arbre n'est pas visible ou si on le touche
+const VOL=[0,1,2,5,8,7,6,3,4];let pas=0,stop=matchMedia('(prefers-reduced-motion:reduce)').matches,vol;
+const poser=()=>{const as=document.querySelectorAll('.tree>a');if(!as.length)return;const k=VOL[pas%VOL.length],p=P[k],[n,m]=NODE[k];as.forEach((e,i)=>e.classList.toggle('on',i===k));
+  $('ois').style.transform=`translate(${(n+13)/3.6}cqw,${(m-37)/3.6}cqw)`;const v=$('vu');v.href='#'+p.id;v.style.setProperty('--c',p.c);v.innerHTML=`${tile(p.id,p.c)}<span><b>${x(p.t)}</b><span>${x(p.d)}</span></span>`;v.classList.remove('neuf');void v.offsetWidth;v.classList.add('neuf')};
+const bouton=()=>{const b=$('tp');if(b){b.innerHTML=`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${stop?'M8 5l11 7-11 7z':'M8.500 5.500v13M15.500 5.500v13'}"/></svg>`;b.setAttribute('aria-label',t(stop?'tpl':'tps'));document.querySelector('.tw').classList.toggle('arret',stop)}};
+const tour=()=>{clearInterval(vol);if(!$('ois'))return;poser();bouton();$('tp').onclick=()=>{stop=!stop;bouton();if(!stop){pas++;poser()}};
+  vol=setInterval(()=>{const w=document.querySelector('.tw');if(!w)return clearInterval(vol);const r=w.getBoundingClientRect();if(stop||document.hidden||r.bottom<120||r.top>innerHeight||w.matches(':hover')&&matchMedia('(hover:hover)').matches||w.contains(document.activeElement)&&document.activeElement.matches(':focus-visible'))return;pas++;poser()},3400)};
 const acte=(p,m)=>`<li><a class="ml" href="#${p.id}">${tile(p.id,p.c)}<span><b>${x(p.t)}</b><span>${x(MOIS[p.id][m])}</span></span></a></li>`;
 let month=null;const has=i=>P.filter(p=>p.m?.includes(i));
 const first=()=>{const d=new Date,y=d.getFullYear();for(let i=y===2027?d.getMonth():0;i<12;i++)if(has(i).length)return i;return 10};
@@ -122,7 +129,7 @@ function shut(){ $('full').hidden=$('find').hidden=true;document.body.style.over
 function page(){ $('main').innerHTML=R[view]();document.title=(view==='accueil'?'':x(V[view][0])+' · ')+'ADIB';
   document.querySelectorAll('[data-d]').forEach(a=>a.dataset.d===view||(a.dataset.d==='programmes'&&prog(view))?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
   const ch=document.querySelector('.chips'),on=ch?.querySelector('[aria-pressed=true]');if(on)ch.scrollLeft=on.offsetLeft-ch.offsetLeft-16;
-  draw();
+  draw();tour();
   if($('f')){$('fn').value=D.n;$('fs').value=D.s;$('fm').value=D.m}}
 function shell(){const r=document.documentElement;r.lang=LANG[L];r.dir=L===2?'rtl':'ltr';
   document.querySelectorAll('[data-s]').forEach(e=>e.textContent=t(e.dataset.s));
