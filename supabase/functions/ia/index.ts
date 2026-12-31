@@ -1,6 +1,6 @@
 // SUNU ÉDUC — fonction « ia » (un seul fichier, à coller dans l'éditeur Supabase : Edge Functions › ia › Code › Deploy).
 // Toutes les demandes à Claude passent par ici. La clé de l'API Claude reste dans les secrets Supabase.
-// Actions gérées : fiche, evaluation, correction, ameliorer, eleve, notes, admin.
+// Actions gérées : fiche, evaluation, correction, ameliorer, eleve, notes, document, assistant, admin.
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 const APP_URL = Deno.env.get("APP_URL") ?? "";
@@ -31,11 +31,11 @@ async function utilisateur(req: Request) {
 
 /** Quotas mensuels par offre. Une évaluation compte comme une fiche. */
 const QUOTAS: Record<string, Record<string, number>> = {
-  decouverte: { fiche: 3, correction: 10, ameliorer: 10, eleve: 10 },
-  pro: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60 },
-  ecole: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60 },
-  examens: { fiche: 0, correction: 0, ameliorer: 0, eleve: 150 },
-  pilote: { fiche: 30, correction: 100, ameliorer: 150, eleve: 150 },
+  decouverte: { fiche: 3, correction: 10, ameliorer: 10, eleve: 10, document: 5, assistant: 15 },
+  pro: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60, document: 40, assistant: 100 },
+  ecole: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60, document: 40, assistant: 100 },
+  examens: { fiche: 0, correction: 0, ameliorer: 0, eleve: 150, document: 0, assistant: 0 },
+  pilote: { fiche: 30, correction: 100, ameliorer: 150, eleve: 150, document: 50, assistant: 200 },
 };
 function enPilote(): boolean {
   const fin = Deno.env.get("PILOTE_JUSQUA");
@@ -63,7 +63,8 @@ const CONTEXTE = "Tu es conseiller pédagogique au Sénégal (écoles francophon
   "Respecte d'abord les instructions officielles du Ministère de l'Éducation nationale (programme, approche par compétences, modèle de fiche). " +
   "Classes nombreuses, peu de matériel : ardoise, tableau noir, objets locaux. Texte simple, sans Markdown. ";
 
-type Bloc = { type: "text"; text: string } | { type: "image"; source: { type: "base64"; media_type: string; data: string } };
+type Bloc = { type: "text"; text: string } | { type: "image"; source: { type: "base64"; media_type: string; data: string } }
+  | { type: "document"; source: { type: "base64"; media_type: "application/pdf"; data: string } };
 type Outil = { name: string; description: string; input_schema: Record<string, unknown> };
 
 /** Appelle Claude. Avec un « outil », la réponse est un objet JSON (champ json). */
@@ -196,7 +197,9 @@ function demandeFicheBase(p: Record<string, unknown>): string {
         "(maitre = النشاط, eleves = ما يفعله المتعلم, duree = المدة بالدقائق مثل 5 د، مجموعها مساوٍ لمدة الحصة), " +
         "resume = الخلاصة, evaluation = التقويم الختامي (سؤال قصير). Remplis aussi domaine, palier, oa, os, contenu en arabe. "
       : "La fiche est en français : format = ceb. ") +
-    "Si la leçon porte sur une sourate, recopie le texte arabe exact avec ses voyelles.\n";
+    "Si la leçon porte sur une sourate, recopie le texte arabe exact avec ses voyelles.\n" +
+    (court(p.programme, 10) ? "EXTRAIT DE LA PROGRESSION SUIVIE PAR L'ENSEIGNANT (à respecter ; elle n'est pas encore validée officiellement, " +
+      "n'en déduis aucune référence officielle) :\n" + court(p.programme, 1500) + "\n" : "");
 }
 const demandeTableau = (p: Record<string, unknown>) => demandeFicheBase(p) +
   "Enregistre UNIQUEMENT la fiche de préparation avec l'outil fiche_tableau. Chaque case du tableau tient en 3 à 6 lignes courtes et précises.";
@@ -387,6 +390,146 @@ function lireImages(p: Record<string, unknown>, types = ["image/jpeg", "image/pn
   return blocs;
 }
 
+// ---------- Lecture d'un document de la bibliothèque (photos ou PDF) ----------
+const DEMANDE_DOCUMENT =
+  "Recopie fidèlement tout le texte lisible de ce document scolaire (photos dans l'ordre des pages, ou PDF). " +
+  "Garde la langue d'origine ; pour l'arabe, garde les voyelles. " + GARDE +
+  "Garde les titres, les listes et les numéros de questions. Pour un tableau, une ligne par rangée avec « | » entre les cases. " +
+  "N'ajoute aucun commentaire. Si un passage est illisible, écris [illisible]. Texte simple, sans Markdown.";
+
+/** Encode en base64 sans dépasser la pile (fichiers de plusieurs Mo). */
+function enBase64(octets: Uint8Array): string {
+  let s = "";
+  for (let i = 0; i < octets.length; i += 0x8000) s += String.fromCharCode(...octets.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+/** Prépare les pages d'un document : seulement s'il appartient à l'utilisateur. */
+async function pagesDocument(db: SupabaseClient, userId: string, id: string): Promise<Bloc[] | string> {
+  const { data: d } = await db.from("documents").select("owner, fichiers, types").eq("id", id).single();
+  if (!d || d.owner !== userId) return "document_inconnu";
+  const blocs: Bloc[] = [];
+  let total = 0;
+  for (const [i, chemin] of (d.fichiers as string[]).entries()) {
+    const type = String((d.types as string[])[i] ?? "");
+    const lisible = type === "application/pdf" || ["image/jpeg", "image/png", "image/webp"].includes(type);
+    if (!lisible) continue;
+    const { data: f, error } = await db.storage.from("documents").download(chemin);
+    if (error || !f) return "fichier_introuvable";
+    const octets = new Uint8Array(await f.arrayBuffer());
+    total += octets.length;
+    if (total > 15_000_000) return "document_trop_lourd";
+    const data = enBase64(octets);
+    blocs.push(type === "application/pdf"
+      ? { type: "document", source: { type: "base64", media_type: "application/pdf", data } }
+      : { type: "image", source: { type: "base64", media_type: type, data } });
+  }
+  return blocs.length ? blocs : "format_non_lisible";
+}
+
+// ---------- SUNU ASSISTANT : l'IA s'appuie sur les documents du serveur ----------
+type Source = { n: number; id: string; titre: string; categorie: string; statut: string; niveau: string; discipline: string; lien?: string };
+const MOTS_VIDES = new Set(("les des une pour dans avec sur par est sont qui que quoi comment pourquoi faire fais donne donner " +
+  "mon mes ton tes son ses leur leurs cette ces cet aux du de la le un et ou en au ne pas plus moins tres très bien " +
+  "prepare préparer prépare aide aider moi nous vous fiche lecon leçon classe").split(" "));
+
+/** Mots utiles d'une question (pour chercher dans les documents). */
+function motsCles(t: string): string[] {
+  return [...new Set(String(t).toLowerCase().normalize("NFC").replace(/[\u064B-\u0652\u0670\u0640]/g, "").split(/[^\p{L}\p{N}]+/u)
+    .filter((m) => m.length >= 3 && !MOTS_VIDES.has(m)))].slice(0, 12);
+}
+
+/** Garde les passages d'un texte qui contiennent le plus de mots de la question. */
+function passages(texte: string, mots: string[], max: number): string {
+  if (texte.length <= max) return texte;
+  const blocs = texte.split(/\n\s*\n/).flatMap((b) => b.length > 900 ? b.match(/[\s\S]{1,900}/g) ?? [] : [b]);
+  const score = (b: string) => { const x = b.toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, ""); return mots.reduce((a, m) => a + (x.includes(m) ? 1 : 0), 0); };
+  const choisis = blocs.map((b, i) => ({ b, i, s: score(b) })).sort((a, b) => b.s - a.s || a.i - b.i);
+  const garde: { b: string; i: number }[] = []; let total = 0;
+  for (const c of choisis) { if (total + c.b.length > max) continue; garde.push(c); total += c.b.length; }
+  return garde.sort((a, b) => a.i - b.i).map((c) => c.b).join("\n[…]\n");
+}
+
+/**
+ * Trouve les documents utiles : ceux choisis par l'enseignant (ids), sinon une recherche dans le texte
+ * de SES documents et des documents PARTAGÉS. Renvoie les extraits numérotés et la liste des sources.
+ */
+async function documentsUtiles(db: SupabaseClient, userId: string, question: string, ids: string[], budget = 14000, ressourcesIds: string[] = []) {
+  const champs = "id, titre, categorie, statut, niveau, discipline, texte, owner, partage";
+  let docs: Record<string, unknown>[] = [];
+  const mots = motsCles(question);
+  if (ids.length) {
+    const { data } = await db.from("documents").select(champs).in("id", ids.slice(0, 5));
+    docs = (data ?? []).filter((d) => d.owner === userId || d.partage);
+  } else if (mots.length) {
+    const { data } = await db.from("documents").select(champs)
+      .or(`owner.eq.${userId},partage.eq.true`).not("texte", "is", null)
+      .textSearch("texte_recherche", mots.join(" or "), { type: "websearch", config: "simple" }).limit(12);
+    const pertinence = (d: Record<string, unknown>) => {
+      const x = (String(d.titre) + " " + String(d.discipline) + " " + String(d.texte)).toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, "");
+      return mots.reduce((a, m) => a + (x.includes(m) ? 1 : 0), 0) + (d.statut === "OFFICIEL" ? 2 : d.statut === "VALIDE" ? 1 : 0);
+    };
+    docs = (data ?? []).sort((a, b) => pertinence(b) - pertinence(a)).slice(0, 4);
+  }
+  // Bibliothèque commune de SUNU ÉDUC (manuels, fiches modèles, évaluations) : les pages qui parlent du sujet.
+  const champsPages = "ressource_id, page, texte, ressources(titre, type, statut, niveau, discipline)";
+  let pagesBib: Record<string, unknown>[] = [];
+  const pertinencePage = (x: Record<string, unknown>) => { const t = String(x.texte).toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g, ""); return mots.reduce((a, m) => a + (t.includes(m) ? 1 : 0), 0); };
+  if (ressourcesIds.length) {
+    let q = db.from("ressources_pages").select(champsPages).in("ressource_id", ressourcesIds.slice(0, 3));
+    if (mots.length) q = q.textSearch("texte_recherche", mots.join(" or "), { type: "websearch", config: "simple" });
+    const { data } = await q.limit(20);
+    pagesBib = (data ?? []).sort((a, b) => pertinencePage(b) - pertinencePage(a)).slice(0, 4);
+    if (!pagesBib.length) {
+      const { data: debut } = await db.from("ressources_pages").select(champsPages).in("ressource_id", ressourcesIds.slice(0, 3)).order("page").limit(3);
+      pagesBib = debut ?? [];
+    }
+  } else if (!ids.length && mots.length) {
+    const { data } = await db.from("ressources_pages").select(champsPages)
+      .textSearch("texte_recherche", mots.join(" or "), { type: "websearch", config: "simple" }).limit(15);
+    pagesBib = (data ?? []).sort((a, b) => pertinencePage(b) - pertinencePage(a)).slice(0, 3);
+  }
+  const sources: Source[] = [];
+  const blocs: string[] = [];
+  const parDoc = Math.floor(budget / Math.max(1, docs.length + pagesBib.length));
+  pagesBib.forEach((x) => {
+    const r = (x.ressources ?? {}) as Record<string, unknown>;
+    const s: Source = { n: sources.length + 1, id: String(x.ressource_id), titre: String(r.titre ?? "") + " — p. " + x.page, categorie: String(r.type ?? ""),
+      statut: String(r.statut ?? ""), niveau: String(r.niveau ?? ""), discipline: String(r.discipline ?? ""), lien: `#/ressource/${x.ressource_id}?page=${x.page}` };
+    sources.push(s);
+    blocs.push(`[${s.n}] « ${s.titre} » (bibliothèque SUNU ÉDUC, ${[s.categorie, s.niveau, s.discipline, "statut " + s.statut].filter(Boolean).join(", ")})\n` + passages(String(x.texte ?? ""), mots, parDoc));
+  });
+  docs.forEach((d) => {
+    const i = sources.length;
+    const s: Source = { n: i + 1, id: String(d.id), titre: String(d.titre), categorie: String(d.categorie ?? ""), statut: String(d.statut ?? ""),
+      niveau: String(d.niveau ?? ""), discipline: String(d.discipline ?? "") };
+    sources.push(s);
+    const texte = String(d.texte ?? "");
+    blocs.push(`[${s.n}] « ${s.titre} » (${[s.categorie, s.niveau, s.discipline, "statut " + s.statut].filter(Boolean).join(", ")})\n` +
+      (texte ? passages(texte, mots, parDoc) : "(texte non lu : seul le titre est connu)"));
+  });
+  return { sources, extraits: blocs.join("\n\n") };
+}
+
+const REGLES_SOURCES =
+  "RÈGLES : appuie-toi d'abord sur les DOCUMENTS ci-dessous et cite-les avec leur numéro entre crochets, ex. [1]. " +
+  "Si les documents ne contiennent pas la réponse, dis-le en une phrase, puis réponds avec tes connaissances pédagogiques générales " +
+  "en l'indiquant clairement (« sans source dans vos documents »). N'invente jamais un programme officiel, un horaire officiel, " +
+  "une référence de manuel ou une citation : seuls les documents au statut OFFICIEL ou VALIDE font foi, les autres sont des documents " +
+  "de collègues à vérifier. ";
+
+function demandeAssistant(p: Record<string, unknown>, extraits: string, langue: string): string {
+  const hist = (Array.isArray(p.historique) ? p.historique : []).slice(-6)
+    .map((h: { role?: unknown; texte?: unknown }) => (h.role === "assistant" ? "ASSISTANT : " : "ENSEIGNANT : ") + court(h.texte, 1500)).join("\n");
+  return CONTEXTE + "Tu es SUNU ASSISTANT, l'assistant pédagogique de l'enseignant : préparation de leçons, exercices, évaluations, " +
+    "remédiation, explications, résumés, organisation de la classe, rapports. " + REGLES_SOURCES + GARDE +
+    `Profil : ${court(p.niveau, 60) || "classe non précisée"}, ${court(p.univers, 60) || "univers non précisé"}. Rédige en ${langue}. ` +
+    "Sois concret et directement utilisable en classe ; texte simple, sans Markdown.\n\n" +
+    (hist ? "ÉCHANGES PRÉCÉDENTS :\n" + hist + "\n\n" : "") +
+    "DOCUMENTS :\n" + (extraits || "(aucun document trouvé sur ce sujet)") +
+    "\n\nDEMANDE DE L'ENSEIGNANT :\n" + court(p.question, 3000);
+}
+
 // ---------- Point d'entrée ----------
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -397,11 +540,12 @@ Deno.serve(async (req) => {
   try { p = await req.json(); } catch { return json({ erreur: "requete_invalide" }, 400); }
   const action = String(p.action);
   if (action === "admin") return await admin_(user, p);
-  if (!["fiche", "evaluation", "correction", "ameliorer", "eleve", "notes"].includes(action)) return json({ erreur: "action_inconnue" }, 400);
+  if (!["fiche", "evaluation", "correction", "ameliorer", "eleve", "notes", "document", "assistant"].includes(action)) return json({ erreur: "action_inconnue" }, 400);
   const compteur = action === "notes" ? "ameliorer" : action === "evaluation" ? "fiche" : action;
 
   const db = admin();
-  const { data: profil } = await db.from("profiles").select("plan, plan_expire").eq("id", user.id).single();
+  const { data: profil } = await db.from("profiles").select("plan, plan_expire, role").eq("id", user.id).single();
+  if (["assistant", "document"].includes(action) && ["eleve", "parent"].includes(String(profil?.role))) return json({ erreur: "reserve_enseignant" }, 403);
   const plan = planActif(profil ?? { plan: "decouverte", plan_expire: null });
   const limite = QUOTAS[plan]?.[compteur] ?? 0;
   const { count } = await db.from("usage").select("id", { count: "exact", head: true })
@@ -411,12 +555,21 @@ Deno.serve(async (req) => {
   try {
     let resultat: Record<string, unknown>;
     let r: { texte: string; json?: Record<string, unknown>; entree: number; sortie: number };
+    let sources: Source[] = [];
 
     if (action === "fiche") {
+      // La fiche s'appuie sur les documents choisis, ou sur ceux qui parlent de la leçon.
+      const ids = Array.isArray(p.documents) ? p.documents.map(String) : [];
+      const ress = Array.isArray(p.ressources) ? p.ressources.map(String) : [];
+      const doc = p.avec_documents === false && !ids.length && !ress.length ? { sources: [], extraits: "" }
+        : await documentsUtiles(db, user.id, `${court(p.titre, 140)} ${court(p.discipline, 80)} ${court(p.niveau, 60)}`, ids, 10000, ress);
+      sources = doc.sources;
+      const references = doc.extraits ? "\n\nDOCUMENTS DE RÉFÉRENCE (bibliothèque de l'enseignant) :\n" + doc.extraits +
+        "\n\nUtilise ces documents quand ils concernent la leçon (contenus, objectifs, exercices) et indique-les dans « documentation » avec leur titre. " + REGLES_SOURCES : "";
       const [t, q] = await Promise.all([
-        essai(demandeTableau(p), OUTIL_TABLEAU, 5000, (j) => j.fiche && typeof j.fiche === "object" && Array.isArray((j.fiche as Record<string, unknown>).demarche)
+        essai(demandeTableau(p) + references, OUTIL_TABLEAU, 5000, (j) => j.fiche && typeof j.fiche === "object" && Array.isArray((j.fiche as Record<string, unknown>).demarche)
           ? { fiche: j.fiche as Record<string, unknown>, discipline: String(j.discipline ?? "") } : null),
-        essai(demandeParties(p), OUTIL_PARTIES, 4000, (j) => Array.isArray(j.sections) && j.sections.length >= 5 ? (j.sections as unknown[]).map((x) => String(x ?? "")) : null),
+        essai(demandeParties(p) + references, OUTIL_PARTIES, 4000, (j) => Array.isArray(j.sections) && j.sections.length >= 5 ? (j.sections as unknown[]).map((x) => String(x ?? "")) : null),
       ]);
       if (!t.v && !q.v) throw new Error("reponse_illisible: fiche");
       const fiche = t.v?.fiche ?? null;
@@ -450,6 +603,22 @@ Deno.serve(async (req) => {
       const m = toutes[toutes.length - 1];
       const texte = m ? (r.texte.slice(0, m.index) + r.texte.slice((m.index ?? 0) + m[0].length)).trim() : r.texte.trim();
       resultat = { texte, note: m ? parseFloat(m[1].replace(",", ".")) : null, sur: m ? parseFloat(m[2].replace(",", ".")) : null };
+    } else if (action === "assistant") {
+      if (!court(p.question, 10)) return json({ erreur: "requete_invalide" }, 400);
+      const ids = Array.isArray(p.documents) ? p.documents.map(String) : [];
+      const ress = Array.isArray(p.ressources) ? p.ressources.map(String) : [];
+      const doc = await documentsUtiles(db, user.id, court(p.question, 3000) + " " + court(p.discipline, 80), ids, 14000, ress);
+      sources = doc.sources;
+      r = await claude([{ type: "text", text: demandeAssistant(p, doc.extraits, L(p.langue)) }], 4000);
+      resultat = { texte: r.texte.trim() };
+    } else if (action === "document") {
+      const pages = await pagesDocument(db, user.id, court(p.id, 60));
+      if (typeof pages === "string") return json({ erreur: pages }, 400);
+      r = await claude([...pages, { type: "text", text: DEMANDE_DOCUMENT }], 8000);
+      const texte = r.texte.trim().slice(0, 60000);
+      const { error } = await db.from("documents").update({ texte }).eq("id", court(p.id, 60)).eq("owner", user.id);
+      if (error) throw new Error("base: " + error.message);
+      resultat = { texte };
     } else if (action === "ameliorer") {
       r = await claude([{ type: "text", text: demandeAmeliorer(p) }], 3000);
       resultat = { texte: r.texte.trim() };
@@ -459,7 +628,7 @@ Deno.serve(async (req) => {
     }
 
     await db.from("usage").insert({ user_id: user.id, action: compteur, tokens_entree: r.entree, tokens_sortie: r.sortie });
-    return json({ ok: true, ...resultat, reste: Math.max(0, limite - (count ?? 0) - 1) });
+    return json({ ok: true, ...resultat, sources, reste: Math.max(0, limite - (count ?? 0) - 1) });
   } catch (e) {
     console.error(e);
     const msg = String((e as Error).message ?? e);
