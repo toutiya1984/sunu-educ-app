@@ -315,7 +315,7 @@ const DISCIPLINES = ["Langue et communication (LC)", "Mathématiques", "ESVS (É
 const UNIVERS = ["Francophone", "Franco-arabe public", "Franco-arabe privé", "Arabe classique", "Daara"];
 const LANGUES = [["fr", "Français"], ["ar", "العربية"], ["wo", "Wolof"], ["en", "English"]];
 const PARTIES = ["Fiche de préparation — التحضير", "Contenu de la leçon — الدرس", "Application — التطبيق", "Consolidation — التثبيت", "Évaluation — التقويم", "Correction — التصحيح", "Résumé — الخلاصة", "Devoir — الواجب"];
-const QUOTAS = { pilote: { fiche: 30, correction: 100 }, decouverte: { fiche: 3, correction: 10 }, pro: { fiche: 20, correction: 50 }, ecole: { fiche: 20, correction: 50 }, examens: { fiche: 0, correction: 0 } };
+const QUOTAS = { pilote: { fiche: 100, correction: 200 }, decouverte: { fiche: 3, correction: 10 }, pro: { fiche: 20, correction: 50 }, ecole: { fiche: 20, correction: 50 }, examens: { fiche: 0, correction: 0 } };
 const ROLES = { enseignant: "Enseignant(e)", directeur: "Directeur", inspecteur: "Inspecteur", formateur: "Formateur", eleve: "Élève", parent: "Parent" };
 /** Rôles que chacun peut choisir ; Directeur, Inspecteur et Formateur sont attribués par l'administrateur. */
 const rolesChoisis = () => Object.entries(ROLES).filter(([k]) => ["enseignant", "eleve", "parent"].includes(k) || k === profil?.role);

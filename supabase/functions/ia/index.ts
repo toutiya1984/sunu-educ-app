@@ -35,7 +35,7 @@ const QUOTAS: Record<string, Record<string, number>> = {
   pro: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60, document: 40, assistant: 100 },
   ecole: { fiche: 20, correction: 50, ameliorer: 60, eleve: 60, document: 40, assistant: 100 },
   examens: { fiche: 0, correction: 0, ameliorer: 0, eleve: 150, document: 0, assistant: 0 },
-  pilote: { fiche: 30, correction: 100, ameliorer: 150, eleve: 150, document: 50, assistant: 200 },
+  pilote: { fiche: 100, correction: 200, ameliorer: 300, eleve: 300, document: 50, assistant: 200 },
 };
 function enPilote(): boolean {
   const fin = Deno.env.get("PILOTE_JUSQUA");
